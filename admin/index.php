@@ -14,6 +14,7 @@ require_once dirname(__DIR__) . '/includes/estado.php';
 require_once dirname(__DIR__) . '/includes/clave.php';
 require_once dirname(__DIR__) . '/includes/tiendas.php';
 require_once dirname(__DIR__) . '/includes/recompensas.php';
+require_once dirname(__DIR__) . '/includes/esquema.php';
 
 favor_session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -202,6 +203,14 @@ try {
     error_log('Panel recompensas: ' . $e->getMessage());
     $rewardReview = [];
 }
+// Migraciones pendientes (fase 1): solo se avisa; se aplican en admin/migraciones.php.
+try {
+    $db = favor_db();
+    $migracionesPendientes = count(favor_migraciones_pendientes($db));
+    $db->close();
+} catch (Throwable) {
+    $migracionesPendientes = 0;
+}
 $discord = favor_discord_config();
 // Jugadores que pidieron una contraseña temporal (se dan en Mi cuenta).
 try {
@@ -315,7 +324,10 @@ ol{padding-left:22px}
         <a href="<?= e(favor_url('archivosdelgremio/')) ?>">Misiones (Archivos)</a>
         <a href="<?= e(favor_url('timetoplay/')) ?>">Wiki del DM</a>
         <a href="<?= e(favor_url('admin/respaldo.php')) ?>">Respaldo</a>
+        <a href="<?= e(favor_url('admin/migraciones.php')) ?>">Migraciones</a>
     </nav>
+
+    <?php if ($migracionesPendientes): ?><div class="msg err" role="status">🛠️ Hay <?= $migracionesPendientes === 1 ? 'una migración pendiente' : $migracionesPendientes . ' migraciones pendientes' ?> de la base de datos. <a href="<?= e(favor_url('admin/migraciones.php')) ?>">Revísala en Migraciones</a> (pide un respaldo antes).</div><?php endif; ?>
 
     <?php if ($resets): ?><div class="msg ok" role="status">🔑 <?= $resets === 1 ? 'Un jugador olvidó su contraseña' : $resets . ' jugadores olvidaron su contraseña' ?>. <a href="<?= e(favor_url('cuenta.php')) ?>">Dale una temporal en Mi cuenta</a>.</div><?php endif; ?>
     <?php if ($notice): ?><div class="msg ok" role="status"><?= e($notice) ?></div><?php endif; ?>

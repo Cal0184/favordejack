@@ -13,13 +13,8 @@ const FICHA_MAX_BYTES = 15 * 1024 * 1024;
 
 function ficha_ensure_schema(mysqli $db): void
 {
-    $db->query("CREATE TABLE IF NOT EXISTS PersonajeFicha (
-        PersonajeID varchar(100) NOT NULL PRIMARY KEY,
-        Datos longtext NOT NULL,
-        Archivo varchar(255) NULL,
-        ImportadoPor varchar(100) NULL,
-        Importado datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /** Carpeta privada donde se guardan los PDF (el .htaccess impide abrirlos desde el navegador). */

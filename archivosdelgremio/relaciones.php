@@ -54,12 +54,8 @@ function rel_guess_vinculo(string $tipo):string{
  return 'otro';
 }
 function rel_ensure_vinculo(mysqli $db):void{
- $r=$db->query("SELECT Valor FROM FavorMeta WHERE Clave='relacion_vinculo_v1' LIMIT 1");if($r&&$r->fetch_assoc())return;
- $c=$db->query("SHOW COLUMNS FROM PersonajeRelacion LIKE 'Vinculo'");if($c&&!$c->fetch_assoc())$db->query("ALTER TABLE PersonajeRelacion ADD COLUMN Vinculo varchar(20) NULL DEFAULT NULL");
- $st=$db->prepare('UPDATE PersonajeRelacion SET Vinculo=? WHERE ID=?');
- foreach($db->query('SELECT ID,Tipo FROM PersonajeRelacion WHERE Vinculo IS NULL')->fetch_all(MYSQLI_ASSOC) as $row){$v=rel_guess_vinculo((string)$row['Tipo']);$id=(int)$row['ID'];$st->bind_param('si',$v,$id);$st->execute();}
- $st->close();
- $db->query("INSERT INTO FavorMeta (Clave,Valor) VALUES ('relacion_vinculo_v1','ok') ON DUPLICATE KEY UPDATE Valor='ok'");
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 function rel_can_edit(?array $u,array $c):bool{return $u && (($u['role']??'')==='admin'||(string)($u['playerId']??'')===(string)$c['Jugador']);}
 /** Todas las relaciones, en la forma que usa el JS (sin el autor). */

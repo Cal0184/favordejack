@@ -112,7 +112,7 @@ api($anon, 'inventario/api.php?action=bootstrap');
 api($anon, 'armeria/api.php?action=catalogo');
 
 echo "\n3. Páginas de admin sin sesión: no deben abrirse\n";
-foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'tiendas/descuentos.php', 'timetoplay/'] as $p) {
+foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'admin/migraciones.php', 'tiendas/descuentos.php', 'timetoplay/'] as $p) {
     [$c] = $anon->pedir($p);
     prueba("$p sin sesión → redirige o prohíbe", in_array($c, [302, 303, 401, 403, 404], true), "código $c");
 }
@@ -125,6 +125,7 @@ if ($produccion) {
         'admin/data/discord.json', 'respaldos/', 'archivosdelgremio/fichas/', 'instalar/esquema.sql',
         'herramientas/datos-vivos.txt', 'version.txt', 'CLAUDE.md', 'docs/ARQUITECTURA.md', 'armeria/data/armamento.json',
         'inventario/CHECKSUMS-SHA256.txt', '.git/config', 'config.example.php',
+        'instalar/migrar.php', 'instalar/migraciones/001-esquema-inicial.php',
     ];
     foreach ($privados as $p) {
         [$c, $b] = $anon->pedir($p);
@@ -170,7 +171,9 @@ prueba('un jugador no entra al panel de admin (403)', $c === 403, "código $c");
 echo "\n5. DM (admin)\n";
 $dm = new Navegador($base);
 prueba('inicia sesión', entrar($dm, 'dm', $clave));
-foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'tiendas/descuentos.php', 'timetoplay/', 'tiendas/emporio/admin.php'] as $p) pagina($dm, $p);
+foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'admin/migraciones.php', 'tiendas/descuentos.php', 'timetoplay/', 'tiendas/emporio/admin.php'] as $p) pagina($dm, $p);
+[$c, $b] = $dm->pedir('admin/migraciones.php');
+prueba('Migraciones muestra la versión del esquema', $c === 200 && str_contains($b, 'Versión de la base'), "código $c");
 [$c, $b] = $dm->pedir('admin/verificar.php?descargar=1');
 $h = json_decode($b, true);
 prueba('verificar.php descarga huellas válidas', $c === 200 && !empty($h['archivos']['index.php']), "código $c");

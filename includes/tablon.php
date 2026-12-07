@@ -85,39 +85,8 @@ function tablon_papeles(): array
 /** Agrega las columnas del tablón a Mision (una sola vez). */
 function tablon_ensure_schema(mysqli $db): void
 {
-    // Recompensa en monedas (Banca): columnas propias, compartidas con Archivos.
-    favor_recompensas_schema($db);
-    $flag = $db->query("SELECT Valor FROM FavorMeta WHERE Clave='tablon_v2' LIMIT 1");
-    $done = $flag && $flag->fetch_assoc();
-    if ($flag) $flag->free();
-    if ($done) return;
-
-    $columns = [
-        'EnTablon' => "tinyint(1) NOT NULL DEFAULT 0",
-        'Papel' => "tinyint unsigned NOT NULL DEFAULT 1",
-        'Tamano' => "tinyint unsigned NOT NULL DEFAULT 2",
-        'Letra' => "varchar(20) NOT NULL DEFAULT 'pluma'",
-        'Tinta' => "varchar(20) NOT NULL DEFAULT 'negra'",
-        'PosX' => "decimal(5,2) NOT NULL DEFAULT 50",
-        'PosY' => "decimal(5,2) NOT NULL DEFAULT 50",
-        'Giro' => "decimal(4,1) NOT NULL DEFAULT 0",
-        'Capa' => "int unsigned NOT NULL DEFAULT 0",
-        'Detalles' => "text NULL",
-        'MotivoFin' => "varchar(500) NOT NULL DEFAULT ''",
-        'Clase' => "varchar(10) NOT NULL DEFAULT 'aviso'",
-        'Imagen' => "varchar(300) NOT NULL DEFAULT ''",
-        'ImagenRatio' => "decimal(6,4) NOT NULL DEFAULT 1",
-        'Estrellas' => "tinyint unsigned NOT NULL DEFAULT 0",
-    ];
-    $existing = [];
-    $res = $db->query('SHOW COLUMNS FROM Mision');
-    while ($row = $res->fetch_assoc()) $existing[(string)$row['Field']] = true;
-    $res->free();
-    foreach ($columns as $name => $definition) {
-        if (!isset($existing[$name])) $db->query("ALTER TABLE Mision ADD COLUMN `$name` $definition");
-    }
-    if (!isset($existing['EnTablon'])) $db->query('ALTER TABLE Mision ADD INDEX idx_mision_tablon (EnTablon)');
-    $db->query("INSERT INTO FavorMeta (Clave,Valor) VALUES ('tablon_v2','ok') ON DUPLICATE KEY UPDATE Valor='ok'");
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /** Misiones clavadas en el tablón, con su grupo. */

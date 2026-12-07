@@ -11,6 +11,7 @@ php -S 127.0.0.1:8080                          # abrir http://127.0.0.1:8080
 ```
 
 - Crea la base `bonfyr_pruebas`, su usuario y `config.local.php` (se niega a tocar uno que no sea de pruebas).
+- Aplica las migraciones (`php instalar/migrar.php aplicar --sin-respaldo`); con `SIN_MIGRAR=1` deja la base en versión 0, como un servidor sin migrar. Con un volcado de phpMyAdmin quita su `CREATE DATABASE`/`USE` para que todo entre en `bonfyr_pruebas`.
 - Cuentas: `jugadora` (jugador) y `dm` (admin), contraseña `BONFYR_CLAVE_PRUEBA` o `prueba-local-123` por defecto.
 - Los datos inventados imitan los casos difíciles: un personaje con dos filas (Banca en «Personajes Fuera» + Archivos), los grupos falsos y un NPC.
 - `php -S` ignora los `.htaccess`, igual que Nginx: lo que se vea en local se vería en el servidor si faltara una regla Nginx.
@@ -18,14 +19,16 @@ php -S 127.0.0.1:8080                          # abrir http://127.0.0.1:8080
 ## Pruebas de humo
 
 ```bash
-php herramientas/pruebas/humo.php http://127.0.0.1:8080              # local: 54 comprobaciones
+php herramientas/pruebas/humo.php http://127.0.0.1:8080              # local: 57 comprobaciones
+bash herramientas/pruebas/migraciones.sh http://127.0.0.1:8080       # fase 1: ver abajo
 php herramientas/pruebas/humo.php https://bonfyr.cl --produccion     # solo lectura, sin sesión
 ```
 
 Local: 20 páginas públicas, 3 APIs, páginas de admin bloqueadas sin sesión, sesión de jugadora (hoja, importar, perfil, crear y borrar un objeto, no tocar lo ajeno, CSRF falso rechazado, sin acceso a admin) y de DM (paneles y `verificar.php`).
-Producción: páginas y APIs públicas + 19 rutas privadas que deben dar 403/404. No inicia sesión ni escribe nada.
+`migraciones.sh` (necesita `MYSQL` con permisos de administrador local): activa el registro general de MariaDB durante las pruebas de humo y falla si aparece algún `CREATE`/`ALTER`/`DROP`/`SHOW COLUMNS`; comprueba que repetir la 001 deja la estructura idéntica y que una base sin `schema_version` sigue funcionando y vuelve a la versión 1.
+Producción: páginas y APIs públicas + 21 rutas privadas que deben dar 403/404. No inicia sesión ni escribe nada.
 
-GitHub Actions ejecuta en cada PR: sintaxis PHP y JSON, búsqueda de secretos, «datos vivos fuera de Git» y las pruebas de humo con MariaDB 11.8 + PHP 8.4 (`.github/workflows/humo.yml`), y falla si PHP escribe avisos.
+GitHub Actions ejecuta en cada PR: sintaxis PHP y JSON, búsqueda de secretos, «datos vivos fuera de Git» las pruebas de humo y las de migraciones con MariaDB 11.8 + PHP 8.4 (`.github/workflows/humo.yml`), y falla si PHP escribe avisos.
 
 ## Despliegue (subir cambios al servidor)
 
@@ -43,6 +46,7 @@ El servidor no se actualiza desde Git: se sube un zip por el administrador de ar
    Excluye todo lo de `herramientas/datos-vivos.txt`, la documentación y las herramientas; añade `version.txt`; nunca borra nada (lo eliminado va a `BORRAR-A-MANO.txt`); y falla si un dato vivo se colara.
 3. **Paquete de vuelta atrás**: el mismo comando con los commits al revés.
 4. Respaldo (ver RESPALDO-Y-RESTAURACION.md) → subir → descomprimir sobrescribiendo → comprobar.
+5. Si el paquete trae una migración nueva: Panel del DM → Migraciones → «Aplicar» (pide un «Exportar todo» de menos de 1 h). Subir el código nunca cambia la base por sí solo.
 
 ## Datos vivos
 

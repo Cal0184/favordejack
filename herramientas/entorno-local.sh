@@ -11,10 +11,11 @@
 #  2. Carga instalar/esquema.sql y los datos (inventados o el volcado).
 #  3. Escribe config.local.php si no existe (si existe y no apunta a
 #     bonfyr_pruebas, se detiene para no tocar otra configuración).
-#  4. Crea las cuentas de prueba «jugadora» (jugador) y «dm» (admin) con la
+#  4. Aplica las migraciones (instalar/migrar.php; SIN_MIGRAR=1 lo omite) y crea las cuentas de prueba «jugadora» (jugador) y «dm» (admin) con la
 #     contraseña de BONFYR_CLAVE_PRUEBA (por defecto: prueba-local-123).
 # Variables: MYSQL="mariadb -uroot" (cliente con permisos de administrador local),
 #            HOST_USUARIO / HOST_DB (solo para CI).
+#            SIN_MIGRAR=1 (base en versión 0, como un servidor sin migrar).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MYSQL="${MYSQL:-mariadb}"
@@ -40,7 +41,9 @@ $MYSQL -e "DROP DATABASE IF EXISTS \`$BASE\`; CREATE DATABASE \`$BASE\` CHARACTE
 
 echo "2/4 Esquema y datos"
 if [[ -n "$VOLCADO" ]]; then
-  $MYSQL "$BASE" < "$VOLCADO"
+  # Los volcados de phpMyAdmin traen «CREATE DATABASE …; USE `cal_cal`;»: se quitan
+  # para que todo entre en la base de pruebas y nunca en otra.
+  sed -E '/^(CREATE DATABASE|USE) /d' "$VOLCADO" | $MYSQL "$BASE"
 else
   $MYSQL "$BASE" < instalar/esquema.sql
   $MYSQL "$BASE" < herramientas/pruebas/datos-prueba.sql
@@ -58,7 +61,11 @@ return [
 PHP
 fi
 
-echo "4/4 Cuentas de prueba"
+echo "4/4 Migraciones y cuentas de prueba"
+# SIN_MIGRAR=1 deja la base como una instalación vieja (versión 0) para probar ese caso.
+if [[ "${SIN_MIGRAR:-0}" != "1" ]]; then
+  php instalar/migrar.php aplicar --sin-respaldo
+fi
 php herramientas/pruebas/crear-usuarios.php
 
 if [[ "${SERVIR:-0}" == "1" ]]; then

@@ -35,27 +35,8 @@ const FAVOR_BIBLIOTECA_ESTADO = 'Completada';
 /** Crea la tabla MisionLibro (una vez; queda marcada en FavorMeta). */
 function favor_biblioteca_schema(mysqli $db): void
 {
-    static $done = false;
-    if ($done) return;
-    favor_ensure_schema($db);
-    $flag = $db->query("SELECT Valor FROM FavorMeta WHERE Clave='biblioteca_v1' LIMIT 1");
-    $ok = $flag && $flag->fetch_assoc();
-    if ($flag) $flag->free();
-    if ($ok) { $done = true; return; }
-
-    $db->query(
-        'CREATE TABLE IF NOT EXISTS MisionLibro ('
-        . ' MisionID int(10) unsigned NOT NULL,'
-        . ' Modelo tinyint unsigned NOT NULL,'
-        . ' Orden int unsigned NOT NULL,'
-        . ' Creado datetime NOT NULL DEFAULT current_timestamp(),'
-        . ' PRIMARY KEY (MisionID),'
-        . ' UNIQUE KEY uq_misionlibro_orden (Orden),'
-        . ' CONSTRAINT fk_misionlibro_mision FOREIGN KEY (MisionID) REFERENCES Mision (ID) ON DELETE CASCADE ON UPDATE CASCADE'
-        . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-    );
-    $db->query("INSERT INTO FavorMeta (Clave,Valor) VALUES ('biblioteca_v1','ok') ON DUPLICATE KEY UPDATE Valor='ok'");
-    $done = true;
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /** Modelo al azar (1–4) que no esté en $evitar. */

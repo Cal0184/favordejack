@@ -29,47 +29,8 @@ const FAVOR_RECOMPENSA_MAX = 10000000;
 /** Columnas y tabla de las recompensas (se crean solas, una vez). */
 function favor_recompensas_schema(mysqli $db): void
 {
-    static $done = false;
-    if ($done) return;
-    favor_ensure_schema($db);
-    $flag = $db->query("SELECT Valor FROM FavorMeta WHERE Clave='recompensas_v1' LIMIT 1");
-    $ok = $flag && $flag->fetch_assoc();
-    if ($flag) $flag->free();
-    if ($ok) { $done = true; return; }
-
-    $existing = [];
-    $res = $db->query('SHOW COLUMNS FROM Mision');
-    while ($row = $res->fetch_assoc()) $existing[(string)$row['Field']] = true;
-    $res->free();
-    $columns = [
-        'RecompensaCantidad' => 'int unsigned NULL DEFAULT NULL',
-        'RecompensaMoneda' => "varchar(2) NOT NULL DEFAULT 'po'",
-        'RecompensaModo' => "varchar(10) NOT NULL DEFAULT 'personaje'",
-    ];
-    foreach ($columns as $name => $definition) {
-        if (!isset($existing[$name])) $db->query("ALTER TABLE Mision ADD COLUMN `$name` $definition");
-    }
-    // Sin clave foránea a Mision a propósito: si alguien borra la misión, el
-    // registro del pago se conserva junto al movimiento de la Banca.
-    $db->query(
-        'CREATE TABLE IF NOT EXISTS MisionPago ('
-        . ' ID int unsigned NOT NULL AUTO_INCREMENT,'
-        . ' MisionID int unsigned NOT NULL,'
-        . ' MisionNombre varchar(160) NOT NULL DEFAULT \'\','
-        . ' PersonajeID varchar(100) NOT NULL,'
-        . ' MovimientoID varchar(100) NOT NULL,'
-        . ' Cobre int unsigned NOT NULL,'
-        . ' Detalle varchar(60) NOT NULL DEFAULT \'\','
-        . ' Fecha datetime NOT NULL DEFAULT current_timestamp(),'
-        . ' Autor varchar(100) NOT NULL DEFAULT \'\','
-        . ' PRIMARY KEY (ID),'
-        . ' UNIQUE KEY uq_misionpago (MisionID, PersonajeID),'
-        . ' KEY idx_misionpago_personaje (PersonajeID),'
-        . ' KEY idx_misionpago_movimiento (MovimientoID)'
-        . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-    );
-    $db->query("INSERT INTO FavorMeta (Clave,Valor) VALUES ('recompensas_v1','ok') ON DUPLICATE KEY UPDATE Valor='ok'");
-    $done = true;
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /** Lee rewardAmount / rewardCoin / rewardMode de un formulario. */

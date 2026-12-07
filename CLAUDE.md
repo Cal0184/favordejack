@@ -33,7 +33,7 @@ Lee primero `docs/ARQUITECTURA.md`; para tocar personajes, `docs/IDENTIDAD-PERSO
 - JSON escritos por la web: con bloqueo (`flock`) + archivo temporal + `rename` (ver `includes/tiendas.php`, `tiendas/emporio/lib.php`).
 - Movimientos de dinero e inventario: usar `includes/compras.php` (una transacción).
 - Estado de personajes: `includes/estado.php` (hasta que exista el servicio único de la fase 3).
-- Esquema: hoy cada módulo crea sus tablas con banderas en `FavorMeta`; lo nuevo debe ir como migración numerada (fase 1 del plan).
+- Esquema (fase 1, hecha): la estructura **solo** se cambia con migraciones numeradas `instalar/migraciones/NNN-nombre.php` (idempotentes y aditivas), aplicadas desde `admin/migraciones.php` o `php instalar/migrar.php`. Las funciones `*_ensure_*` de los módulos ya no hacen nada; no añadir `CREATE/ALTER` en código de petición. Ver `includes/esquema.php`.
 - Escapar todo lo que va a `innerHTML` (`esc()` en JS, `h()` en PHP).
 
 ## Personajes (lo más delicado)

@@ -129,6 +129,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
                 require_once $root . '/includes/respaldo.php';
                 $summary = favor_backup_restore($db, $root . '/respaldos/' . $f['package'], false);
+                // Fase 1: deja la estructura al día con las migraciones numeradas.
+                require_once $root . '/includes/esquema.php';
+                $summary['migraciones'] = favor_migrar($db, 'instalador');
                 $db->close();
                 @unlink(INST_KEY_FILE);
                 $done = $summary;
@@ -183,6 +186,9 @@ a{color:var(--gold)}
         <div class="card">
             <h2>✓ ¡Listo! La web ya está en el hosting nuevo</h2>
             <p>Se cargaron <?= (int)$done['statements'] ?> instrucciones de la base de datos y <?= (int)$done['files'] ?> archivos.</p>
+            <?php if (!empty($done['migraciones']['error'])): ?>
+                <p class="warn">Las migraciones no terminaron: <?= inst_h((string)$done['migraciones']['error']) ?> Entra como DM y ábrelas en Panel del DM → Migraciones.</p>
+            <?php endif; ?>
             <?php if (!empty($done['failed'])): ?>
                 <p class="warn">Estos archivos no se pudieron copiar (revisa los permisos y vuelve a restaurar desde Respaldo):</p>
                 <ul><?php foreach ($done['failed'] as $file): ?><li><?= inst_h((string)$file) ?></li><?php endforeach; ?></ul>

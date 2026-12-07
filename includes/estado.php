@@ -60,14 +60,8 @@ function favor_estado_banca(string $jugadorNombre, int $activo): string
 
 function favor_estado_ensure(mysqli $db): void
 {
-    static $done = false;
-    if ($done) return;
-    $done = true;
-    $row = $db->query("SELECT Valor FROM FavorMeta WHERE Clave='estado_v1' LIMIT 1");
-    if ($row && $row->fetch_assoc()) return;
-    $col = $db->query("SHOW COLUMNS FROM Personaje LIKE 'JugadorOriginal'");
-    if ($col && !$col->fetch_assoc()) $db->query("ALTER TABLE Personaje ADD COLUMN JugadorOriginal varchar(5) NULL DEFAULT NULL");
-    $db->query("INSERT INTO FavorMeta (Clave,Valor) VALUES ('estado_v1','ok') ON DUPLICATE KEY UPDATE Valor='ok'");
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /**

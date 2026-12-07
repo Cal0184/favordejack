@@ -44,6 +44,8 @@ GitHub = servidor (PR #24 y #21 unidos, conflictos revisados uno a uno), compara
 **Aceptación**: en el entorno de pruebas, el registro de consultas de una visita normal tiene 0 `CREATE`/`ALTER`/`SHOW COLUMNS`; una base vieja muestra «migraciones pendientes» y sigue funcionando; ejecutar dos veces no cambia nada.
 **Reversión**: subir los archivos anteriores; las migraciones son aditivas y las tablas no cambian.
 
+**Estado (2026-12-07): hecha en GitHub y en local, pendiente de subir.** Diferencias con lo previsto: las funciones `*_ensure_*` no consultan la versión, quedan vacías (ni una consulta por visita); restaurar un paquete en `admin/respaldo.php` también migra. Detalle y pruebas en `docs/FASE-1.md`.
+
 ## Fase 2 · Diagnóstico de identidad (solo lectura)
 
 **Objetivo**: saber exactamente qué personajes están duplicados antes de tocar nada.

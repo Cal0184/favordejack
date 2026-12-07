@@ -43,7 +43,8 @@
 ### Otros
 | Tabla | Notas |
 |---|---|
-| `FavorMeta` | Clave/valor: banderas de migración (`estado_v1`, `tablon_v2`, `recompensas_v1`, `relacion_vinculo_v1`, `biblioteca_v1`, `armeria_import`…) y listas (`archivos_retirados`) |
+| `FavorMigracion` | Registro de migraciones ejecutadas (número, resultado, detalle, autor, duración) |
+| `FavorMeta` | Clave/valor: `schema_version`, banderas de migración (`estado_v1`, `tablon_v2`, `recompensas_v1`, `relacion_vinculo_v1`, `biblioteca_v1`, `armeria_import`…) y listas (`archivos_retirados`) |
 | `TiradaGuardada` | Tiradas guardadas **por cuenta** (no por personaje) |
 | `ArmaCategoria`, `ArmaRegla`, `ArmaPropiedad`, `ArmaObjeto`, `ArmaObjetoPropiedad`, `ArmaAtaqueModo`, `ArmaRequisito`, `ArmaNota` | Compendio de armas (PR #19). No se relacionan con personajes |
 
@@ -76,21 +77,19 @@ Consecuencia para la fase 4: al fusionar, inventario, ficha y relaciones **no** 
 | `admin/data/discord.json` | Webhook de Discord | — | Secreto: solo protegido por regla Nginx |
 | `mapa/tiendas.json` | Registro de tiendas del mapa | — | Segundo registro de tiendas (el otro es `FAVOR_TIENDAS`) |
 
-## 4. Cambios de esquema en tiempo de ejecución
+## 4. Migraciones (fase 1, 2026-12-07)
 
-No hay sistema de migraciones. Cada módulo asegura sus tablas al ejecutarse:
+Antes cada módulo creaba o alteraba sus tablas durante las visitas (punto C2: 68 sentencias de estructura en una pasada de las pruebas de humo). Desde la fase 1:
 
-| Función | Protegida por bandera `FavorMeta` | Coste |
-|---|---|---|
-| `favor_ensure_schema()` (`includes/migrations.php`) | **No** (3 `CREATE TABLE IF NOT EXISTS` por petición; la parte de rutas sí) | Banca, Archivos, Inventario, Tablón… |
-| `guild_ensure_profile_category_schema()` (`archivosdelgremio/auth.php`) | **No** (`SHOW COLUMNS` por petición) | Archivos |
-| `ficha_ensure_schema()` | **No** | Archivos, importar |
-| `guild_ensure_mission_drafts()` | **No** | API de Archivos |
-| Gremio (4 tablas, `includes/gremio.php`) | **No** (solo `static`) | Cada petición del Gremio |
-| `TiradaGuardada` (`rolldice/guardadas.php`) | **No** | Dados |
-| `favor_estado_ensure`, tablón, recompensas, vínculo, biblioteca, armería | Sí | Una consulta a `FavorMeta` |
+- **Versión del esquema**: `FavorMeta.schema_version` (0 si nunca se migró). El código conoce la versión más alta de `instalar/migraciones/`.
+- **Migraciones**: `instalar/migraciones/NNN-nombre.php` devuelven `['titulo', 'ejecutar' => fn(mysqli): array]`. Siempre **idempotentes y aditivas** (`IF NOT EXISTS`, comprobar columna/índice con `favor_mig_*` de `includes/esquema.php`). Las cargas de datos de una sola vez conservan su bandera de `FavorMeta`.
+- **001-esquema-inicial**: reúne sin cambios todo lo que hacían `favor_ensure_schema`, `guild_ensure_profile_category_schema`, `guild_ensure_mission_drafts`, `rel_ensure_vinculo`, `favor_estado_ensure`, `ficha_ensure_schema`, `favor_recompensas_schema`, `tablon_ensure_schema`, `favor_biblioteca_schema`, `favor_gremio_ensure` (+ catálogo inicial), `armeria_ensure_schema` (solo estructura; la reimportación de `armamento.json` sigue igual), `favor_reset_table`, `favor_login_table` y `TiradaGuardada`. En una base que ya lo tiene todo no cambia nada.
+- **Quién las ejecuta**: el admin en `admin/migraciones.php` (exige un «Exportar todo» de menos de 1 h), la terminal (`php instalar/migrar.php estado|aplicar`), el instalador después de restaurar y `admin/respaldo.php` después de restaurar un paquete. Una sola a la vez (`GET_LOCK`); cada ejecución queda en la tabla `FavorMigracion`.
+- Las funciones `*_ensure_*` siguen existiendo (vacías) para no tocar a quien las llama.
+- **Base sin migrar**: la web usa lo que hay. Si faltan tablas (p. ej. una base importada a mano por phpMyAdmin desde un volcado antiguo), esas partes fallan hasta migrar, incluido el inicio de sesión si falta `LoginIntento`: en ese caso, `php instalar/migrar.php aplicar` desde la terminal de aaPanel. La base de producción (2026-12-07) ya tiene toda la estructura de la 001.
+- `instalar/esquema.sql` + migraciones = esquema completo. `instalar/` está bloqueada en Nginx.
 
-Esto es el punto C2 de la auditoría del 29-10 (sigue abierto). El PLAN, fase 1, lo sustituye por una versión de esquema única.
+Nueva migración: copiar el patrón de la 001 con el número siguiente, probar con `herramientas/pruebas/migraciones.sh` y con un volcado real, y anotar aquí.
 
 ## 5. Volumen (referencia del volcado del 12-10-2026; el actual será mayor)
 
@@ -104,6 +103,6 @@ Esto es el punto C2 de la auditoría del 29-10 (sigue abierto). El PLAN, fase 1,
 1. Nunca ejecutar migraciones directamente en producción: probar primero en una copia local con un volcado reciente.
 2. Antes de cualquier cambio de datos: «Exportar todo» en `admin/respaldo.php` y copia de la BD en aaPanel (RESPALDO-Y-RESTAURACION.md). `admin/verificar.php` muestra qué claves foráneas existen.
 3. Solo cambios **aditivos** (tablas/columnas nuevas, `NULL` o con valor por defecto). Nada de `DROP`/`DELETE` masivo.
-4. Todo cambio de esquema nuevo va como migración numerada (PLAN, fase 1), no como `CREATE/ALTER` suelto en un módulo, y se ejecuta desde el panel, nunca durante una petición de un jugador.
+4. Todo cambio de esquema nuevo va como migración numerada (§4), no como `CREATE/ALTER` suelto en un módulo, y se ejecuta desde el panel, nunca durante una petición de un jugador.
 5. Lista de datos vivos: `herramientas/datos-vivos.txt`. Todo archivo nuevo que escriba la web se añade ahí, al respaldo y a las reglas Nginx.
 6. Toda carpeta o archivo de datos nuevo necesita también su regla Nginx.

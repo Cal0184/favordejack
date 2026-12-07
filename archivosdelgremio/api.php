@@ -80,16 +80,8 @@ function bind_execute(mysqli_stmt $stmt, array $params): void
 /** Borradores del registro de misiones (se crean solos la primera vez). */
 function guild_ensure_mission_drafts(mysqli $db): void
 {
-    $db->query("CREATE TABLE IF NOT EXISTS MisionBorrador (
-        ID int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        MisionID int unsigned NULL,
-        Nombre varchar(160) NOT NULL DEFAULT '',
-        Datos mediumtext NOT NULL,
-        CreadoPor varchar(50) NULL,
-        Creado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        Actualizado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_borrador_mision (MisionID)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 function guild_draft_row(array $row): array

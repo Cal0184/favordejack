@@ -14,7 +14,7 @@ Portal web de una campaña de Dungeons & Dragons: banca de monedas de los person
 |---|---|
 | Servidor | Ubuntu ARM64 con aaPanel, **Nginx** (sin Apache: los `.htaccess` del repo **no se aplican**), PHP 8.4, MariaDB 11.8 |
 | Backend | PHP plano, sin framework ni Composer. Cada carpeta es una página (`index.php`) y casi siempre una API (`api.php`) que responde JSON |
-| Base de datos | MySQL/MariaDB vía `mysqli` con sentencias preparadas. Sin ORM ni sistema de migraciones (las tablas se crean/alteran en tiempo de ejecución) |
+| Base de datos | MySQL/MariaDB vía `mysqli` con sentencias preparadas. Sin ORM. Migraciones numeradas en `instalar/migraciones/` (fase 1); las visitas nunca crean ni alteran tablas |
 | Datos en archivos | Varios `.json` escritos por la web con `flock` + archivo temporal + `rename` (tiendas, Emporio, descuentos, crónicas, reglamento) |
 | Frontend | HTML generado por PHP + JavaScript sin framework (vanilla) + CSS propio por módulo. Sin build (no hay npm/webpack) |
 | Imágenes | WebP generado con GD al subir; miniaturas en `media/mini/` |
@@ -82,7 +82,8 @@ respaldos/            Paquetes de exportación (fuera de Git)
 | `auth.php` | Sesión, `favor_db()`, `favor_current_user()` (relee la cuenta en cada POST), `favor_require_login/admin()`, CSRF, login |
 | `site.php` | Barra común (menú, iconos, contexto de página) |
 | `assets.php` | Validación de rutas de imagen, versionado de assets |
-| `migrations.php` | `favor_ensure_schema()`: crea 3 tablas en **cada** llamada |
+| `esquema.php` | Migraciones: versión del esquema (`FavorMeta.schema_version`), pendientes, `favor_migrar()` con bloqueo y registro en `FavorMigracion` |
+| `migrations.php` | `favor_ensure_schema()`: vacía desde la fase 1 (se conserva por compatibilidad) |
 | `estado.php` | Estado unificado del personaje y detección de «gemelos» por nombre (ver IDENTIDAD) |
 | `integridad.php` | Informe de huérfanos y botón para añadir 4 claves foráneas |
 | `compras.php` | Cobro en Banca + alta en Inventario en una transacción; ajustes de oro del DM |
@@ -119,7 +120,7 @@ Puntos clave:
 
 1. `index.php` o `api.php` del módulo hace `require` de `includes/auth.php` (y otros).
 2. `favor_current_user()` lee la sesión y, en POST, relee la cuenta en la BD; la sesión se libera enseguida (`favor_session_close()`).
-3. Se llama a una o varias funciones `*_ensure_schema()` (crean/alteran tablas si faltan).
+3. Las funciones `*_ensure_schema()` que aún se llaman no hacen nada desde la fase 1: la estructura la ponen las migraciones.
 4. Escrituras: comprobar CSRF (`favor_verify_csrf`) → comprobar dueño/admin → sentencias preparadas.
 5. Respuesta JSON `{ok:true,…}` o `{ok:false,error}`.
 

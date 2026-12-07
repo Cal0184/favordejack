@@ -43,6 +43,10 @@ jobs:
           php -S 127.0.0.1:8080 > php-servidor.log 2>&1 &
           sleep 2
           php herramientas/pruebas/humo.php http://127.0.0.1:8080
+      - name: Migraciones (0 cambios de estructura en visitas, repetibles, base vieja)
+        env:
+          MYSQL: mariadb -h127.0.0.1 -uroot -praiz-ci
+        run: bash herramientas/pruebas/migraciones.sh http://127.0.0.1:8080
       - name: Errores de PHP durante las pruebas
         if: always()
         run: |
