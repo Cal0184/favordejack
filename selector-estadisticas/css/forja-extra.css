@@ -47,6 +47,12 @@
 .dieinput.empty i { background: #2c2013; color: var(--muted); }
 .sumdice span.empty { background: #2c2116; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line2); }
 #rollSets .need { color: #efd592; }
+#rollSets .dupmark { color: #ffc4b4; font-weight: 600; }
+#rollSets .newmark { color: #a9e5b1; }
+.dupbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin: .7rem 0 .3rem; padding: .5rem .7rem;
+  border: 1px solid var(--red); border-radius: 10px; background: #5b170f44; color: #ffdcd2; font-size: .93rem; }
+.dupbar label { margin: 0; }
+.bankrow.dup { background: linear-gradient(90deg, #c9553f1a, transparent 70%); }
 .pickset { flex: 1 1 14rem; min-width: 0; }
 .rolls.flash .dieinput input { animation: diepop .5s ease; }
 @keyframes diepop { 40% { transform: scale(1.12) rotate(-4deg); box-shadow: 0 0 0 3px var(--gold), 0 0 18px #d4a64aaa; } }

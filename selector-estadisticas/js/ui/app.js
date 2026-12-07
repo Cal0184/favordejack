@@ -96,6 +96,10 @@
     return h('span', { class: 'die' + (cls ? ' ' + cls : ''), title: title || null }, [h('b', null, [String(v)]), h('i', null, [sgn(E.mod(v))])]);
   }
   function rollsReady() { return S.rolls.every(function (v) { return v != null; }); }
+  // Dos tiradas son la misma si tienen los mismos seis valores, en cualquier orden.
+  function rollSig(r) { return r.slice().sort(function (a, b) { return b - a; }).join(','); }
+  function sameInBank(rolls, skip) { var k = rollSig(rolls); return S.rollSets.filter(function (x) { return x !== skip && rollSig(x.rolls) === k; }); }
+  function namesList(list) { return list.slice(0, 3).map(function (x) { return '«' + x.name + '»'; }).join(', ') + (list.length > 3 ? ' y ' + (list.length - 3) + ' más' : ''); }
   function renderRolls() {
     var w = clear($('rolls'));
     S.rolls.forEach(function (v, i) {
@@ -110,7 +114,11 @@
     });
     var filled = S.rolls.filter(function (v) { return v != null; });
     var total = filled.reduce(function (a, b) { return a + b; }, 0);
-    $('rollSets').innerHTML = (filled.length < 6 ? '<span class="need">Faltan ' + (6 - filled.length) + ' valores: escríbelos o asigna una tirada guardada.</span> · ' : '') +
+    var dup = filled.length === 6 ? sameInBank(S.rolls) : [];
+    $('rollSets').innerHTML = (filled.length === 6 ? (dup.length
+        ? '<span class="dupmark">⚠ Ya está en tu banco como ' + esc(namesList(dup)) + '.</span><br>'
+        : (S.rollSets.length ? '<span class="newmark">✔ Tirada nueva: no está en tu banco.</span><br>' : '')) : '') +
+      (filled.length < 6 ? '<span class="need">Faltan ' + (6 - filled.length) + ' valores: escríbelos o asigna una tirada guardada.</span> · ' : '') +
       'Suma ' + total + ' · modificadores ' + sgn(filled.reduce(function (a, b) { return a + E.mod(b); }, 0)) +
       ' · Banco: <b>' + S.rollSets.length + '</b> tiradas guardadas';
     $('saveRolls').disabled = filled.length < 6;
@@ -133,8 +141,10 @@
   function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
   $('saveRolls').addEventListener('click', function () {
     if (!rollsReady()) return;
+    // Si ya existe, pide un segundo clic para guardarla igualmente.
+    if (sameInBank(S.rolls).length && !confirmInline('saveRolls', 'Ya existe · ¿guardar igual?')) return;
     var name = $('rollName').value.trim() || ('Tirada ' + (S.rollSets.length + 1));
-    S.rollSets.push({ name: name, rolls: S.rolls.slice() }); $('rollName').value = ''; save(); renderRolls(); counts();
+    S.rollSets.push({ name: name, rolls: S.rolls.slice() }); $('rollName').value = ''; save(); renderRolls(); counts(); renderBank();
   });
   function renderLocks() {
     var w = clear($('locks'));
@@ -809,7 +819,7 @@
 
 
   // ------------------------------------------------------------------ banco de tiradas
-  var BANK_PAGE = 1, BANK_PER = 25, LAST_RANK = null;
+  var BANK_PAGE = 1, BANK_PER = 25, LAST_RANK = null, BANK_ONLY_DUPS = false;
   (function () {
     var c = $('rankCrit');
     Object.keys(RollTools.CRITERIA).forEach(function (k) { c.appendChild(opt(k, RollTools.CRITERIA[k].es, k === 'suma')); });
@@ -818,12 +828,17 @@
   function bulk(replace) {
     var res = RollTools.parse($('bulkText').value, { min: parseInt($('bulkMin').value, 10) || 3, max: parseInt($('bulkMax').value, 10) || 18, startIndex: replace ? 1 : S.rollSets.length + 1 });
     var before = replace ? 0 : S.rollSets.length;
+    var seen = {}; (replace ? [] : S.rollSets).forEach(function (x) { var k = rollSig(x.rolls); if (!seen[k]) seen[k] = x.name; });
+    var already = [];
+    res.sets.forEach(function (x) { var k = rollSig(x.rolls); if (seen[k]) already.push({ line: x.line, rolls: x.rolls, as: seen[k] }); else seen[k] = x.name; });
     var list = (replace ? [] : S.rollSets).concat(res.sets.map(function (x) { return { name: x.name, rolls: x.rolls }; }));
     var merged = 0;
     if ($('bulkDedupe').checked) { var d = RollTools.dedupe(list); merged = list.length - d.length; list = d.map(function (x) { return { name: x.name + (x.dupes > 1 ? ' (×' + x.dupes + ')' : ''), rolls: x.rolls, dupes: x.dupes }; }); }
     S.rollSets = list; save(); counts(); renderRolls();
     var rep = clear($('bulkReport'));
     rep.appendChild(h('p', { class: 'ok' }, ['✔ ' + res.sets.length + ' tiradas leídas · ' + (S.rollSets.length - before) + ' nuevas en el banco' + (merged ? ' · ' + merged + ' repetidas unidas' : '') + '.']));
+    if (already.length) rep.appendChild(h('details', { open: already.length < 6 ? true : null }, [h('summary', null, ['⚠ ' + already.length + ' tiradas ya estaban (repetidas)']),
+      h('ul', { class: 'warns' }, already.map(function (a) { return h('li', null, ['Línea ' + a.line + ': ' + a.rolls.join(' ') + ' = «' + a.as + '»']); }))]));
     if (res.errors.length) rep.appendChild(h('details', { open: res.errors.length < 6 ? true : null }, [h('summary', null, ['⚠ ' + res.errors.length + ' líneas ignoradas']),
       h('ul', { class: 'warns' }, res.errors.map(function (e) { return h('li', null, ['Línea ' + e.line + ': «' + e.text + '» — ' + e.reason]); }))]));
     if (res.sets.length) $('bulkText').value = '';
@@ -851,11 +866,11 @@
   $('bulkReplace').addEventListener('click', function () { if (!S.rollSets.length || confirmInline('bulkReplace')) bulk(true); });
   // Confirmación en dos clics (sin diálogos del navegador).
   var armed = {};
-  function confirmInline(id) {
+  function confirmInline(id, ask) {
     var b = $(id);
     if (armed[id]) { clearTimeout(armed[id].t); b.textContent = armed[id].txt; delete armed[id]; return true; }
     armed[id] = { txt: b.textContent, t: setTimeout(function () { b.textContent = armed[id].txt; delete armed[id]; }, 3000) };
-    b.textContent = '¿Seguro? Pulsa otra vez';
+    b.textContent = ask || '¿Seguro? Pulsa otra vez';
     return false;
   }
   $('bankClear').addEventListener('click', function () { if (confirmInline('bankClear')) { S.rollSets = []; save(); counts(); renderRolls(); renderBank(); rankEmpty(); } });
@@ -1031,14 +1046,31 @@
         return h('div', null, [h('span', { class: 'hbar', style: 'height:' + Math.max(4, st.freq[v] / mx * 70) + 'px' }), h('small', null, [String(v)]), h('em', null, [String(st.freq[v])])]);
       })));
     } else sw.appendChild(h('p', { class: 'hint' }, ['Aún no hay tiradas en el banco. Pégalas en «Pegar tiradas en bloque» o guarda la tirada activa.']));
-    var lw = clear($('bankList')), pages = Math.max(1, Math.ceil(S.rollSets.length / BANK_PER));
+    var groups = {}; S.rollSets.forEach(function (x) { var k = rollSig(x.rolls); (groups[k] = groups[k] || []).push(x); });
+    var dupSets = S.rollSets.filter(function (x) { return groups[rollSig(x.rolls)].length > 1; });
+    var extra = S.rollSets.length - Object.keys(groups).length;
+    var dw = clear($('bankDups'));
+    if (!extra) { BANK_ONLY_DUPS = false; if (S.rollSets.length) dw.appendChild(h('p', { class: 'ok' }, ['✔ No hay tiradas repetidas en el banco.'])); }
+    else {
+      dw.appendChild(h('div', { class: 'dupbar' }, [
+        h('span', null, ['⚠ ' + extra + (extra === 1 ? ' tirada repetida' : ' tiradas repetidas') + ' (' + dupSets.length + ' filas con los mismos valores).']),
+        h('label', { class: 'check' }, [h('input', { type: 'checkbox', checked: BANK_ONLY_DUPS ? true : null, onchange: function (e) { BANK_ONLY_DUPS = e.target.checked; BANK_PAGE = 1; renderBank(); } }), 'Ver solo repetidas']),
+        h('button', { class: 'btn small', id: 'bankMerge', title: 'Deja una sola fila por tirada (con el nombre de la primera)', onclick: function () {
+          if (!confirmInline('bankMerge', '¿Unir? Pulsa otra vez')) return;
+          S.rollSets = Object.keys(groups).map(function (k) { var g = groups[k]; return { name: g[0].name, rolls: g[0].rolls.slice(), dupes: g.reduce(function (a, x) { return a + (x.dupes || 1); }, 0) }; });
+          BANK_ONLY_DUPS = false; save(); counts(); renderRolls(); renderBank();
+        } }, ['Unir repetidas'])]));
+    }
+    var view = BANK_ONLY_DUPS ? dupSets.slice().sort(function (a, b) { return rollSig(a.rolls) < rollSig(b.rolls) ? -1 : 1; }) : S.rollSets;
+    var lw = clear($('bankList')), pages = Math.max(1, Math.ceil(view.length / BANK_PER));
     BANK_PAGE = Math.min(BANK_PAGE, pages);
-    S.rollSets.slice((BANK_PAGE - 1) * BANK_PER, BANK_PAGE * BANK_PER).forEach(function (x, j) {
-      var i = (BANK_PAGE - 1) * BANK_PER + j, sumv = x.rolls.reduce(function (a, b) { return a + b; }, 0);
-      lw.appendChild(h('div', { class: 'bankrow' }, [
-        h('input', { class: 'rn', value: x.name, onchange: function (e) { x.name = e.target.value; save(); } }),
+    view.slice((BANK_PAGE - 1) * BANK_PER, BANK_PAGE * BANK_PER).forEach(function (x) {
+      var i = S.rollSets.indexOf(x), sumv = x.rolls.reduce(function (a, b) { return a + b; }, 0);
+      var twins = groups[rollSig(x.rolls)].filter(function (y) { return y !== x; });
+      lw.appendChild(h('div', { class: 'bankrow' + (twins.length ? ' dup' : '') }, [
+        h('input', { class: 'rn', value: x.name, onchange: function (e) { x.name = e.target.value; save(); renderBank(); } }),
         h('div', { class: 'dice sm' }, x.rolls.map(function (v) { return die(v); })),
-        h('span', { class: 'chip' }, ['Σ ' + sumv]),
+        twins.length ? h('span', { class: 'chip warn', title: 'Mismos valores que ' + namesList(twins) }, ['⚠ repetida ×' + (twins.length + 1)]) : h('span', { class: 'chip' }, ['Σ ' + sumv]),
         h('span', null, [h('button', { class: 'btn small ghost', onclick: function () { useAndShow(x); } }, ['Usar']),
           h('button', { class: 'btn small ghost', onclick: function () { S.rollSets.splice(i, 1); save(); counts(); renderRolls(); renderBank(); } }, ['✕'])])
       ]));
