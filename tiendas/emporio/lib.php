@@ -22,6 +22,7 @@ require_once dirname(__DIR__, 2) . '/includes/discord.php';
 const EMPORIO_CARTAS_DIR = __DIR__ . '/Cartas';
 const EMPORIO_DATA_DIR = __DIR__ . '/data';
 const EMPORIO_CATALOG_FILE = EMPORIO_DATA_DIR . '/catalog.json';
+favor_dato_vivo(EMPORIO_CATALOG_FILE);
 const EMPORIO_SERVICES_FILE = EMPORIO_DATA_DIR . '/services.json';
 const EMPORIO_HASHES_FILE = EMPORIO_DATA_DIR . '/huellas.json';
 const EMPORIO_DUPES_FILE = EMPORIO_DATA_DIR . '/duplicados.json';

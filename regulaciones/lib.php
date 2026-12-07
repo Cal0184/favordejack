@@ -12,6 +12,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/paths.php';
 
 const REG_FILE = __DIR__ . '/data/regulations.json';
+favor_dato_vivo(REG_FILE);
 /** Patch Notes iniciales: solo se leen mientras regulations.json no tenga los suyos. */
 const REG_PATCH_SEED = __DIR__ . '/parches.php';
 const REG_SPRITE = __DIR__ . '/assets/iconos.svg';
