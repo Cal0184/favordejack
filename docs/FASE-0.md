@@ -41,23 +41,34 @@
 | `comprobar-datos-vivos.sh` | Ningún dato vivo en Git |
 | `verificar.php` + `comparar-servidor.py` en local | 575 iguales, detecta el único archivo cambiado |
 
-No se pudo ejecutar: las pruebas que escriben (inventario, sesión) contra producción, a propósito; la comparación de los `.php` del servidor (necesita el paso de Cal).
+No se pudo ejecutar: las pruebas que escriben (inventario, sesión) contra producción, a propósito.
+
+### 3b. Comparación con el servidor (huellas del 2026-12-07, 18:23)
+
+`comparar-servidor.py` contra `main` + #17/#18/#19/#24/#21: **558 iguales, 5 distintos, 33 solo en el servidor, 10 solo en Git** (los 10 son documentación, herramientas y semillas nuevas).
+
+- **`index.php`**: el servidor tenía el botón «♫ Activar música» (`audio/wings-of-kynareth.mp3`) que no estaba en Git. **Traído a Git** tal cual; comprobado que el HTML del servidor y el local coinciden línea a línea salvo las líneas del entorno (`?v=`, URL de og:url/og:image).
+- **Versiones antiguas en el servidor** (gana Git, subirlas es opcional): `archivosdelgremio/ficha.css`, `.htaccess`, `config.example.php`, `instalar/esquema.sql`.
+- **Solo en el servidor, fuera de Git y de la lista de respaldo**: `audio/` (la canción, 2,8 MB), `selector-estadisticas/` (app estática «Forja de Héroes»), `roll20/` (`prueba.php`, `fondo.bin`, `prueba-estatica.png`). Pendiente de decisión de Cal.
+- **Restos sin uso**: `bancadigital/config.example.php`, `media/shops/ecix/*.png`, `tiendas/emporio/setup-admin.php` (redirección). No se borran.
+- **Del propio servidor** (no van en Git): `*.lock`, `.user.ini`, `.well-known/`, `404.html`, `502.html`.
+- **Base de datos**: ver claves foráneas reales en `BASE-DE-DATOS.md` §2. Filas: Personaje 204, PersonajePerfil 142, Movimiento 140, InventarioItem 113, Jugador 16, Mision 14, Usuario 10.
 
 ## 4. Problemas pendientes
 
 | # | Pendiente | Quién |
 |---|---|---|
-| 1 | Subir `subir-al-servidor/fase0-verificar/` (2 archivos nuevos) y mandar las huellas → comparar todos los `.php` y ver las claves foráneas reales | Cal, luego Claude |
+| 1 | ~~Subir `verificar.php` y mandar las huellas~~ Hecho; comparación en §3b. Decidir si `audio/`, `selector-estadisticas/` y `roll20/` entran en Git y en el respaldo | Cal (decisión) |
 | 2 | Fusionar el PR #25 en `main` y cerrar los PR #17, #21 y #24 (quedan incluidos) | Cal |
 | 3 | `archivosdelgremio/ficha.css` antiguo en el servidor (la cabecera de Hoja/Importar ficha se queda fija al bajar). Se corrige subiendo el de Git cuando Cal quiera | Cal (decisión) |
 | 4 | Repositorio público con la wiki del DM; Banca legible sin sesión | Cal (decisión) |
 | 5 | Webhook de Discord: confirmar rotación (to-do del 11-11) | Cal |
-| 6 | Paquete con los cambios de código de la Fase 0 (`favor_dato_vivo`, semillas) **después** de comparar los `.php` | Claude |
+| 6 | Paquete con los cambios de código de la Fase 0 (`favor_dato_vivo`, semillas) **después** de comparar los `.php` (ya comparados: listo para preparar) | Claude |
 
 ## 5. Archivos
 
 **Nuevos**: `admin/verificar.php`, `herramientas/datos-vivos.txt`, `herramientas/comprobar-datos-vivos.sh`, `herramientas/empaquetar.sh`, `herramientas/comparar-servidor.py`, `herramientas/entorno-local.sh`, `herramientas/pruebas/{datos-prueba.sql,crear-usuarios.php,humo.php}`, `.github/workflows/humo.yml`, `regulaciones/data/regulations.semilla.json`, `tiendas/emporio/data/catalog.semilla.json`, `docs/{FASE-0,RESPALDO-Y-RESTAURACION,PRUEBAS-Y-DESPLIEGUE}.md`.
-**Modificados (código)**: `includes/paths.php` (+`favor_dato_vivo`), `regulaciones/lib.php` y `tiendas/emporio/lib.php` (+1 línea cada uno), `.gitignore`.
+**Modificados (código)**: `index.php` (botón de música traído del servidor), `includes/paths.php` (+`favor_dato_vivo`), `regulaciones/lib.php` y `tiendas/emporio/lib.php` (+1 línea cada uno), `.gitignore`.
 **Fuera de Git (siguen en el servidor, intactos)**: `regulaciones/data/regulations.json`, `tiendas/emporio/data/catalog.json`, `tiendas/emporio/data/huellas.json`.
 **Documentación**: `CLAUDE.md`, `docs/*`.
 **Traídos de los PR #17/#18/#19/#24/#21**: los de esos PR (ya están en el servidor).

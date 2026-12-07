@@ -22,7 +22,7 @@ def main():
     commit = sys.argv[2] if len(sys.argv) > 2 else "HEAD"
     excluir = ("docs/", "herramientas/", ".github/", "CLAUDE.md", "README.md", ".gitignore", ".editorconfig")
     try:
-        vivos = [l.split()[0] for l in git("show", f"{commit}:herramientas/datos-vivos.txt").splitlines()
+        vivos = [l.split()[0] for l in git("show", "HEAD:herramientas/datos-vivos.txt").splitlines()
                  if l.strip() and not l.startswith("#")]
     except subprocess.CalledProcessError:
         vivos = []

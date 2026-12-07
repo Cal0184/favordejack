@@ -51,7 +51,13 @@
 
 `instalar/esquema.sql` declara claves foráneas hacia `Personaje(ID)` con `ON UPDATE CASCADE` desde `InventarioItem`, `MisionPersonaje`, `Movimiento`, `PersonajeFicha`, `PersonajePerfil` (con `ON DELETE CASCADE`) y `PersonajeRelacion`; y `Personaje.Jugador`, `Usuario.Jugador` → `Jugador(ID)`.
 
-**Pero**: la base del servidor viene de la instalación original (sin claves). Las claves solo existen si el DM pulsó «Añadir la protección» en Respaldo (`includes/integridad.php`, que además solo cubre 4 de ellas). **Hay que comprobarlo en producción** antes de cualquier fusión de personajes (ver PLAN, fase 0).
+**Pero**: la base del servidor viene de la instalación original (sin claves). Las claves solo existen si el DM pulsó «Añadir la protección» en Respaldo (`includes/integridad.php`, que además solo cubre 4 de ellas). Comprobado en producción el 2026-12-07 (`admin/verificar.php`):
+
+| Existe | Falta |
+|---|---|
+| `MisionPersonaje` (personaje y misión), `Movimiento.Personaje`, `PersonajePerfil.ID`, `Personaje.Jugador`, `Usuario.Jugador`, `MisionLibro`, tablas `Arma*` | `InventarioItem.PersonajeID`, `PersonajeFicha.PersonajeID`, `PersonajeRelacion.PersonajeA`, `PersonajeRelacion.PersonajeB` |
+
+Consecuencia para la fase 4: al fusionar, inventario, ficha y relaciones **no** se actualizan solos; el servicio debe moverlos explícitamente (o añadir antes esas claves con una migración de la fase 1, tras limpiar huérfanos).
 
 `GremioOferta`, `GremioRegistro`, `MisionPago`, `PersonajeFicha` (en instalaciones viejas) y todos los JSON **no tienen clave foránea**.
 
