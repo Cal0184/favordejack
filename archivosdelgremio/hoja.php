@@ -23,6 +23,7 @@ $canEdit = false;
 try {
     $db = favor_db();
     ficha_ensure_schema($db);
+    $id = favor_personaje_resolver($db, $id); // fase 3: alias → ID que vale
     $stmt = ficha_q($db, 'SELECT f.*, p.Nombre, p.Jugador, p.PortraitUrl, j.Nombre AS JugadorNombre FROM PersonajeFicha f '
         . 'JOIN Personaje p ON p.ID=f.PersonajeID LEFT JOIN Jugador j ON j.ID=p.Jugador WHERE f.PersonajeID=?', [$id]);
     $row = $stmt->get_result()->fetch_assoc();

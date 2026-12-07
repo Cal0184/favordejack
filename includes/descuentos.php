@@ -238,6 +238,11 @@ function favor_discount_buyer(?array $user, string $characterId): array
 {
     if (!$user) throw new RuntimeException('Inicia sesión para usar un descuento.');
     $characters = favor_discount_characters(favor_discount_is_admin($user) ? null : (string)$user['playerId']);
+    if (!isset($characters[$characterId])) {
+        // Fase 3: un ID antiguo (alias tras una fusión) apunta al personaje que vale.
+        $db = favor_db();
+        try { $characterId = favor_personaje_resolver($db, $characterId); } finally { $db->close(); }
+    }
     if (!isset($characters[$characterId])) throw new RuntimeException('Elige uno de tus personajes.');
     return $characters[$characterId];
 }

@@ -8,6 +8,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ficha-pdf.php';
+require_once __DIR__ . '/personaje.php';
 
 const FICHA_MAX_BYTES = 15 * 1024 * 1024;
 
@@ -85,9 +86,10 @@ function ficha_cleanup_pending(): void
     }
 }
 
+/** Fase 3: una sola regla de permiso para todos los módulos (includes/personaje.php). */
 function ficha_can_edit(array $user, array $character): bool
 {
-    return ($user['role'] ?? '') === 'admin' || (string)($user['playerId'] ?? '') === (string)($character['Jugador'] ?? '');
+    return favor_personaje_puede_editar($user, $character);
 }
 
 function ficha_q(mysqli $db, string $sql, array $params = []): mysqli_stmt
@@ -164,6 +166,7 @@ function ficha_plan(mysqli $db, array $parsed, ?string $characterId): array
     $profile = null;
     $existingItems = [];
     if ($characterId !== null) {
+        $characterId = favor_personaje_resolver($db, $characterId); // fase 3: alias → ID que vale
         $stmt = ficha_q($db, 'SELECT p.*, j.Nombre AS JugadorNombre FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador WHERE p.ID=?', [$characterId]);
         $current = $stmt->get_result()->fetch_assoc();
         $stmt->close();
@@ -286,7 +289,7 @@ function ficha_apply(mysqli $db, array $user, array $parsed, array $choice, stri
             if ($dup) throw new RuntimeException('Ese jugador ya tiene un personaje llamado "' . $shortName . '". Elige "Actualizar un personaje existente".');
 
             do {
-                $characterId = 'arch-' . bin2hex(random_bytes(14));
+                $characterId = favor_personaje_nuevo_id('arch', 14); // fase 3: desde el servicio
                 $stmt = ficha_q($db, 'SELECT ID FROM Personaje WHERE ID=?', [$characterId]);
                 $taken = (bool)$stmt->get_result()->fetch_assoc();
                 $stmt->close();
@@ -300,7 +303,7 @@ function ficha_apply(mysqli $db, array $user, array $parsed, array $choice, stri
             $summary[] = 'Personaje creado en la Banca.';
             $choice['fields'] = array_keys(ficha_profile_labels());
         } else {
-            $characterId = (string)$choice['characterId'];
+            $characterId = favor_personaje_resolver($db, (string)$choice['characterId']); // fase 3
             $stmt = ficha_q($db, 'SELECT * FROM Personaje WHERE ID=? FOR UPDATE', [$characterId]);
             $character = $stmt->get_result()->fetch_assoc();
             $stmt->close();

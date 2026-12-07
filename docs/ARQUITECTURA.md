@@ -82,6 +82,8 @@ respaldos/            Paquetes de exportación (fuera de Git)
 | `auth.php` | Sesión, `favor_db()`, `favor_current_user()` (relee la cuenta en cada POST), `favor_require_login/admin()`, CSRF, login |
 | `site.php` | Barra común (menú, iconos, contexto de página) |
 | `assets.php` | Validación de rutas de imagen, versionado de assets |
+| `personaje.php` | Servicio único (fase 3): `favor_personaje_resolver()` (alias), `favor_personaje_obtener()`, `favor_personaje_puede_editar()` (la única regla de permiso), `favor_personaje_nuevo_id()` |
+| `identidad.php` | Diagnóstico de pares duplicados (fase 2, solo lectura) |
 | `esquema.php` | Migraciones: versión del esquema (`FavorMeta.schema_version`), pendientes, `favor_migrar()` con bloqueo y registro en `FavorMigracion` |
 | `migrations.php` | `favor_ensure_schema()`: vacía desde la fase 1 (se conserva por compatibilidad) |
 | `estado.php` | Estado unificado del personaje y detección de «gemelos» por nombre (ver IDENTIDAD) |

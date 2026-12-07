@@ -51,6 +51,10 @@ jobs:
         env:
           MYSQL: mariadb -h127.0.0.1 -uroot -praiz-ci
         run: bash herramientas/pruebas/identidad.sh http://127.0.0.1:8080
+      - name: Servicio único de personaje (ID del servidor, permisos, alias)
+        env:
+          MYSQL: mariadb -h127.0.0.1 -uroot -praiz-ci
+        run: bash herramientas/pruebas/personaje.sh http://127.0.0.1:8080
       - name: Errores de PHP durante las pruebas
         if: always()
         run: |

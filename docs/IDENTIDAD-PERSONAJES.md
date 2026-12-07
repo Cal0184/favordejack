@@ -33,11 +33,11 @@ En 35 de los 36 pares, la fila de Banca está en el grupo «Muertos» o «Person
 | I3 | **El estado vive en 4 sitios**: `PersonajePerfil.Estado`, grupo de `Jugador`, `Personaje.Activo`, `JugadorOriginal` | `estado.php` |
 | I4 | **NPC en 2 sitios**: grupo «NPC» o `PersonajePerfil.Categoria='NPC'` | `favor_npc_ids()` |
 | I5 | **Emparejamiento por nombre** en al menos 7 lugares: gemelos (`estado.php`), ocultar duplicados en Relaciones y Crónicas, adivinar personaje al importar ficha, evitar duplicados al crear en Archivos, primera carga de descuentos, tarifas del Gremio (nombre de objeto) | varios |
-| I6 | **3 formatos de ID** (`char-…`, `arch-…`, UUID) y el ID nuevo de la Banca **lo inventa el navegador** (el servidor acepta cualquier `[A-Za-z0-9_-]{1,100}`) | `bancadigital/app.php`, `api.php` |
+| I6 | (fase 3: los personajes nuevos de la Banca reciben `p-…` del servidor) **3 formatos de ID** (`char-…`, `arch-…`, UUID) y el ID nuevo de la Banca **lo inventa el navegador** (el servidor acepta cualquier `[A-Za-z0-9_-]{1,100}`) | `bancadigital/app.php`, `api.php` |
 | I7 | **Datos repetidos**: nombre en 5 sitios (`Personaje.Nombre`, `PersonajePerfil.NombreCompleto`, `PersonajeFicha.Datos.nombre`, `MisionPersonaje.NombreSnapshot`, JSON de compras/pedidos/descuentos); clase/nivel en 3; retrato en `IconUrl`+`PortraitUrl` y en una carpeta derivada del nombre con **dos reglas de slug distintas** (Banca y Archivos) | varios |
 | I8 | **Sin historial**: `PersonajePerfil` y `PersonajeFicha` se sobrescriben; reimportar una ficha borra la anterior. Solo `MisionPersonaje` guarda una foto (nombre/clase/nivel) | Archivos, importar ficha |
 | I9 | **Reglas que se saltan**: crear por «Importar ficha» no aplica el límite de 5 personajes activos ni la lógica de NPC/estado; crear en Archivos con estado «Muerto» no lo coloca en el grupo de la Banca | `ficha-import.php`, `archivosdelgremio/api.php` |
-| I10 | **Cuatro comprobaciones de permiso** distintas para «¿puede este usuario editar este personaje?» | `can_access_character`, `inv_can_edit`, `ficha_can_edit`, `rel_can_edit` |
+| I10 | ~~**Cuatro comprobaciones de permiso** distintas~~ (fase 3: las cuatro llaman a `favor_personaje_puede_editar()`) para «¿puede este usuario editar este personaje?» | `can_access_character`, `inv_can_edit`, `ficha_can_edit`, `rel_can_edit` |
 
 ## 3. Modelo objetivo
 

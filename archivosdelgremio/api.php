@@ -182,7 +182,7 @@ function uploaded_portrait(array $file, string $playerName, string $characterNam
 function new_character_id(mysqli $db): string
 {
     for ($i = 0; $i < 6; $i++) {
-        $id = 'arch-' . bin2hex(random_bytes(14));
+        $id = favor_personaje_nuevo_id('arch', 14); // fase 3: mismo formato de siempre, desde el servicio
         $stmt = $db->prepare('SELECT ID FROM Personaje WHERE ID=? LIMIT 1');
         bind_execute($stmt, [$id]);
         $exists = (bool)$stmt->get_result()->fetch_assoc();
@@ -246,6 +246,7 @@ try {
         $requestedPlayerId = strv($data, 'playerId', 100);
 
         $db = db();
+        if (!$isNew) $id = favor_personaje_resolver($db, $id); // fase 3: alias → ID que vale
         $db->begin_transaction();
         $uploadedAbsolute = null;
         try {

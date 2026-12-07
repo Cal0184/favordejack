@@ -57,7 +57,7 @@ function rel_ensure_vinculo(mysqli $db):void{
     // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
     // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
-function rel_can_edit(?array $u,array $c):bool{return $u && (($u['role']??'')==='admin'||(string)($u['playerId']??'')===(string)$c['Jugador']);}
+function rel_can_edit(?array $u,array $c):bool{return favor_personaje_puede_editar($u,$c);} // fase 3: regla única
 /** Todas las relaciones, en la forma que usa el JS (sin el autor). */
 function rel_load(mysqli $db):array{
  $out=[];$res=$db->query('SELECT ID,PersonajeA,PersonajeB,Tipo,COALESCE(Vinculo,\'otro\') AS Vinculo,Nota FROM PersonajeRelacion ORDER BY Actualizado DESC,ID DESC');
@@ -91,17 +91,17 @@ try{
   elseif($r['Categoria']!=='NPC'&&$grupo===FAVOR_ESTADO_GRUPO_MUERTOS)$r['Categoria']=REL_MUERTOS;
   $characters[$cid]=$r;}$res->free();
  $editableCharacters=array_filter($characters,fn($c)=>rel_can_edit($user,$c));
- $focusId=trim((string)($_GET['character']??''));
+ $focusId=favor_personaje_resolver($db,(string)($_GET['character']??''));
  if($focusId===''||!isset($characters[$focusId])){$focusId=(string)(array_key_first($editableCharacters)??array_key_first($characters)??'');}
  if($_SERVER['REQUEST_METHOD']==='POST'){
   favor_verify_csrf((string)($_POST['csrf']??''));
   // «character» es el personaje propio desde el que se edita (Personaje A al crear).
-  $actorId=trim((string)($_POST['character']??''));$actor=$characters[$actorId]??null;
+  $actorId=favor_personaje_resolver($db,(string)($_POST['character']??''));$actor=$characters[$actorId]??null;
   if(!$actor)throw new RuntimeException('Personaje no válido.');
   if(!rel_can_edit($user,$actor))throw new RuntimeException('No tienes permiso para modificar las relaciones de este personaje.');
   $action=(string)($_POST['action']??'');
   if($action==='add'){
-   $other=trim((string)($_POST['other']??''));if($other===''||$other===$actorId||!isset($characters[$other]))throw new RuntimeException('Selecciona otro personaje.');
+   $other=favor_personaje_resolver($db,(string)($_POST['other']??''));if($other===''||$other===$actorId||!isset($characters[$other]))throw new RuntimeException('Selecciona otro personaje.');
    $a=$actorId;$b=$other;if(strcmp($a,$b)>0){[$a,$b]=[$b,$a];}
    $vinculo=(string)($_POST['vinculo']??'');$type=mb_substr(trim((string)($_POST['type']??'')),0,80,'UTF-8');
    if(!isset(REL_VINCULOS[$vinculo]))$vinculo=$type!==''?rel_guess_vinculo($type):'aliados';
@@ -116,7 +116,7 @@ try{
   }else throw new RuntimeException('Acción no válida.');
   if($wantsJson)rel_json(['ok'=>true,'message'=>$message,'rels'=>rel_load($db)]);
   // Sin JS: vuelve a la página (así recargar no repite el envío).
-  $back=trim((string)($_POST['return']??''));if(!isset($characters[$back]))$back=$actorId;
+  $back=favor_personaje_resolver($db,(string)($_POST['return']??''));if(!isset($characters[$back]))$back=$actorId;
   header('Location: relaciones.php?character='.rawurlencode($back).'&ok='.$ok.'#mapa',true,303);exit;
  }
  $relations=rel_load($db);
