@@ -837,7 +837,7 @@
     S.rollSets = list; save(); counts(); renderRolls();
     var rep = clear($('bulkReport'));
     rep.appendChild(h('p', { class: 'ok' }, ['✔ ' + res.sets.length + ' tiradas leídas · ' + (S.rollSets.length - before) + ' nuevas en el banco' + (merged ? ' · ' + merged + ' repetidas unidas' : '') + '.']));
-    if (already.length) rep.appendChild(h('details', { open: already.length < 6 ? true : null }, [h('summary', null, ['⚠ ' + already.length + ' tiradas ya estaban (repetidas)']),
+    if (already.length) rep.appendChild(h('details', { open: already.length < 6 ? true : null }, [h('summary', null, ['⚠ ' + already.length + (already.length === 1 ? ' tirada ya estaba' : ' tiradas ya estaban') + ' en el banco (repetidas)']),
       h('ul', { class: 'warns' }, already.map(function (a) { return h('li', null, ['Línea ' + a.line + ': ' + a.rolls.join(' ') + ' = «' + a.as + '»']); }))]));
     if (res.errors.length) rep.appendChild(h('details', { open: res.errors.length < 6 ? true : null }, [h('summary', null, ['⚠ ' + res.errors.length + ' líneas ignoradas']),
       h('ul', { class: 'warns' }, res.errors.map(function (e) { return h('li', null, ['Línea ' + e.line + ': «' + e.text + '» — ' + e.reason]); }))]));
