@@ -5,8 +5,10 @@
    ===================================================================== */
 
 /* ---------- I. Tiradas: dos columnas sin huecos ---------- */
-.tiradas-grid { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(340px, 7fr); gap: 1.1rem; align-items: stretch; }
-.tiradas-grid > .card { margin-bottom: 0; }
+.tiradas-grid { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(340px, 7fr); gap: 1.1rem; align-items: start; }
+.tiradas-grid > .card { margin-bottom: 0; min-width: 0; }
+.locks label { min-width: 0; }
+.locks select { min-width: 0; width: 100%; }
 .topcard { display: flex; flex-direction: column; }
 .topcard .rankout { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .top-controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; margin: .4rem 0 .2rem; }
@@ -23,13 +25,20 @@
 .howto-list li { margin: .25rem 0; }
 .howto-list li::marker { color: var(--gold); font-family: var(--f-title); }
 
-.rankres { margin-top: .4rem; max-height: 72vh; overflow: auto; padding-right: .3rem; scrollbar-color: var(--gold3) transparent; }
+.rankres { margin-top: .4rem; max-height: 62vh; overflow: auto; padding-right: .3rem; scrollbar-color: var(--gold3) transparent; }
 .rank-title { margin: .4rem 0 .2rem; font: 700 1.05rem var(--f-title); color: var(--gold2); letter-spacing: .03em; }
 .rank-empty { flex: 1; min-height: 11rem; margin-top: .6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; text-align: center;
   padding: 1.2rem; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); font: 1.02rem var(--f-hand); background: #0003; }
 .rank-empty p { margin: 0; max-width: 34rem; }
 .rank-empty-ico { font-size: 2.4rem; filter: grayscale(.4) drop-shadow(0 2px 6px #000); opacity: .8; animation: bob 3.2s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-5px); } }
+/* La columna del top puede ser estrecha: los botones bajan bajo los dados. */
+.topcard { container-type: inline-size; }
+@container (max-width: 600px) {
+  .rankres .rankrow { grid-template-columns: 2.6rem minmax(0, 1fr); gap: .5rem .7rem; }
+  .rankres .ractions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+  .rankres .podium .medal { font-size: 1.6rem; }
+}
 .ractions .cmpbtn.on { color: #2a1a08; border-color: #f6dc9a; background: linear-gradient(#fbe6a6, var(--gold) 55%, #a87b30); }
 
 /* Tirada activa: huecos vacíos, aviso y botón del banco */
@@ -77,7 +86,7 @@ body.bank-open { overflow: hidden; }
 
 /* ---------- III. Preferencias: fichas por característica ---------- */
 .prefs-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 5fr); gap: 1.1rem; }
-.prefs-grid > .card { margin-bottom: 0; }
+.prefs-grid > .card { margin-bottom: 0; min-width: 0; }
 .prio-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin: .4rem 0 .3rem; }
 .prio-tile { position: relative; padding: .55rem .65rem .6rem; border-radius: 11px; border: 1px solid var(--line); background: #0005;
   border-top: 3px solid var(--line2); transition: border-color .2s, background .2s, box-shadow .2s; }
@@ -126,6 +135,8 @@ body.bank-open { overflow: hidden; }
   .rankres { max-height: none; }
 }
 @media (max-width: 700px) {
+  /* Las tablas anchas de resultados se desplazan dentro de su tarjeta en vez de ensanchar la página. */
+  #answers table, #variantTable table, .build table, .cmp:not(.rollcmp) { display: block; overflow-x: auto; }
   .prio-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .top-controls .field.narrow { flex: 1 1 6rem; }
   .drawer .bankrow { grid-template-columns: 1fr auto; }
