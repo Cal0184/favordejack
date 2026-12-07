@@ -18,8 +18,9 @@
     targets: { DEX: 18, CON: 18, WIS: 18 }, mins: {},
     featPrefs: { chef: 'deseada', crusher: 'deseada', 'skill-expert': 'deseada' }, utilOverrides: {},
     playstyle: 'monje', mode: 'general', customWeights: null, search: 'heuristic', beam: 4000, exFeats: 6, allFeats: false,
-    favorites: [], compare: []
+    favorites: [], compare: [], rollCmp: []
   };
+  var UNDECIDED = 'sin-decidir', NO_RACE = 'none', ROLLCMP_MAX = 6;
   var S = load();
   function load() {
     try {
@@ -28,10 +29,15 @@
         var o = JSON.parse(raw);
         for (var k in DEFAULT) if (!(k in o) || o[k] === null && DEFAULT[k] !== null) o[k] = JSON.parse(JSON.stringify(DEFAULT[k]));
         // Repara datos guardados por versiones anteriores o corruptos.
-        ['rollSets', 'favorites', 'compare', 'classes'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = JSON.parse(JSON.stringify(DEFAULT[k])); });
+        ['rollSets', 'favorites', 'compare', 'classes', 'rollCmp'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = JSON.parse(JSON.stringify(DEFAULT[k])); });
         o.rollSets = o.rollSets.filter(function (x) { return x && Array.isArray(x.rolls) && x.rolls.length === 6; })
           .map(function (x) { return { name: String(x.name || 'Tirada'), rolls: x.rolls.map(Number), dupes: x.dupes || 1 }; });
         if (!Array.isArray(o.rolls) || o.rolls.length !== 6) o.rolls = DEFAULT.rolls.slice();
+        // Una tirada recién limpiada guarda huecos vacíos (null) hasta que se completa.
+        o.rolls = o.rolls.map(function (v) { return v == null || v === '' || isNaN(+v) ? null : +v; });
+        o.rollCmp = o.rollCmp.filter(function (x) { return x && Array.isArray(x.rolls) && x.rolls.length === 6; });
+        o.classes = o.classes.filter(function (c) { return c && DND_CLASSES[c.id]; });
+        if (!o.classes.length) o.classes = JSON.parse(JSON.stringify(DEFAULT.classes));
         ['locks', 'categories', 'priorities', 'targets', 'mins', 'featPrefs', 'utilOverrides', 'fixed', 'customFixed'].forEach(function (k) { if (typeof o[k] !== 'object' || !o[k]) o[k] = JSON.parse(JSON.stringify(DEFAULT[k])); });
         return o;
       }
@@ -79,7 +85,7 @@
   function renderSummary() {
     var r = raceObj(), w = clear($('summary'));
     var scored = AB.filter(function (a) { return E.PRIO_W[S.priorities[a]] > 0; });
-    w.appendChild(h('div', { class: 'sumdice' }, S.rolls.map(function (v) { return h('span', null, [String(v)]); })));
+    w.appendChild(h('div', { class: 'sumdice' }, S.rolls.map(function (v) { return h('span', { class: v == null ? 'empty' : null }, [v == null ? '·' : String(v)]); })));
     w.appendChild(h('div', null, [h('b', null, [r ? r.es : '—'])]));
     w.appendChild(h('div', null, [S.classes.map(function (c) { return DND_CLASSES[c.id].es + (S.classes.length > 1 ? ' ' + c.levels : ''); }).join(' / ') + ' · nivel ' + S.currentLevel + ' → ' + S.targetLevel]));
     w.appendChild(h('div', { class: 'muted' }, ['Prioriza: ' + (scored.map(function (a) { return ES[a]; }).join(', ') || 'nada')]));
@@ -89,19 +95,44 @@
   function die(v, cls, title) {
     return h('span', { class: 'die' + (cls ? ' ' + cls : ''), title: title || null }, [h('b', null, [String(v)]), h('i', null, [sgn(E.mod(v))])]);
   }
+  function rollsReady() { return S.rolls.every(function (v) { return v != null; }); }
   function renderRolls() {
     var w = clear($('rolls'));
     S.rolls.forEach(function (v, i) {
-      w.appendChild(h('label', { class: 'dieinput' }, [
-        h('input', { type: 'number', min: 1, max: 30, value: v, 'aria-label': 'Tirada ' + (i + 1), onchange: function (e) {
-          S.rolls[i] = Math.max(1, Math.min(30, parseInt(e.target.value, 10) || 3)); save(); renderRolls(); renderLocks();
-        } }), h('i', null, [sgn(E.mod(v))])]));
+      w.appendChild(h('label', { class: 'dieinput' + (v == null ? ' empty' : '') }, [
+        h('input', { type: 'number', min: 1, max: 30, value: v == null ? '' : v, placeholder: '?', 'aria-label': 'Tirada ' + (i + 1), onchange: function (e) {
+          var n = parseInt(e.target.value, 10);
+          S.rolls[i] = isNaN(n) ? null : Math.max(1, Math.min(30, n)); save(); renderRolls(); renderLocks(); renderSummary();
+          // Al completar un hueco, el cursor salta al siguiente vacío.
+          var next = S.rolls.indexOf(null);
+          if (!isNaN(n) && next >= 0) { var ins = $('rolls').querySelectorAll('input'); if (ins[next]) ins[next].focus(); }
+        } }), h('i', null, [v == null ? '—' : sgn(E.mod(v))])]));
     });
-    var total = S.rolls.reduce(function (a, b) { return a + b; }, 0);
-    $('rollSets').innerHTML = 'Suma ' + total + ' · modificadores ' + sgn(S.rolls.reduce(function (a, b) { return a + E.mod(b); }, 0)) +
+    var filled = S.rolls.filter(function (v) { return v != null; });
+    var total = filled.reduce(function (a, b) { return a + b; }, 0);
+    $('rollSets').innerHTML = (filled.length < 6 ? '<span class="need">Faltan ' + (6 - filled.length) + ' valores: escríbelos o asigna una tirada guardada.</span> · ' : '') +
+      'Suma ' + total + ' · modificadores ' + sgn(filled.reduce(function (a, b) { return a + E.mod(b); }, 0)) +
       ' · Banco: <b>' + S.rollSets.length + '</b> tiradas guardadas';
+    $('saveRolls').disabled = filled.length < 6;
   }
+  $('clearRolls').addEventListener('click', function () {
+    S.rolls = [null, null, null, null, null, null]; S.locks = {}; save(); renderRolls(); renderLocks(); renderSummary(); renderPickSet();
+    var first = $('rolls').querySelector('input'); if (first) first.focus();
+  });
+  function renderPickSet() {
+    var sel = clear($('pickSet'));
+    sel.appendChild(opt('', S.rollSets.length ? 'Asignar una tirada guardada…' : 'El banco está vacío', true));
+    S.rollSets.forEach(function (x, i) { sel.appendChild(opt(String(i), x.name + ' — ' + x.rolls.join(' '), false)); });
+    sel.disabled = !S.rollSets.length;
+  }
+  $('pickSet').addEventListener('change', function (e) {
+    var x = S.rollSets[+e.target.value]; if (e.target.value === '' || !x) return;
+    useSet(x); e.target.value = '';
+    flash($('rolls'));
+  });
+  function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
   $('saveRolls').addEventListener('click', function () {
+    if (!rollsReady()) return;
     var name = $('rollName').value.trim() || ('Tirada ' + (S.rollSets.length + 1));
     S.rollSets.push({ name: name, rolls: S.rolls.slice() }); $('rollName').value = ''; save(); renderRolls(); counts();
   });
@@ -114,7 +145,7 @@
       } }, [opt('', 'Automático', S.locks[a] == null)]);
       S.rolls.forEach(function (v, i) {
         if (usedIdx[i] && usedIdx[i] !== a) return;
-        sel.appendChild(opt(i, '#' + (i + 1) + ' = ' + v, S.locks[a] === i));
+        sel.appendChild(opt(i, '#' + (i + 1) + ' = ' + (v == null ? '?' : v), S.locks[a] === i));
       });
       w.appendChild(h('label', null, [h('b', null, [ES[a]]), sel]));
     });
@@ -131,6 +162,7 @@
     });
   }
   function currentRace() {
+    if (S.raceSel === NO_RACE) return { custom: true, none: true, es: 'Raza sin decidir', fixed: {}, choose: [], feat: false };
     if (S.raceSel.indexOf('cfg:') === 0) {
       var id = S.raceSel.slice(4);
       if (id === 'manual') {
@@ -144,7 +176,7 @@
   }
   function raceObj() {
     var r = currentRace();
-    if (r.custom) return { id: 'custom', es: r.es, cat: 'custom', feat: r.feat, fixed: r.fixed, choose: r.choose, flex: r.flex, tasha: false, group: [] };
+    if (r.custom) return { id: 'custom', es: r.es, cat: 'custom', none: !!r.none, feat: r.feat, fixed: r.fixed, choose: r.choose, flex: r.flex, tasha: false, group: [] };
     return DND_RACES.filter(function (x) { return x.id === r.id; })[0];
   }
   function bonusText(r) {
@@ -157,6 +189,7 @@
   }
   function renderRace() {
     var sel = clear($('race'));
+    sel.appendChild(opt(NO_RACE, '— Sin decidir (sin bonificación racial) —', S.raceSel === NO_RACE));
     var g0 = h('optgroup', { label: 'Configuraciones personalizadas (no oficiales)' });
     DND_CUSTOM_RACE_CONFIGS.forEach(function (c) { g0.appendChild(opt('cfg:' + c.id, c.es, S.raceSel === 'cfg:' + c.id)); });
     g0.appendChild(opt('cfg:manual', 'Bonificaciones personalizadas…', S.raceSel === 'cfg:manual'));
@@ -173,7 +206,8 @@
     });
     sel.appendChild(g0);
     var r = raceObj();
-    $('raceInfo').innerHTML = r ? ('<b>' + esc(r.es) + '</b>: ' + esc(bonusText(r)) + (r.url ? ' · <a target="_blank" rel="noopener" href="' + r.url + '">fuente</a>' : '') +
+    if (r && r.none) $('raceInfo').innerHTML = '<span class="chip">Opcional</span> Se calcula sin bonificación racial. Cuando quieras elegir, prueba «¿Qué raza aprovecha mejor mis tiradas?» en Resultados.';
+    else $('raceInfo').innerHTML = r ? ('<b>' + esc(r.es) + '</b>: ' + esc(bonusText(r)) + (r.url ? ' · <a target="_blank" rel="noopener" href="' + r.url + '">fuente</a>' : '') +
       (r.cat === 'custom' ? ' · <span class="chip warn">no oficial</span>' : ' · <span class="chip">' + esc(CAT_ES[r.cat] + ' · ' + r.src) + '</span>') +
       (r.note ? '<br>' + esc(r.note) : '')) : '';
     $('tashaWrap').classList.toggle('hidden', !(r && r.tasha));
@@ -201,14 +235,26 @@
   function renderClasses() {
     var w = clear($('classes'));
     S.classes.forEach(function (c, i) {
-      var cs = h('select', { onchange: function (e) { c.id = e.target.value; c.subclass = ''; save(); renderClasses(); } });
-      Object.keys(DND_CLASSES).forEach(function (id) { cs.appendChild(opt(id, DND_CLASSES[id].es, c.id === id)); });
+      var cs = h('select', { onchange: function (e) {
+        c.id = e.target.value; c.subclass = '';
+        // Sin clase no hay multiclase: se quitan las demás filas.
+        if (c.id === UNDECIDED) { S.classes = [c]; c.levels = S.targetLevel; }
+        save(); renderClasses();
+      } });
+      if (i === 0) cs.appendChild(opt(UNDECIDED, '— Sin decidir —', c.id === UNDECIDED));
+      Object.keys(DND_CLASSES).forEach(function (id) { if (!DND_CLASSES[id].hidden) cs.appendChild(opt(id, DND_CLASSES[id].es, c.id === id)); });
       var ss = h('select', { onchange: function (e) { c.subclass = e.target.value; save(); renderPlan(); } }, [opt('', '(subclase)', !c.subclass)]);
       DND_CLASSES[c.id].subclasses.forEach(function (s) { ss.appendChild(opt(s, s, c.subclass === s)); });
+      if (c.id === UNDECIDED) ss = null;
       var lv = S.classes.length > 1 ? h('label', null, ['Niveles ', h('input', { type: 'number', min: 1, max: 20, value: c.levels, onchange: function (e) { c.levels = parseInt(e.target.value, 10) || 1; syncTarget(); save(); renderPlan(); } })]) : null;
       w.appendChild(h('div', { class: 'classrow' }, [h('b', null, [i === 0 ? 'Clase' : 'Multiclase ' + i]), cs, ss, lv,
         i > 0 ? h('button', { class: 'btn small ghost', onclick: function () { S.classes.splice(i, 1); syncTarget(); save(); renderClasses(); } }, ['✕']) : null]));
     });
+    var und = classUndecided();
+    $('classHint').classList.toggle('hidden', !und);
+    $('addClass').classList.toggle('hidden', und);
+    $('suggest').disabled = und;
+    $('suggest').title = und ? 'Elige una clase para recibir una sugerencia' : '';
     renderPlan();
   }
   function syncTarget() {
@@ -218,8 +264,9 @@
       if (S.currentLevel > S.targetLevel) { S.currentLevel = S.targetLevel; $('currentLevel').value = S.currentLevel; }
     }
   }
+  function classUndecided() { return S.classes[0].id === UNDECIDED; }
   $('addClass').addEventListener('click', function () {
-    if (S.classes.length >= 3) return;
+    if (S.classes.length >= 3 || classUndecided()) return;
     if (S.classes.length === 1) S.classes[0].levels = Math.max(1, S.targetLevel - 1);
     S.classes.push({ id: 'rogue', subclass: '', levels: 1 }); syncTarget(); save(); renderClasses();
   });
@@ -295,20 +342,29 @@
   }
 
   // ------------------------------------------------------------------ prioridades
+  var PRIO_ICON = { esencial: '◆◆◆◆', alta: '◆◆◆◇', media: '◆◆◇◇', baja: '◆◇◇◇', indiferente: '◇◇◇◇' };
   function renderPrio() {
     var tb = clear($('prioRows'));
     AB.forEach(function (a) {
-      var ps = h('select', { onchange: function (e) { S.priorities[a] = e.target.value; save(); } });
+      var tile = h('div', { class: 'prio-tile prio-' + S.priorities[a] });
+      var gem = h('span', { class: 'prio-gems', 'aria-hidden': 'true' }, [PRIO_ICON[S.priorities[a]] || '']);
+      var ps = h('select', { 'aria-label': 'Prioridad de ' + ES[a], onchange: function (e) {
+        S.priorities[a] = e.target.value; tile.className = 'prio-tile prio-' + e.target.value; gem.textContent = PRIO_ICON[e.target.value] || ''; save();
+      } });
       E.PRIO_LIST.forEach(function (p) { ps.appendChild(opt(p, p.charAt(0).toUpperCase() + p.slice(1), S.priorities[a] === p)); });
-      function num(obj, key) {
-        return h('input', { type: 'number', min: 1, max: 24, value: obj[a] || '', placeholder: '—', onchange: function (e) {
+      function num(obj, label) {
+        return h('label', { class: 'mini' }, [label, h('input', { type: 'number', min: 1, max: 24, value: obj[a] || '', placeholder: '—', onchange: function (e) {
           var v = parseInt(e.target.value, 10); if (v) obj[a] = v; else delete obj[a]; save();
-        } });
+        } })]);
       }
-      tb.appendChild(h('tr', null, [h('td', null, [ES[a]]), h('td', null, [ps]), h('td', null, [num(S.targets)]), h('td', null, [num(S.mins)])]));
+      tile.appendChild(h('div', { class: 'prio-head' }, [h('b', null, [ES[a]]), gem]));
+      tile.appendChild(ps);
+      tile.appendChild(h('div', { class: 'prio-nums' }, [num(S.targets, 'Objetivo'), num(S.mins, 'Mínimo')]));
+      tb.appendChild(tile);
     });
   }
   $('suggest').addEventListener('click', function () {
+    if (classUndecided()) return;
     var sug = DND_CLASSES[S.classes[0].id].suggested || {};
     AB.forEach(function (a) { S.priorities[a] = sug[a] || 'indiferente'; });
     save(); renderPrio();
@@ -404,6 +460,13 @@
       ]));
     });
     if (!list.length) w.appendChild(h('p', { class: 'hint', style: 'padding:.6rem' }, ['Ninguna dote coincide.']));
+    var marked = Object.keys(S.featPrefs).filter(function (id) { return FEAT[id]; });
+    $('featMarked').textContent = marked.length + (marked.length === 1 ? ' marcada' : ' marcadas');
+    var fc = clear($('featChips'));
+    marked.forEach(function (id) {
+      fc.appendChild(h('span', { class: 'chip pref-chip pc-' + S.featPrefs[id], title: 'Quitar la marca', onclick: function () { delete S.featPrefs[id]; save(); renderFeats(); } },
+        [FEAT[id].en + ' · ' + (PREFS.filter(function (p) { return p[0] === S.featPrefs[id]; })[0] || ['', ''])[1], h('i', { 'aria-hidden': 'true' }, ['✕'])]));
+    });
   }
 
   // ------------------------------------------------------------------ configuración para el motor
@@ -472,7 +535,15 @@
   var LAST = null, cache = {};
   $('run').addEventListener('click', run);
   $('runSide').addEventListener('click', function () { showTab('results'); run(); });
+  function needRolls() {
+    if (rollsReady()) return false;
+    var w = clear($('warnings'));
+    w.appendChild(h('div', { class: 'warnbox' }, ['La tirada activa está incompleta: escribe los seis valores o asigna una tirada guardada en la sección I.']));
+    $('emptyResults').classList.add('hidden');
+    return true;
+  }
   function run() {
+    if (needRolls()) return;
     var cfg = engineCfg(), key = JSON.stringify(cfg);
     $('variantTable').classList.add('hidden');
     if (cache[key]) { LAST = cache[key]; renderResults(); return; }
@@ -668,8 +739,10 @@
   }
   function counts() {
     $('cmpCount').textContent = S.compare.length; $('favCount').textContent = S.favorites.length;
-    $('bankCount').textContent = S.rollSets.length; $('bankCount2').textContent = S.rollSets.length;
-    renderCompare(); renderFavs(); renderSummary();
+    $('bankCount').textContent = S.rollSets.length; $('bankCount2').textContent = S.rollSets.length; $('bankCount3').textContent = S.rollSets.length;
+    $('rollCmpCount').textContent = S.rollCmp.length;
+    renderCompare(); renderFavs(); renderSummary(); renderPickSet(); renderRollCmp();
+    if (!LAST_RANK && !$('rankOut').querySelector('.rankres, .warnbox')) rankEmpty();
   }
   function renderCompare() {
     var w = clear($('compareView'));
@@ -704,6 +777,7 @@
 
   // ------------------------------------------------------------------ comparar razas / tiradas
   $('cmpRaces').addEventListener('click', function () {
+    if (needRolls()) return;
     var cfg = engineCfg(), groups = {};
     DND_RACES.forEach(function (r) {
       if (!S.categories[r.cat]) return;
@@ -754,8 +828,25 @@
       h('ul', { class: 'warns' }, res.errors.map(function (e) { return h('li', null, ['Línea ' + e.line + ': «' + e.text + '» — ' + e.reason]); }))]));
     if (res.sets.length) $('bulkText').value = '';
     BANK_PAGE = 1; renderBank();
-    if (res.sets.length) $('bankFold').open = true;
   }
+  var bankOpener = null;
+  function openBank() {
+    bankOpener = document.activeElement;
+    document.body.classList.add('bank-open');
+    $('bankDrawer').setAttribute('aria-hidden', 'false');
+    // Si el banco está vacío, se abre directamente «Pegar tiradas en bloque».
+    if (!S.rollSets.length) $('bulkFold').open = true;
+    setTimeout(function () { $('closeBank').focus(); }, 60);
+  }
+  function closeBank() {
+    document.body.classList.remove('bank-open');
+    $('bankDrawer').setAttribute('aria-hidden', 'true');
+    if (bankOpener && bankOpener.focus) bankOpener.focus();
+  }
+  $('openBank').addEventListener('click', openBank);
+  $('closeBank').addEventListener('click', closeBank);
+  $('bankVeil').addEventListener('click', closeBank);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('bank-open')) closeBank(); });
   $('bulkAdd').addEventListener('click', function () { bulk(false); });
   $('bulkReplace').addEventListener('click', function () { if (!S.rollSets.length || confirmInline('bulkReplace')) bulk(true); });
   // Confirmación en dos clics (sin diálogos del navegador).
@@ -767,7 +858,7 @@
     b.textContent = '¿Seguro? Pulsa otra vez';
     return false;
   }
-  $('bankClear').addEventListener('click', function () { if (confirmInline('bankClear')) { S.rollSets = []; save(); counts(); renderRolls(); renderBank(); clear($('rankOut')); } });
+  $('bankClear').addEventListener('click', function () { if (confirmInline('bankClear')) { S.rollSets = []; save(); counts(); renderRolls(); renderBank(); rankEmpty(); } });
   $('bankExport').addEventListener('click', function () {
     $('bulkText').value = S.rollSets.map(function (x) { return x.name.replace(/[:=>]/g, ' ') + ': ' + x.rolls.join(' '); }).join('\n');
     $('bulkText').focus(); $('bulkText').select();
@@ -775,6 +866,7 @@
   function wanted() { return (($('wantText').value || '').match(/\d+/g) || []).map(Number).slice(0, 6); }
   function wantMode() { var r = document.querySelector('input[name=wantMode]:checked'); return r ? r.value : 'minimo'; }
   function useSet(x) { S.rolls = x.rolls.slice(); S.locks = {}; save(); renderRolls(); renderLocks(); renderSummary(); }
+  function useAndShow(x) { useSet(x); if (document.body.classList.contains('bank-open')) closeBank(); showTab('config'); flash($('rolls')); }
   $('rankRun').addEventListener('click', function () {
     if (!S.rollSets.length) { clear($('rankOut')).appendChild(h('div', { class: 'warnbox' }, ['El banco está vacío: pega tus tiradas primero.'])); return; }
     var crit = $('rankCrit').value, want = wanted();
@@ -786,7 +878,7 @@
   function renderRank() {
     var o = clear($('rankOut')), L = LAST_RANK, r = L.r;
     var title = L.crit === 'buscar' ? 'Top ' + r.rows.length + ' para ' + L.want.join(' · ') + (L.mode === 'exacto' ? ' (exactos)' : ' (al menos)') : 'Top ' + r.rows.length + ' · ' + RollTools.CRITERIA[L.crit].es;
-    var card = h('div', { class: 'card' }, [h('h2', null, [h('span', { class: 'ico' }, ['🏆']), ' ' + title])]);
+    var card = h('div', { class: 'rankres' }, [h('h4', { class: 'rank-title' }, [h('span', { class: 'ico' }, ['🏆']), ' ' + title])]);
     if (r.fullMatches != null) card.appendChild(h('p', { class: r.fullMatches ? 'ok' : 'hint' }, [r.fullMatches
       ? r.fullMatches + ' de ' + r.total + ' tiradas cumplen todos los valores buscados.'
       : 'Ninguna de las ' + r.total + ' tiradas cumple todos los valores. Se muestran las más cercanas.']));
@@ -806,11 +898,93 @@
       card.appendChild(h('div', { class: 'rankrow' + (x.rank <= 3 ? ' podium p' + x.rank : '') }, [
         h('div', { class: 'medal' }, [x.rank <= 3 ? ['🥇', '🥈', '🥉'][x.rank - 1] : '#' + x.rank]),
         h('div', null, [h('div', { class: 'rname' }, [x.set.name]), dice, h('div', { class: 'chips' }, info)]),
-        h('div', { class: 'ractions' }, [h('button', { class: 'btn small', onclick: function () { useSet(x.set); showTab('config'); } }, ['Usar']),
-          h('button', { class: 'btn small ghost', onclick: function () { useSet(x.set); showTab('results'); run(); } }, ['Forjar builds'])])
+        h('div', { class: 'ractions' }, [h('button', { class: 'btn small', onclick: function () { useAndShow(x.set); } }, ['Usar']),
+          h('button', { class: 'btn small ghost', onclick: function () { useSet(x.set); showTab('results'); run(); } }, ['Forjar builds']),
+          cmpButton(x.set, null)])
       ]));
     });
     o.appendChild(card);
+  }
+  function rankEmpty() {
+    var o = clear($('rankOut'));
+    o.appendChild(h('div', { class: 'rank-empty' }, [
+      h('div', { class: 'rank-empty-ico', 'aria-hidden': 'true' }, ['🏆']),
+      h('p', null, [S.rollSets.length
+        ? 'Tienes ' + S.rollSets.length + ' tiradas en el banco. Pulsa «Ver top» para ordenarlas o «según mi build» para ver cuál rinde mejor con tu personaje.'
+        : 'Tu top aparecerá aquí. Primero guarda tiradas en el banco: pega tu lista en «Banco de tiradas».']),
+      S.rollSets.length ? null : h('button', { class: 'btn small', onclick: openBank }, ['📜 Abrir el banco'])
+    ]));
+  }
+  // ---- tiradas marcadas para comparar (sección V)
+  function rollKey(set) { return set.name + '|' + set.rolls.join(','); }
+  function rollMarked(set) { var k = rollKey(set); return S.rollCmp.some(function (x) { return rollKey(x) === k; }); }
+  function cmpButton(set, extra) {
+    var b = h('button', { class: 'btn small cmpbtn', type: 'button' });
+    function paint() { var on = rollMarked(set); b.classList.toggle('on', on); b.classList.toggle('ghost', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? '✓ Para comparar' : '⇄ Comparar'; }
+    b.addEventListener('click', function () {
+      var k = rollKey(set), i = S.rollCmp.findIndex(function (x) { return rollKey(x) === k; });
+      if (i >= 0) S.rollCmp.splice(i, 1);
+      else {
+        if (S.rollCmp.length >= ROLLCMP_MAX) S.rollCmp.shift();
+        var c = { name: set.name, rolls: set.rolls.slice() };
+        if (extra) { c.score = extra.score; c.build = extra.build; c.current = extra.current; c.scored = extra.scored; c.cfg = extra.cfg; }
+        S.rollCmp.push(c);
+      }
+      save(); paint(); counts();
+    });
+    paint();
+    return b;
+  }
+  function renderRollCmp() {
+    var w = clear($('rollCmpView'));
+    w.appendChild(h('h2', null, ['🎲 Tiradas marcadas (hasta ' + ROLLCMP_MAX + ')']));
+    if (!S.rollCmp.length) { w.appendChild(h('p', { class: 'hint' }, ['Marca tiradas con «⇄ Comparar» en el Top de tiradas (sección I) y aparecerán aquí lado a lado.'])); return; }
+    var t = h('table', { class: 'cmp rollcmp' });
+    t.appendChild(h('tr', null, [h('th', null, [''])].concat(S.rollCmp.map(function (x, i) {
+      return h('th', null, [h('div', { class: 'rname' }, [x.name]), h('div', { class: 'cmp-actions' }, [
+        h('button', { class: 'btn small', onclick: function () { useAndShow(x); } }, ['Usar']),
+        h('button', { class: 'btn small ghost', title: 'Quitar de la comparación', onclick: function () { S.rollCmp.splice(i, 1); save(); counts(); } }, ['✕'])])]);
+    }))));
+    var M = S.rollCmp.map(function (x) { return RollTools.metrics(x.rolls); });
+    function row(label, vals, fmt, best, extraCls) {
+      var real = vals.filter(function (v) { return v != null; });
+      var top = best === 'max' ? Math.max.apply(null, real) : best === 'min' ? Math.min.apply(null, real) : null;
+      t.appendChild(h('tr', { class: extraCls || null }, [h('th', null, [label])].concat(vals.map(function (v, i) {
+        var win = best && v != null && v === top && new Set(real).size > 1;
+        return h('td', { class: win ? 'best' : null }, [v == null ? '—' : fmt ? fmt(v, i) : String(v)]);
+      }))));
+    }
+    t.appendChild(h('tr', null, [h('th', null, ['Dados'])].concat(M.map(function (m) { return h('td', null, [h('div', { class: 'dice sm' }, m.sorted.map(function (v) { return die(v); }))]); }))));
+    row('Suma', M.map(function (m) { return m.sum; }), null, 'max');
+    row('Modificadores', M.map(function (m) { return m.modSum; }), sgn, 'max');
+    row('Valores ≥ 16', M.map(function (m) { return m.count(16); }), null, 'max');
+    row('Mayor / menor', M.map(function (m) { return m.max * 100 + m.min; }), function (v) { return Math.floor(v / 100) + ' / ' + (v % 100); }, null);
+    row('Puntuación (build)', S.rollCmp.map(function (x) { return x.score != null ? x.score : null; }), null, 'max', 'sep');
+    row('Mejor build', S.rollCmp.map(function (x) { return x.build || null; }), function (v, i) {
+      var x = S.rollCmp[i];
+      return h('span', null, [v, x.current && x.scored ? h('small', { class: 'hint' }, [' · ' + x.scored.map(function (a) { return ES[a] + ' ' + x.current[a]; }).join(' / ')]) : null]);
+    }, null);
+    w.appendChild(h('div', { class: 'tablewrap' }, [t]));
+    var any = S.rollCmp.some(function (x) { return x.score != null; });
+    var cfgs = S.rollCmp.map(function (x) { return x.cfg; }).filter(Boolean);
+    w.appendChild(h('div', { class: 'row' }, [
+      h('button', { class: 'btn small', id: 'rollCmpEval', onclick: evalRollCmp }, [any ? '⚒ Recalcular según mi build actual' : '⚒ Evaluar según mi build']),
+      h('span', { class: 'hint' }, [any && cfgs.length ? 'Puntuación calculada con: ' + cfgs[cfgs.length - 1] + '.' : 'Calcula la mejor build de cada tirada con tu raza, clase y prioridades actuales.'])
+    ]));
+  }
+  function evalRollCmp() {
+    if (!S.rollCmp.length) return;
+    var b = $('rollCmpEval'); if (b) { b.disabled = true; b.textContent = 'Calculando…'; }
+    var scored = AB.filter(function (a) { return E.PRIO_W[S.priorities[a]] > 0; }), label = cfgLabel().split(' · ').slice(0, 3).join(' · ');
+    var variants = S.rollCmp.map(function (x, i) { return { id: 'c' + i, label: x.name, patch: { rolls: x.rolls.slice(), locks: {} }, beam: 300 }; });
+    call({ type: 'compare', cfg: engineCfg(), variants: variants }).then(function (m) {
+      m.rows.forEach(function (r) {
+        var x = S.rollCmp[+r.id.slice(1)]; if (!x) return;
+        if (r.best) { x.score = r.best.score; x.build = r.best.name; x.current = r.best.current; x.scored = scored; x.cfg = label; }
+        else { x.score = null; x.build = r.error || 'Sin builds válidas'; x.current = null; x.cfg = label; }
+      });
+      save(); renderRollCmp();
+    }).catch(function (e) { if (b) { b.disabled = false; b.textContent = 'Error: ' + e.message; } });
   }
   // Ranking con el motor (raza, clase, prioridades y dotes actuales).
   function rankEngine() {
@@ -825,7 +999,7 @@
     }).then(function (m) {
       var o = clear($('rankOut'));
       var top = parseInt($('rankTop').value, 10);
-      var card = h('div', { class: 'card' }, [h('h2', null, [h('span', { class: 'ico' }, ['⚒']), ' Top ' + Math.min(top, m.rows.length) + ' según tu build']),
+      var card = h('div', { class: 'rankres' }, [h('h4', { class: 'rank-title' }, [h('span', { class: 'ico' }, ['⚒']), ' Top ' + Math.min(top, m.rows.length) + ' según tu build']),
         h('p', { class: 'hint' }, [cfgLabel().split(' · ').slice(0, 3).join(' · ') + ' · ' + pre.length + ' tiradas evaluadas de ' + S.rollSets.length + ' (heurístico reducido; usa «Forjar builds» para el análisis completo).'])]);
       m.rows.slice(0, top).forEach(function (r, i) {
         var set = byId[r.id];
@@ -835,7 +1009,8 @@
           h('div', null, [h('div', { class: 'rname' }, [set.name + (r.best ? ' · ' + r.best.score + ' pts' : '')]),
             h('div', { class: 'dice' }, set.rolls.slice().sort(function (a, b) { return b - a; }).map(function (v) { return die(v); })),
             h('div', { class: 'hint' }, [r.best ? r.best.name + ' — a nivel ' + S.currentLevel + ': ' + scored.map(function (a) { return ES[a] + ' ' + r.best.current[a]; }).join(' / ') : (r.error || 'Sin builds válidas')])]),
-          h('div', { class: 'ractions' }, [h('button', { class: 'btn small', onclick: function () { useSet(set); showTab('results'); run(); } }, ['Forjar builds'])])
+          h('div', { class: 'ractions' }, [h('button', { class: 'btn small', onclick: function () { useSet(set); showTab('results'); run(); } }, ['Forjar builds']),
+            cmpButton(set, r.best ? { score: r.best.score, build: r.best.name, current: r.best.current, scored: scored, cfg: cfgLabel().split(' · ').slice(0, 3).join(' · ') } : null)])
         ]));
       });
       o.appendChild(card);
@@ -855,7 +1030,7 @@
       sw.appendChild(h('div', { class: 'histo', title: 'Frecuencia de cada valor en todo el banco' }, vals.map(function (v) {
         return h('div', null, [h('span', { class: 'hbar', style: 'height:' + Math.max(4, st.freq[v] / mx * 70) + 'px' }), h('small', null, [String(v)]), h('em', null, [String(st.freq[v])])]);
       })));
-    } else sw.appendChild(h('p', { class: 'hint' }, ['Aún no hay tiradas en el banco. Pega una lista arriba o guarda la tirada activa desde Configuración.']));
+    } else sw.appendChild(h('p', { class: 'hint' }, ['Aún no hay tiradas en el banco. Pégalas en «Pegar tiradas en bloque» o guarda la tirada activa.']));
     var lw = clear($('bankList')), pages = Math.max(1, Math.ceil(S.rollSets.length / BANK_PER));
     BANK_PAGE = Math.min(BANK_PAGE, pages);
     S.rollSets.slice((BANK_PAGE - 1) * BANK_PER, BANK_PAGE * BANK_PER).forEach(function (x, j) {
@@ -864,7 +1039,7 @@
         h('input', { class: 'rn', value: x.name, onchange: function (e) { x.name = e.target.value; save(); } }),
         h('div', { class: 'dice sm' }, x.rolls.map(function (v) { return die(v); })),
         h('span', { class: 'chip' }, ['Σ ' + sumv]),
-        h('span', null, [h('button', { class: 'btn small ghost', onclick: function () { useSet(x); showTab('config'); } }, ['Usar']),
+        h('span', null, [h('button', { class: 'btn small ghost', onclick: function () { useAndShow(x); } }, ['Usar']),
           h('button', { class: 'btn small ghost', onclick: function () { S.rollSets.splice(i, 1); save(); counts(); renderRolls(); renderBank(); } }, ['✕'])])
       ]));
     });
