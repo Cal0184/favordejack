@@ -64,7 +64,7 @@ function favor_discount_characters(?string $onlyPlayer = null, bool $includeInac
     try {
         $sql = 'SELECT p.ID, p.Nombre, p.Jugador, j.Nombre AS JugadorNombre, p.Activo AND j.Activo AS Vivo FROM Personaje p '
             . 'INNER JOIN Jugador j ON j.ID = p.Jugador';
-        $where = [];
+        $where = [favor_personaje_sql_vigente($db, 'p')];
         if (!$includeInactive) $where[] = 'p.Activo = 1 AND j.Activo = 1';
         if ($onlyPlayer !== null) $where[] = 'p.Jugador = ?';
         if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);

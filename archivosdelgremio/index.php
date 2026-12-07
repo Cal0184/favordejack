@@ -106,8 +106,10 @@ SELECT
 FROM Personaje p
 LEFT JOIN PersonajePerfil pp ON pp.ID = p.ID
 LEFT JOIN Jugador j ON j.ID = p.Jugador
+WHERE /*vigente*/1=1
 ORDER BY COALESCE(j.Orden,9999), COALESCE(p.Orden,9999), COALESCE(NULLIF(pp.NombreCompleto,''),p.Nombre)
 SQL;
+    $sql = str_replace('/*vigente*/1=1', favor_personaje_sql_vigente($db, 'p'), $sql); // fase 4: sin filas fusionadas
 
     // Personajes creados en la Banca que aún no tienen expediente también salen
     // (con su mismo ID): al guardarlos se crea el expediente. No salen los de

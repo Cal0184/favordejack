@@ -269,7 +269,7 @@ try {
             if (!$player) throw new RuntimeException('El jugador seleccionado no existe.');
 
             if ($isNew) {
-                $dup = $db->prepare('SELECT ID FROM Personaje WHERE Jugador=? AND LOWER(TRIM(Nombre))=LOWER(TRIM(?)) LIMIT 1');
+                $dup = $db->prepare('SELECT ID FROM Personaje WHERE Jugador=? AND LOWER(TRIM(Nombre))=LOWER(TRIM(?)) AND ' . favor_personaje_sql_vigente($db) . ' LIMIT 1');
                 bind_execute($dup, [$playerId, $shortName]);
                 $duplicate = $dup->get_result()->fetch_assoc();
                 $dup->close();

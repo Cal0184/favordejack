@@ -75,7 +75,8 @@ function favor_estado_todos(mysqli $db): array
     favor_estado_ensure($db);
     $rows = $db->query(
         'SELECT p.ID, p.Nombre, p.Jugador, p.Activo, p.JugadorOriginal, j.Nombre AS JugadorNombre, pp.Estado, pp.Categoria '
-        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID = p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID = p.ID'
+        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID = p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID = p.ID '
+        . 'WHERE ' . favor_personaje_sql_vigente($db, 'p') // una fila fusionada (fase 4) ya no cuenta
     )->fetch_all(MYSQLI_ASSOC);
 
     $out = [];

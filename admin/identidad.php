@@ -147,7 +147,7 @@ form.decidir input[type=text]{width:100%;padding:7px 9px;border-radius:7px;borde
 <?php favor_site_bar(); ?><div class="favor-pad">
 <main>
     <h1>Identidad de personajes</h1>
-    <p class="sub">Diagnóstico de solo lectura: filas que podrían ser el mismo personaje (por ejemplo, la de la Banca y la de Archivos). Marcar un par <b>no une ni cambia nada</b>; solo deja anotada tu decisión para la fase de fusión, que se hará aparte y con tu confirmación.</p>
+    <p class="sub">Filas que podrían ser el mismo personaje (por ejemplo, la de la Banca y la de Archivos). Marcar un par <b>no une ni cambia nada</b>: solo anota tu decisión. Después, en los pares marcados «Es el mismo», el botón «Fusionar…» abre una vista previa donde eliges el saldo y confirmas.</p>
 
     <?php if ($aviso): ?><div class="msg ok" role="status"><?= id_h($aviso) ?></div><?php endif; ?>
     <?php if ($error): ?><div class="msg err" role="alert"><?= id_h($error) ?></div><?php endif; ?>
@@ -158,6 +158,7 @@ form.decidir input[type=text]{width:100%;padding:7px 9px;border-radius:7px;borde
         <p class="note">El parecido de nombres solo sirve para proponer pares: decides tú. La propuesta de ID a conservar es el que tiene más referencias. Ninguna fusión suma saldos.</p>
         <?php if (!$puedeGuardar && !$error): ?><p class="falta">Para guardar decisiones, aplica antes la migración 002 en <a href="<?= id_h(favor_url('admin/migraciones.php')) ?>">Migraciones</a>. Mientras tanto la página se puede consultar.</p><?php endif; ?>
         <a class="btn" href="?csv=1">Descargar informe (.csv)</a>
+        <a class="btn" href="<?= id_h(favor_url('admin/fusion.php')) ?>">Diario de fusiones</a>
     </section>
 
     <?php foreach ($pares as $n => $p):
@@ -183,6 +184,9 @@ form.decidir input[type=text]{width:100%;padding:7px 9px;border-radius:7px;borde
         <p class="propuesta">Propuesta: conservar <code><?= id_h($p['propuesta']['id']) ?></code> (<?= id_h($p['propuesta']['motivo']) ?>).</p>
         <?php if ($p['conflictos']): ?><ul class="conflictos"><?php foreach ($p['conflictos'] as $c): ?><li><?= id_h($c) ?></li><?php endforeach; ?></ul><?php endif; ?>
         <?php if ($dec): ?><p class="<?= $dec['Decision'] === 'mismo' ? 'ok' : 'note' ?>">Decidido: <b><?= $dec['Decision'] === 'mismo' ? 'Es el mismo' : 'Son distintos' ?></b><?= $dec['Conservar'] ? ', conservar <code>' . id_h((string)$dec['Conservar']) . '</code>' : '' ?> · <?= id_h((string)$dec['Autor']) ?>, <?= id_h((string)$dec['Actualizado']) ?><?= $dec['Nota'] !== '' ? ' · «' . id_h((string)$dec['Nota']) . '»' : '' ?></p><?php endif; ?>
+        <?php if (($dec['Decision'] ?? '') === 'mismo' && in_array((string)$dec['Conservar'], [$a['id'], $b['id']], true)): $cons = (string)$dec['Conservar']; $otro = $cons === $a['id'] ? $b['id'] : $a['id']; ?>
+        <p><a class="btn" href="<?= id_h(favor_url('admin/fusion.php?origen=' . rawurlencode($otro) . '&destino=' . rawurlencode($cons))) ?>#previa">Fusionar… (vista previa)</a></p>
+        <?php endif; ?>
         <?php if ($puedeGuardar): ?>
         <form class="decidir" method="post">
             <input type="hidden" name="csrf" value="<?= id_h($csrf) ?>">

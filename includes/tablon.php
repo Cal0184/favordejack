@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/assets.php';
 require_once __DIR__ . '/imagenes.php';
 require_once __DIR__ . '/recompensas.php';
+require_once __DIR__ . '/personaje.php';
 
 /*
  * Tablón de misiones.
@@ -238,7 +239,7 @@ function tablon_jugadores(mysqli $db): array
     $res = $db->query(
         "SELECT p.ID,p.Jugador,p.Nombre,COALESCE(NULLIF(pp.NombreCompleto,''),p.Nombre) AS NombreCompleto,p.PortraitUrl,p.IconUrl,pp.Clase,pp.Nivel,"
         . "COALESCE(NULLIF(pp.Estado,''),'Activo') AS Estado,COALESCE(NULLIF(pp.Categoria,''),'Personaje') AS Categoria "
-        . 'FROM Personaje p LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID ORDER BY COALESCE(p.Orden,9999), p.Nombre'
+        . 'FROM Personaje p LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID WHERE ' . favor_personaje_sql_vigente($db, 'p') . ' ORDER BY COALESCE(p.Orden,9999), p.Nombre'
     );
     while ($r = $res->fetch_assoc()) {
         $pid = (string)$r['Jugador'];

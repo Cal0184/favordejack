@@ -79,10 +79,10 @@ try{
  favor_ensure_schema($db);
  rel_ensure_vinculo($db);
  $estados=favor_estado_todos($db);
- $sql="SELECT p.ID,p.Jugador,p.Nombre,p.IconUrl,p.PortraitUrl,p.Activo,j.Nombre AS JugadorNombre,COALESCE(NULLIF(pp.NombreCompleto,''),p.Nombre) AS NombreCompleto,pp.Estado,COALESCE(NULLIF(pp.Categoria,''),'Personaje') AS Categoria FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID ORDER BY COALESCE(j.Orden,9999),COALESCE(p.Orden,9999),p.Nombre";
+ $sql="SELECT p.ID,p.Jugador,p.Nombre,p.IconUrl,p.PortraitUrl,p.Activo,j.Nombre AS JugadorNombre,COALESCE(NULLIF(pp.NombreCompleto,''),p.Nombre) AS NombreCompleto,pp.Estado,COALESCE(NULLIF(pp.Categoria,''),'Personaje') AS Categoria FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID WHERE ".favor_personaje_sql_vigente($db,'p')." ORDER BY COALESCE(j.Orden,9999),COALESCE(p.Orden,9999),p.Nombre";
  $related=[];$rr=$db->query('SELECT PersonajeA,PersonajeB FROM PersonajeRelacion');while($x=$rr->fetch_row()){$related[(string)$x[0]]=true;$related[(string)$x[1]]=true;}$rr->free();
  // Nombres (corto y completo) de las fichas de Archivos que no son de un grupo especial.
- $archNames=[];$rr=$db->query('SELECT p.ID,p.Nombre,pp.NombreCompleto FROM Personaje p JOIN PersonajePerfil pp ON pp.ID=p.ID');while($x=$rr->fetch_row()){if(!empty($estados[(string)$x[0]]['especial']))continue;foreach([$x[1],$x[2]] as $nm){$k=favor_estado_clave((string)$nm);if($k!=='')$archNames[$k]=true;}}$rr->free();
+ $archNames=[];$rr=$db->query('SELECT p.ID,p.Nombre,pp.NombreCompleto FROM Personaje p JOIN PersonajePerfil pp ON pp.ID=p.ID WHERE '.favor_personaje_sql_vigente($db,'p'));while($x=$rr->fetch_row()){if(!empty($estados[(string)$x[0]]['especial']))continue;foreach([$x[1],$x[2]] as $nm){$k=favor_estado_clave((string)$nm);if($k!=='')$archNames[$k]=true;}}$rr->free();
  $res=$db->query($sql);while($r=$res->fetch_assoc()){$cid=(string)$r['ID'];$est=$estados[$cid]??[];
   $grupo=favor_estado_clave((string)$r['JugadorNombre']);
   if(!empty($est['especial'])&&empty($est['npc'])&&!isset($related[$cid])&&(!empty($est['gemelos'])||isset($archNames[favor_estado_clave((string)$r['Nombre'])])))continue;

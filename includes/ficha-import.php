@@ -108,10 +108,11 @@ function ficha_q(mysqli $db, string $sql, array $params = []): mysqli_stmt
 function ficha_editable_characters(mysqli $db, array $user): array
 {
     $sql = 'SELECT p.ID,p.Jugador,p.Nombre,p.Activo,j.Nombre AS JugadorNombre,pp.NombreCompleto '
-        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID ';
+        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID '
+        . 'WHERE ' . favor_personaje_sql_vigente($db, 'p') . ' ';
     $params = [];
     if (($user['role'] ?? '') !== 'admin') {
-        $sql .= 'WHERE p.Jugador=? ';
+        $sql .= 'AND p.Jugador=? ';
         $params[] = (string)$user['playerId'];
     }
     $sql .= 'ORDER BY COALESCE(j.Orden,9999), j.Nombre, p.Nombre';
@@ -283,7 +284,7 @@ function ficha_apply(mysqli $db, array $user, array $parsed, array $choice, stri
 
             $shortName = mb_substr(trim((string)$parsed['name']), 0, 100, 'UTF-8');
             if ($shortName === '') throw new RuntimeException('La ficha no tiene nombre de personaje.');
-            $stmt = ficha_q($db, 'SELECT ID FROM Personaje WHERE Jugador=? AND LOWER(TRIM(Nombre))=LOWER(TRIM(?)) LIMIT 1', [$playerId, $shortName]);
+            $stmt = ficha_q($db, 'SELECT ID FROM Personaje WHERE Jugador=? AND LOWER(TRIM(Nombre))=LOWER(TRIM(?)) AND ' . favor_personaje_sql_vigente($db) . ' LIMIT 1', [$playerId, $shortName]);
             $dup = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if ($dup) throw new RuntimeException('Ese jugador ya tiene un personaje llamado "' . $shortName . '". Elige "Actualizar un personaje existente".');

@@ -97,6 +97,8 @@ GitHub = servidor (PR #24 y #21 unidos, conflictos revisados uno a uno), compara
 **Aceptación**: tras fusionar, el personaje aparece una vez en Banca, Archivos, Inventario, Relaciones, Tablón y Crónicas; el enlace viejo `hoja.php?id=<origen>` abre el destino; el saldo es el elegido; simular un fallo entre el SQL y los JSON y comprobar «Reanudar» y «Revertir»; deshacer sin cambios posteriores deja todo idéntico (comparar volcados); deshacer con un movimiento nuevo muestra el conflicto y no lo pisa.
 **Reversión**: «Deshacer» por par, o restaurar el respaldo del día.
 
+**Estado (2026-12-07): preparada y ensayada solo en local (las 36 fusiones del volcado del 12-10 y su deshacer, idéntico). En producción no se ha fusionado nada: espera la autorización de Cal y su decisión par a par.** Detalle en `docs/FASE-4.md`.
+
 ## Fase 5 · Estado y dueño separados
 
 1. Columnas `Personaje.Estado` y `Personaje.Tipo` (migración desde el panel), rellenadas desde la lógica actual de `estado.php`.

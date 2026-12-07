@@ -43,7 +43,9 @@
 ### Otros
 | Tabla | Notas |
 |---|---|
-| `PersonajeAlias` | Fase 3: ID antiguo → ID que vale (lo sigue `favor_personaje_resolver()`). Vacía hasta la fase 4 (migración 003) |
+| `PersonajeAlias` | Fase 3: ID antiguo → ID que vale (lo sigue `favor_personaje_resolver()`). Una fila por fusión (migración 003) |
+| `PersonajeFusion` | Fase 4: diario de fusiones (origen, destino, estado `pendiente/completa/deshecha/fallida`, paso, opciones, `Antes`, `Cambios` con huellas, informe). Nunca se borra (migración 004) |
+| `Personaje.FusionadoEn` | Fase 4: fecha en que la fila se fusionó en otra. La fila se conserva; las listas la ocultan con `favor_personaje_sql_vigente()` (migración 004) |
 | `PersonajeFusionPropuesta` | Fase 2: decisión del DM sobre cada par sospechoso (`mismo`/`distintos`, ID a conservar, nota). Solo anotación; no la usa ningún otro módulo (migración 002) |
 | `FavorMigracion` | Registro de migraciones ejecutadas (número, resultado, detalle, autor, duración) |
 | `FavorMeta` | Clave/valor: `schema_version`, banderas de migración (`estado_v1`, `tablon_v2`, `recompensas_v1`, `relacion_vinculo_v1`, `biblioteca_v1`, `armeria_import`…) y listas (`archivos_retirados`) |

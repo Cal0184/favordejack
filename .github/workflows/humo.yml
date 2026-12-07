@@ -55,6 +55,8 @@ jobs:
         env:
           MYSQL: mariadb -h127.0.0.1 -uroot -praiz-ci
         run: bash herramientas/pruebas/personaje.sh http://127.0.0.1:8080
+      - name: Fusión de personajes (fallo a mitad, reanudar, deshacer sin pisar cambios)
+        run: php herramientas/pruebas/fusion.php
       - name: Errores de PHP durante las pruebas
         if: always()
         run: |

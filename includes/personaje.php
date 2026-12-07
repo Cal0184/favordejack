@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/esquema.php';
+
 /*
  * Servicio único de personaje (fase 3 del plan).
  *
@@ -40,7 +42,7 @@ function favor_personaje_resolver(mysqli $db, string $id): string
 {
     $id = trim($id);
     if ($id === '' || !favor_personaje_id_valido($id)) return $id;
-    static $cache = [];
+    $cache = &favor_personaje_cache_alias();
     if (array_key_exists($id, $cache)) return $cache[$id];
     $destino = $id;
     try {
@@ -58,6 +60,26 @@ function favor_personaje_resolver(mysqli $db, string $id): string
         $destino = $id; // tabla aún no creada
     }
     return $cache[$id] = $destino;
+}
+
+/**
+ * Condición SQL «la fila no está fusionada en otra» para las listas de
+ * personajes (fase 4). Una fila fusionada nunca se borra, pero deja de
+ * aparecer: el personaje se ve una sola vez. Antes de la migración 004 la
+ * columna no existe y la condición es siempre verdadera.
+ */
+function favor_personaje_sql_vigente(mysqli $db, string $alias = ''): string
+{
+    if (favor_esquema_version($db) < 4) return '1=1';
+    return ($alias !== '' ? $alias . '.' : '') . 'FusionadoEn IS NULL';
+}
+
+/** Caché de alias de esta petición. La fusión la vacía al crear o quitar un alias. */
+function &favor_personaje_cache_alias(bool $vaciar = false): array
+{
+    static $cache = [];
+    if ($vaciar) $cache = [];
+    return $cache;
 }
 
 /** La fila del personaje (con el nombre de su jugador), siguiendo alias. null si no existe. */

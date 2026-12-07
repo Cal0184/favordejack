@@ -186,7 +186,7 @@ function fetch_players(mysqli $db, array $user): array {
 
 function fetch_characters(mysqli $db, array $user): array {
     // Igual que los jugadores: lectura global, escritura limitada por can_access_character().
-    $result = $db->query('SELECT ID, Jugador, Nombre, Platino, Oro, Plata, Cobre, Descripcion, Notas, IconUrl, PortraitUrl, Orden, Activo FROM Personaje ORDER BY Jugador, Orden, Nombre');
+    $result = $db->query('SELECT ID, Jugador, Nombre, Platino, Oro, Plata, Cobre, Descripcion, Notas, IconUrl, PortraitUrl, Orden, Activo FROM Personaje WHERE ' . favor_personaje_sql_vigente($db) . ' ORDER BY Jugador, Orden, Nombre');
     $npc = favor_npc_ids($db);
     $characters = [];
     while ($row = $result->fetch_assoc()) {
@@ -327,7 +327,7 @@ try {
         $stmt = $db->prepare(
             'SELECT p.ID, p.Nombre, p.Jugador, j.Nombre AS JugadorNombre '
             . 'FROM Personaje p INNER JOIN Jugador j ON j.ID = p.Jugador '
-            . 'WHERE p.Activo = 1 AND j.Activo = 1 AND p.ID <> ? '
+            . 'WHERE p.Activo = 1 AND j.Activo = 1 AND p.ID <> ? AND ' . favor_personaje_sql_vigente($db, 'p') . ' '
             . 'ORDER BY j.Orden, p.Orden, p.Nombre'
         );
         $stmt->bind_param('s', $sourceId);
@@ -478,7 +478,7 @@ try {
                 // favor_npc_ids() va antes: con la consulta de abajo a medio leer, MySQL
                 // respondía «Commands out of sync» y el jugador no podía crear personajes.
                 $npc = favor_npc_ids($db);
-                $stmt = $db->prepare('SELECT ID FROM Personaje WHERE Jugador=? AND Activo=1');
+                $stmt = $db->prepare('SELECT ID FROM Personaje WHERE Jugador=? AND Activo=1 AND ' . favor_personaje_sql_vigente($db));
                 $stmt->bind_param('s', $pid);
                 $stmt->execute();
                 $activeCount = 0;

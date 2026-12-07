@@ -77,7 +77,7 @@ function inv_character_row(mysqli $db, string $characterId): ?array {
 function inv_characters_for_player(mysqli $db, string $playerId): array {
     $st = $db->prepare(
         'SELECT p.ID,p.Jugador,p.Nombre,p.PortraitUrl,p.Activo,j.Nombre AS JugadorNombre,j.Orden AS JugadorOrden,p.Orden '
-        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador WHERE p.Jugador=? AND p.Activo=1 '
+        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador WHERE p.Jugador=? AND p.Activo=1 AND ' . favor_personaje_sql_vigente($db, 'p') . ' '
         . 'ORDER BY COALESCE(p.Orden,9999),p.Nombre'
     );
     $st->bind_param('s', $playerId);

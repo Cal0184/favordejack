@@ -111,7 +111,8 @@ function favor_identidad_filas(mysqli $db): array
         'SELECT p.ID, p.Nombre, p.Jugador, p.JugadorOriginal, p.Activo, p.Platino, p.Oro, p.Plata, p.Cobre, '
         . 'j.Nombre AS JugadorNombre, jo.Nombre AS OriginalNombre, pp.NombreCompleto, pp.Estado, pp.Categoria, pp.Clase, pp.Nivel '
         . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID = p.Jugador LEFT JOIN Jugador jo ON jo.ID = p.JugadorOriginal '
-        . 'LEFT JOIN PersonajePerfil pp ON pp.ID = p.ID ORDER BY p.Nombre, p.ID'
+        . 'LEFT JOIN PersonajePerfil pp ON pp.ID = p.ID '
+        . 'WHERE ' . favor_personaje_sql_vigente($db, 'p') . ' ORDER BY p.Nombre, p.ID' // las ya fusionadas no vuelven a salir
     )->fetch_all(MYSQLI_ASSOC);
 
     $cuentas = [

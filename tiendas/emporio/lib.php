@@ -530,7 +530,7 @@ function emporio_characters(?array $user): array
     }
     try {
         $sql = 'SELECT p.ID, p.Nombre, p.Jugador, j.Nombre AS JugadorNombre, p.Platino, p.Oro, p.Plata, p.Cobre '
-            . 'FROM Personaje p INNER JOIN Jugador j ON j.ID = p.Jugador WHERE p.Activo = 1 AND j.Activo = 1';
+            . 'FROM Personaje p INNER JOIN Jugador j ON j.ID = p.Jugador WHERE p.Activo = 1 AND j.Activo = 1 AND ' . favor_personaje_sql_vigente($db, 'p') . '';
         if (!$isAdmin) $sql .= ' AND p.Jugador = ?';
         $sql .= ' ORDER BY j.Orden, j.Nombre, p.Orden, p.Nombre';
         $stmt = $db->prepare($sql);

@@ -32,7 +32,7 @@ Lee primero `docs/ARQUITECTURA.md`; para tocar personajes, `docs/IDENTIDAD-PERSO
 - BD con `favor_db()` y **siempre** sentencias preparadas.
 - JSON escritos por la web: con bloqueo (`flock`) + archivo temporal + `rename` (ver `includes/tiendas.php`, `tiendas/emporio/lib.php`).
 - Movimientos de dinero e inventario: usar `includes/compras.php` (una transacción).
-- Personajes (fase 3): permiso **solo** con `favor_personaje_puede_editar()`; todo ID que llegue en una petición pasa por `favor_personaje_resolver()` (sigue `PersonajeAlias`); IDs nuevos con `favor_personaje_nuevo_id()`. Ver `includes/personaje.php`. Estado: `includes/estado.php`.
+- Personajes (fase 3): permiso **solo** con `favor_personaje_puede_editar()`; todo ID que llegue en una petición pasa por `favor_personaje_resolver()` (sigue `PersonajeAlias`); IDs nuevos con `favor_personaje_nuevo_id()`. Toda **lista** de personajes añade `favor_personaje_sql_vigente($db, 'p')` (oculta las filas fusionadas). Fusiones (fase 4): solo con `includes/fusion.php` desde `admin/fusion.php`. Ver `includes/personaje.php`. Estado: `includes/estado.php`.
 - Esquema (fase 1, hecha): la estructura **solo** se cambia con migraciones numeradas `instalar/migraciones/NNN-nombre.php` (idempotentes y aditivas), aplicadas desde `admin/migraciones.php` o `php instalar/migrar.php`. Las funciones `*_ensure_*` de los módulos ya no hacen nada; no añadir `CREATE/ALTER` en código de petición. Ver `includes/esquema.php`.
 - Escapar todo lo que va a `innerHTML` (`esc()` en JS, `h()` en PHP).
 
