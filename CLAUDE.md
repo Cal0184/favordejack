@@ -8,17 +8,22 @@ Lee primero `docs/ARQUITECTURA.md`; para tocar personajes, `docs/IDENTIDAD-PERSO
 1. **No exponer secretos.** `config.local.php`, `admin/data/discord.json`, volcados `.sql` con usuarios y los zips de `respaldos/` nunca van a Git ni a un mensaje. El repositorio puede ser público.
 2. **Nada destructivo en producción.** Sin `DROP`, `DELETE` masivo ni renombrar `Personaje.ID`. Cambios de esquema solo aditivos y probados antes en local con un volcado.
 3. **Nginx ignora `.htaccess`.** Cualquier archivo o carpeta privada nueva necesita su regla en aaPanel (Sitio → URL rewrite) y comprobarla desde el navegador (debe dar 403/404).
-4. **Datos vivos que están en Git**: `regulaciones/data/regulations.json`, `tiendas/emporio/data/catalog.json`. **Nunca** incluirlos en un paquete de subida. `armeria/data/armamento.json` dispara una reimportación si cambia.
-5. **Conservar las animaciones** (Banca, Crónicas, Tablón…): el dueño las quiere.
+4. **Datos vivos** (lista única: `herramientas/datos-vivos.txt`): los escribe la web y **nunca** van en Git ni en un paquete. Crear los paquetes con `herramientas/empaquetar.sh`. En Git solo hay semillas `*.semilla.json`. `armeria/data/armamento.json` dispara una reimportación si cambia.
+5. **Conservar funcionalidades, estética, música y animaciones** (Banca, Crónicas, Tablón…): el dueño las quiere.
 6. Mantener el comportamiento existente salvo petición explícita; cambios pequeños y localizados.
+7. **Migraciones controladas**: ninguna petición de jugador crea ni altera tablas; los cambios de estructura se ejecutan desde el panel con respaldo previo.
+8. **Fusiones de personajes**: nunca sumar saldos automáticamente; diario recuperable entre SQL y JSON; deshacer sin pisar cambios posteriores. Ver `docs/PLAN-IMPLEMENTACION.md` (principios).
+9. **Corrección ≠ versión**: corregir un dato no crea versión histórica; una versión nueva es una acción explícita.
+10. Cada fase del plan empieza solo con la autorización explícita del dueño. Nada de migraciones ni fusiones en producción sin ella.
 
 ## Cómo se trabaja
 
 - **Idioma**: interfaz, comentarios y documentación en español.
 - **Entrega**: cada cambio va como PR en GitHub **y** como zip con solo los archivos tocados + `COMO-SUBIR.md` con pasos sencillos (el dueño sube por el administrador de archivos de aaPanel).
-- **`main` debe ser igual al servidor.** Antes de empezar, comprobar qué PR están subidos (a 07-12-2026 el servidor tiene además #17, #18, #19, #24 y #21; ver Fase 0 del plan).
-- **Pruebas locales**: MariaDB + `php -S localhost:8000` desde la raíz, `config.local.php` copiado de `config.example.php`, volcado importado. Probar como jugador y como admin.
-- **CI** (`.github/workflows/quality-security.yml`): `php -l`, JSON válido y gitleaks. Debe pasar.
+- **`main` debe ser igual al servidor.** Comprobarlo con `/admin/verificar.php` (versión + huellas) y `herramientas/comparar-servidor.py`.
+- **Conflictos de Git**: revisar cada uno por separado y explicar la resolución en el commit.
+- **Pruebas locales**: `herramientas/entorno-local.sh` y `php herramientas/pruebas/humo.php http://127.0.0.1:8080` (ver `docs/PRUEBAS-Y-DESPLIEGUE.md`). Respaldo: `docs/RESPALDO-Y-RESTAURACION.md`.
+- **CI**: `quality-security.yml` (`php -l`, JSON, gitleaks) y `humo.yml` (datos vivos fuera de Git + pruebas de humo). Deben pasar.
 
 ## Convenciones del código
 

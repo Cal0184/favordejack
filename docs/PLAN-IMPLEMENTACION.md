@@ -1,42 +1,48 @@
 # Plan de implementación por fases
 
 > Cada fase es **independiente, comprobable y reversible**: se puede subir sola, tiene una prueba de aceptación y una forma de volver atrás.
-> Reglas comunes: probar primero en una copia local con un volcado reciente; antes de subir, «Exportar todo» + copia de BD en aaPanel; solo cambios aditivos; cada fase = un PR + un zip con `COMO-SUBIR.md`.
+> Reglas comunes: probar primero en una copia local con un volcado reciente; antes de subir, «Exportar todo» + copia de BD en aaPanel; solo cambios aditivos; cada fase = un PR + un zip creado con `herramientas/empaquetar.sh` + `COMO-SUBIR.md`; cada fase empieza solo con la autorización explícita de Cal.
+
+## Principios obligatorios (correcciones de Cal, 07-12-2026)
+
+Valen para **todas** las fases y tienen prioridad sobre cualquier detalle de abajo:
+
+1. **Saldos**: nunca se suman automáticamente los saldos de dos filas duplicadas. El admin ve ambos saldos y elige cuál es el correcto (o escribe el valor); la diferencia queda registrada como `Movimiento` de corrección.
+2. **SQL + JSON con recuperación**: toda operación que toque la base y archivos JSON se registra antes en un diario (estado `pendiente`), aplica los cambios de forma idempotente y se marca `completa`. Si algo falla a medias, una rutina de admin la termina o la revierte desde el diario.
+3. **Deshacer sin pisar**: deshacer una fusión compara cada fila con su huella del momento de la fusión. Lo que se modificó después no se sobrescribe: se muestra al admin como conflicto para decidir.
+4. **Corrección ≠ versión**: una corrección menor (errata, dato mal escrito) edita la versión actual y queda en un registro de cambios; una **nueva versión histórica** (subir de nivel, reimportar ficha, cambio de clase…) es una acción explícita que conserva la anterior.
+5. **Migraciones controladas**: los cambios de estructura solo se ejecutan desde el panel de admin (o la terminal), con respaldo previo. Una petición normal de un jugador **nunca** crea ni altera tablas.
+6. **Conflictos de Git**: cada conflicto se revisa uno a uno y se documenta en el commit antes de resolverlo.
+7. **Datos vivos**: ningún despliegue sobrescribe datos de producción (`herramientas/datos-vivos.txt`; los paquetes se crean con `herramientas/empaquetar.sh`).
+8. **Nada se pierde**: se conservan todas las funcionalidades, la estética, la música y las animaciones.
 
 ## Calendario propuesto para los dos días
 
 | Día | Mañana | Tarde |
 |---|---|---|
-| 1 | Fase 0 (poner al día GitHub y entorno de pruebas) | Fase 1 (versión de esquema) + Fase 2 (diagnóstico de identidad) |
+| 1 | Fase 0 (hecha) | Fase 1 (migraciones controladas) + Fase 2 (diagnóstico de identidad) |
 | 2 | Fase 3 (servicio único de personaje) | Fase 4 (fusión de gemelos: ensayo local y, si pasa, producción par a par) |
 
 Las fases 5 a 8 quedan preparadas para después: dependen de que 3 y 4 estén asentadas en producción.
 
 ---
 
-## Fase 0 · Punto de partida fiable (sin cambios funcionales)
+## Fase 0 · Punto de partida fiable — HECHA (07-12-2026, ver FASE-0.md)
 
-**Objetivo**: que GitHub sea igual al servidor y poder probar sin tocar producción.
+GitHub = servidor (PR #24 y #21 unidos, conflictos revisados uno a uno), comparación del servidor con GitHub, datos vivos fuera de Git, `herramientas/empaquetar.sh`, `admin/verificar.php` (solo lectura), entorno de pruebas local, pruebas de humo (también en GitHub Actions) y procedimiento de respaldo y restauración (`RESPALDO-Y-RESTAURACION.md`).
 
-1. PR que lleve a `main` lo que ya está en vivo: PR #24 (incluye #17, #18 y #19) y PR #21. Los 4 conflictos de `merge-tree` son falsos (commits duplicados): se resuelven tomando el lado de la rama.
-2. Comparar el servidor con ese `main` (descargar el sitio desde aaPanel y `diff`) para detectar cambios hechos a mano.
-3. Comprobar en producción, con phpMyAdmin y solo lectura: qué claves foráneas existen (`information_schema.KEY_COLUMN_USAGE`), versión de MariaDB, filas por tabla.
-4. Entorno local: MariaDB + `php -S` con un volcado reciente (las contraseñas de prueba se cambian en local).
-5. Script de humo `herramientas/humo.php` (solo lectura): abre cada página y API pública y comprueba código 200 y JSON válido.
+## Fase 1 · Migraciones controladas (cierra C2)
 
-**Aceptación**: `main` = servidor; el script de humo pasa en local.
-**Reversión**: no cambia nada en producción.
+**Objetivo**: que ninguna petición de jugador cree o altere tablas, y que los cambios de estructura se apliquen solo cuando el admin lo decide.
 
-## Fase 1 · Versión de esquema (cierra C2)
+1. `instalar/migraciones/NNN-nombre.php`: migraciones numeradas e idempotentes. La 001 reúne, sin cambiarlas, todas las funciones `*_ensure_schema` actuales.
+2. `includes/esquema.php`: `favor_esquema_version($db)` lee `FavorMeta.schema_version` (una consulta, cacheada por petición). Las funciones `*_ensure_schema` dejan de ejecutar `CREATE/ALTER/SHOW COLUMNS`: solo comprueban esa versión.
+3. Si el código necesita una versión mayor que la de la base, la web sigue funcionando con lo que hay y el panel del DM muestra «Hay N migraciones pendientes».
+4. `admin/migraciones.php` (solo admin): lista pendientes, exige un respaldo reciente («Exportar todo» de menos de 1 h), ejecuta con `GET_LOCK` y registra el resultado. También por terminal: `php instalar/migrar.php`.
+5. El instalador de una web nueva ejecuta todas las migraciones.
 
-**Objetivo**: dejar de crear/alterar tablas en cada petición y tener migraciones numeradas.
-
-1. `includes/esquema.php` con `favor_esquema_al_dia($db)`: lee `FavorMeta.schema_version`; si es menor que la del código, ejecuta las migraciones pendientes con `GET_LOCK` y la actualiza.
-2. `instalar/migraciones/001-base.php`: reúne, sin cambiarlas, todas las funciones `*_ensure_schema` actuales (son idempotentes).
-3. Las funciones viejas pasan a comprobar primero `schema_version` (una consulta cacheada) en lugar de `CREATE/SHOW COLUMNS`.
-
-**Aceptación**: el script de humo pasa; el registro de consultas muestra 0 `CREATE`/`SHOW COLUMNS` en una visita normal.
-**Reversión**: subir los archivos anteriores; las tablas no cambian.
+**Aceptación**: en el entorno de pruebas, el registro de consultas de una visita normal tiene 0 `CREATE`/`ALTER`/`SHOW COLUMNS`; una base vieja muestra «migraciones pendientes» y sigue funcionando; ejecutar dos veces no cambia nada.
+**Reversión**: subir los archivos anteriores; las migraciones son aditivas y las tablas no cambian.
 
 ## Fase 2 · Diagnóstico de identidad (solo lectura)
 
@@ -44,7 +50,7 @@ Las fases 5 a 8 quedan preparadas para después: dependen de que 3 y 4 estén as
 
 1. `admin/identidad.php` (solo admin): lista los pares sospechosos (mismo nombre normalizado, nombre completo parecido) con, por cada fila, dueño, grupo, estado, saldo, nº de movimientos, objetos, relaciones, misiones, ficha, y referencias en los JSON (compras, pedidos, descuentos, crónicas).
 2. Propone el ID que sobrevive (el que tiene más referencias) y avisa de los conflictos (saldo en ambas filas, misma relación por los dos lados…).
-3. El DM marca cada par como «Es el mismo» / «Son distintos». Se guarda en una tabla nueva `PersonajeFusionPropuesta` (aditiva).
+3. El DM marca cada par como «Es el mismo» / «Son distintos». Se guarda en una tabla nueva `PersonajeFusionPropuesta` (aditiva, creada con una migración desde el panel).
 4. Informe exportable (CSV).
 
 **Aceptación**: los 36 pares conocidos aparecen; ninguna escritura salvo la propuesta.
@@ -54,10 +60,10 @@ Las fases 5 a 8 quedan preparadas para después: dependen de que 3 y 4 estén as
 
 **Objetivo**: que todos los módulos lean y comprueben permisos por un solo camino.
 
-1. `includes/personaje.php` (ver IDENTIDAD-PERSONAJES.md §3) + tabla `PersonajeAlias` vacía.
+1. `includes/personaje.php` (ver IDENTIDAD-PERSONAJES.md §3) + tabla `PersonajeAlias` vacía (creada con una migración desde el panel, principio 5).
 2. Sustituir, módulo a módulo, las 4 comprobaciones de permiso y las búsquedas de personaje por el servicio. Orden: Inventario → Relaciones → Tiendas → Archivos → Banca.
 3. El ID de un personaje nuevo lo genera el servidor (la Banca deja de inventarlo).
-4. «Importar ficha» y Archivos crean personajes con las mismas reglas que la Banca (límite de 5, tipo, estado).
+4. «Importar ficha» y Archivos crean personajes con las mismas reglas que la Banca (límite de 5, tipo, estado). Es un cambio de comportamiento: se confirma con Cal antes de activarlo.
 
 **Aceptación**: el script de humo da los mismos resultados que antes; pruebas manuales: jugador edita lo suyo y no lo ajeno, admin todo.
 **Reversión**: subir los archivos anteriores (no hay cambios de datos).
@@ -66,22 +72,28 @@ Las fases 5 a 8 quedan preparadas para después: dependen de que 3 y 4 estén as
 
 **Requisitos**: fases 0–3 en producción; respaldo hecho; ensayo completo en local con el volcado del mismo día.
 
-1. Tabla `PersonajeFusion` (ID, Origen, Destino, Fecha, Autor, `Antes` JSON con todas las filas y fragmentos JSON tocados, `Deshecha`).
-2. Columna `Personaje.FusionadoEn` (NULL por defecto).
-3. Botón «Fusionar» en `admin/identidad.php`, solo para pares confirmados. En **una transacción**:
-   - copia `PersonajePerfil`/`PersonajeFicha` al destino si no tiene; si ambos tienen, conserva el del destino y guarda el otro como versión (cuando exista la fase 6) o en `Antes`;
-   - suma saldos solo si ambos tienen (avisando) y registra un `Movimiento` de tipo `correction` con motivo «Fusión»;
-   - reapunta `Movimiento`, `InventarioItem`, `PersonajeRelacion` (cuidando el par único A<B), `MisionPersonaje`, `MisionPago`, `GremioOferta`, `GremioRegistro`;
-   - reapunta los JSON (con su bloqueo) **después** del commit, registrándolo en `PersonajeFusion`;
-   - inserta `PersonajeAlias(origen → destino)` y marca `Personaje.FusionadoEn` en el origen (no se borra).
-4. Botón «Deshacer» que restaura desde `Antes`.
+1. Migración (desde el panel, principio 5): tablas `PersonajeFusion` (diario: ID, Origen, Destino, Estado `pendiente|completa|deshecha|fallida`, Fecha, Autor, `Antes` JSON con cada fila tocada **y su huella**, `CambiosJson` con cada archivo y clave tocados) y columna `Personaje.FusionadoEn` (NULL).
+2. Pantalla «Fusionar» en `admin/identidad.php`, solo para pares confirmados:
+   - muestra ambos saldos lado a lado y **el admin elige** cuál vale o escribe el correcto (principio 1); si cambia el del destino se registra un `Movimiento` de corrección con motivo «Fusión: saldo elegido por el DM»;
+   - si ambos tienen expediente o ficha, el admin elige cuál queda como actual; el otro se guarda en `Antes` (y como versión cuando exista la fase 6).
+3. Ejecución (principio 2):
+   1. se copian los JSON afectados (`compras.json`, `descuentos.json`, `pedidos.json`, `cronicas.json`) a `respaldos/fusiones/<id>/`;
+   2. se escribe el diario en estado `pendiente`;
+   3. **una transacción SQL**: reapunta `Movimiento`, `InventarioItem`, `PersonajeRelacion` (respetando el par único A<B), `MisionPersonaje`, `MisionPago`, `GremioOferta`, `GremioRegistro`; aplica el saldo elegido; inserta `PersonajeAlias(origen → destino)`; marca `Personaje.FusionadoEn` en el origen (no se borra);
+   4. reapunta los JSON con su bloqueo, de forma idempotente (cambiar el ID origen por el destino; repetirlo no hace nada);
+   5. diario → `completa`.
+   - Si falla el paso 3, no cambió nada (rollback) y el diario queda `fallida`. Si falla el 4, el panel muestra «fusión a medias» con **Reanudar** (repite el paso 4) o **Revertir** (restaura los JSON copiados y deshace el SQL con el procedimiento de abajo).
+4. «Deshacer» (principio 3): para cada fila guardada en `Antes` compara su huella actual con la del momento de la fusión.
+   - Sin cambios: se restaura.
+   - Con cambios posteriores (por ejemplo, un movimiento nuevo de la Banca o un objeto editado): no se toca; el admin ve la lista de conflictos y decide fila a fila.
+   - Las filas creadas después de la fusión (un movimiento nuevo del destino) nunca se mueven solas.
 
-**Aceptación**: tras fusionar, el personaje aparece una vez en Banca, Archivos, Inventario, Relaciones, Tablón y Crónicas; el enlace viejo `hoja.php?id=<origen>` abre el destino; «Deshacer» deja todo como estaba (comparar volcados antes/después en local).
+**Aceptación**: tras fusionar, el personaje aparece una vez en Banca, Archivos, Inventario, Relaciones, Tablón y Crónicas; el enlace viejo `hoja.php?id=<origen>` abre el destino; el saldo es el elegido; simular un fallo entre el SQL y los JSON y comprobar «Reanudar» y «Revertir»; deshacer sin cambios posteriores deja todo idéntico (comparar volcados); deshacer con un movimiento nuevo muestra el conflicto y no lo pisa.
 **Reversión**: «Deshacer» por par, o restaurar el respaldo del día.
 
 ## Fase 5 · Estado y dueño separados
 
-1. Columnas `Personaje.Estado` y `Personaje.Tipo`, rellenadas desde la lógica actual de `estado.php`.
+1. Columnas `Personaje.Estado` y `Personaje.Tipo` (migración desde el panel), rellenadas desde la lógica actual de `estado.php`.
 2. Banca y Relaciones muestran «Muertos», «Personajes Fuera» y «NPC» como filtros por `Estado`/`Tipo`.
 3. Doble escritura durante una versión: se sigue moviendo al grupo viejo y escribiendo `PersonajePerfil.Estado`.
 4. Cuando todo funcione, se deja de mover `Personaje.Jugador` (los grupos quedan como filas inactivas, no se borran).
@@ -91,13 +103,16 @@ Las fases 5 a 8 quedan preparadas para después: dependen de que 3 y 4 estén as
 
 ## Fase 6 · Versiones históricas
 
-1. Tabla `PersonajeVersion` + `Personaje.VersionActual` + `MisionPersonaje.VersionID` (NULL).
-2. Migración: versión 1 de cada personaje desde `PersonajePerfil` + `PersonajeFicha`.
-3. Importar ficha, editar expediente y subir de nivel crean una versión nueva; `PersonajePerfil` se mantiene como copia de la actual.
-4. Al empezar una misión se guarda `VersionID` (y se siguen rellenando los *Snapshot*).
-5. Archivos: pestaña «Historial» con las versiones y comparación entre dos.
+1. Migración controlada: `PersonajeVersion` + `Personaje.VersionActual` + `MisionPersonaje.VersionID` (NULL) + `PersonajeCambio` (registro de correcciones: quién, cuándo, campo, antes, después).
+2. Versión 1 de cada personaje desde `PersonajePerfil` + `PersonajeFicha`.
+3. Dos acciones distintas (principio 4):
+   - **Corregir** (por defecto al editar el expediente): cambia la versión actual y anota cada campo en `PersonajeCambio`. No crea versión.
+   - **Nueva versión** (botón explícito; también al reimportar una ficha o subir de nivel): congela la actual y crea la siguiente, con una nota («Sube a nivel 6», «Cambio de clase»).
+4. `PersonajePerfil` se mantiene como copia de la versión actual para no romper módulos.
+5. Al empezar una misión se guarda `VersionID` (y se siguen rellenando los *Snapshot*).
+6. Archivos: pestaña «Historial» con las versiones, sus correcciones y comparación entre dos versiones, con la estética y animaciones actuales.
 
-**Aceptación**: reimportar una ficha conserva la anterior en el historial; las misiones viejas siguen mostrando nivel y clase de entonces.
+**Aceptación**: corregir una errata no crea versión y queda en el registro; reimportar una ficha conserva la anterior; las misiones viejas siguen mostrando nivel y clase de entonces.
 **Reversión**: tablas y columnas nuevas, ignorables; `PersonajePerfil` sigue siendo la fuente de los módulos.
 
 ## Fase 7 · Datos de personaje fuera de los JSON

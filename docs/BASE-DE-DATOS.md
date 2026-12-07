@@ -61,11 +61,11 @@
 |---|---|---|---|
 | `tiendas/compras.json` | Compras de las tiendas antiguas (máx. 2000) | ID + **nombre copiado** | Las compras más viejas se pierden; deshacer usa el nombre copiado |
 | `tiendas/descuentos.json` | Descuentos usados `used[tienda][PersonajeID]` + registro | ID + nombre copiado | Primera carga empareja **por nombre** |
-| `tiendas/emporio/data/catalog.json` | Catálogo y **stock** del Emporio | — | **Está en Git y la web lo modifica**: un zip/pull pisa el stock real |
+| `tiendas/emporio/data/catalog.json` | Catálogo y **stock** del Emporio | — | Fuera de Git desde la Fase 0 (semilla: `catalog.semilla.json`) |
 | `tiendas/emporio/data/pedidos.json` | Pedidos del Emporio (sin límite) | ID + nombre + oro copiados | Crece sin fin |
-| `tiendas/emporio/data/huellas*.json` | Caché de huellas de imágenes | — | Regenerable |
+| `tiendas/emporio/data/huellas*.json` | Caché de huellas de imágenes | — | Regenerable; fuera de Git |
 | `cronicas/data/cronicas.json` | Eventos y líneas de tiempo | `{id}` o `{name}` libre | Nombres libres no se enlazan a la identidad |
-| `regulaciones/data/regulations.json` | Reglamento + Patch Notes | — | **Está en Git y la web lo modifica** |
+| `regulaciones/data/regulations.json` | Reglamento + Patch Notes | — | Fuera de Git desde la Fase 0 (semilla: `regulations.semilla.json`) |
 | `armeria/data/armamento.json` | Fuente del compendio de armas | — | Si cambia, se reimporta solo (respeta lo editado) |
 | `admin/data/discord.json` | Webhook de Discord | — | Secreto: solo protegido por regla Nginx |
 | `mapa/tiendas.json` | Registro de tiendas del mapa | — | Segundo registro de tiendas (el otro es `FAVOR_TIENDAS`) |
@@ -96,7 +96,8 @@ Esto es el punto C2 de la auditoría del 29-10 (sigue abierto). El PLAN, fase 1,
 ## 6. Reglas para tocar la base
 
 1. Nunca ejecutar migraciones directamente en producción: probar primero en una copia local con un volcado reciente.
-2. Antes de cualquier cambio de datos: «Exportar todo» en `admin/respaldo.php` y copia de la BD en aaPanel.
+2. Antes de cualquier cambio de datos: «Exportar todo» en `admin/respaldo.php` y copia de la BD en aaPanel (RESPALDO-Y-RESTAURACION.md). `admin/verificar.php` muestra qué claves foráneas existen.
 3. Solo cambios **aditivos** (tablas/columnas nuevas, `NULL` o con valor por defecto). Nada de `DROP`/`DELETE` masivo.
-4. Todo cambio de esquema nuevo va como migración numerada (PLAN, fase 1), no como `CREATE/ALTER` suelto en un módulo.
-5. Toda carpeta o archivo de datos nuevo necesita también su regla Nginx.
+4. Todo cambio de esquema nuevo va como migración numerada (PLAN, fase 1), no como `CREATE/ALTER` suelto en un módulo, y se ejecuta desde el panel, nunca durante una petición de un jugador.
+5. Lista de datos vivos: `herramientas/datos-vivos.txt`. Todo archivo nuevo que escriba la web se añade ahí, al respaldo y a las reglas Nginx.
+6. Toda carpeta o archivo de datos nuevo necesita también su regla Nginx.

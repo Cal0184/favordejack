@@ -57,7 +57,8 @@ Personaje  ← identidad única (ID estable, generado por el servidor)
    │     Datos (JSON de la ficha), ArchivoPDF, CreadoPor, Nota
    │
    ├─ PersonajeAlias (nuevo)  AliasID → PersonajeID  (IDs antiguos que siguen funcionando)
-   ├─ PersonajeFusion (nuevo) registro de cada fusión con el «antes» en JSON → permite deshacer
+   ├─ PersonajeFusion (nuevo) diario de cada fusión: «antes» + huellas + cambios en JSON → reanudar o deshacer
+   ├─ PersonajeCambio (nuevo) correcciones menores (campo, antes, después, quién)
    │
    ├─ PersonajePerfil   = copia de la versión actual (se mantiene para no romper módulos)
    ├─ Movimiento, InventarioItem, PersonajeRelacion, MisionPersonaje(+VersionID), MisionPago,
@@ -67,24 +68,25 @@ Personaje  ← identidad única (ID estable, generado por el servidor)
 
 ### Decisiones de diseño
 
-1. **Qué ID sobrevive al fusionar un par**: el que tenga más referencias (normalmente el de la Banca, por los movimientos). El otro pasa a `PersonajeAlias`, así cualquier enlace viejo (`hoja.php?id=arch-…`) sigue funcionando. Su fila **no se borra**: queda marcada como fusionada (`FusionadoEn` = ID destino) y fuera de todas las listas.
-2. **Un único servicio** `includes/personaje.php` que todos los módulos usan:
+1. **Saldos**: nunca se suman. El admin ve los dos saldos y elige el correcto; el cambio queda como `Movimiento` de corrección.
+2. **Qué ID sobrevive al fusionar un par**: el que tenga más referencias (normalmente el de la Banca, por los movimientos). El otro pasa a `PersonajeAlias`, así cualquier enlace viejo (`hoja.php?id=arch-…`) sigue funcionando. Su fila **no se borra**: queda marcada como fusionada (`FusionadoEn` = ID destino) y fuera de todas las listas.
+3. **Un único servicio** `includes/personaje.php` que todos los módulos usan:
    - `favor_personaje_resolver($id)` → ID canónico (sigue alias).
    - `favor_personaje_obtener($id)` / `favor_personaje_listar($filtros)`.
    - `favor_personaje_puede_editar($user, $id)` (reemplaza las 4 funciones de permiso).
    - `favor_personaje_crear($datos)` con todas las reglas (límite de 5, tipo, estado, ID del servidor).
    - `favor_personaje_cambiar_estado($id, $estado)` (reemplaza mover de dueño).
    - `favor_personaje_nueva_version($id, $origen, $datos)`.
-3. **Estado y dueño separados**: la Banca dibuja «Muertos» y «Personajes Fuera» como **filtros** por `Personaje.Estado`, no como jugadores. Durante una transición se sigue escribiendo también en el modelo viejo (doble escritura) para poder volver atrás.
-4. **Versiones**: cada importación de ficha, edición de expediente o subida de nivel crea una versión nueva; la anterior queda intacta. `MisionPersonaje.VersionID` recuerda con qué versión fue a cada misión (las columnas *Snapshot* se conservan).
-5. **Nada de emparejar por nombre** para la identidad. El nombre solo sirve para **proponer** fusiones que el DM confirma a mano.
-6. **IDs nuevos los genera el servidor** (`p-` + 24 hex, por ejemplo). Los existentes no se renombran.
+4. **Estado y dueño separados**: la Banca dibuja «Muertos» y «Personajes Fuera» como **filtros** por `Personaje.Estado`, no como jugadores. Durante una transición se sigue escribiendo también en el modelo viejo (doble escritura) para poder volver atrás.
+5. **Versiones**: una **corrección menor** edita la versión actual y queda en un registro de cambios (`PersonajeCambio`); una **nueva versión** (subir de nivel, reimportar ficha, cambio de clase) es una acción explícita y la anterior queda intacta. `MisionPersonaje.VersionID` recuerda con qué versión fue a cada misión (las columnas *Snapshot* se conservan).
+6. **Nada de emparejar por nombre** para la identidad. El nombre solo sirve para **proponer** fusiones que el DM confirma a mano.
+7. **IDs nuevos los genera el servidor** (`p-` + 24 hex, por ejemplo). Los existentes no se renombran.
 
 ## 4. Migración segura (resumen; detalle en PLAN-IMPLEMENTACION.md)
 
 1. Página de diagnóstico (solo lectura) que lista pares sospechosos con lo que cuelga de cada fila.
 2. El DM confirma o descarta cada par.
-3. Fusión **par a par**, en transacción, con registro en `PersonajeFusion` y botón «Deshacer».
+3. Fusión **par a par**, con diario `PersonajeFusion` (recuperable si falla entre el SQL y los JSON) y «Deshacer» que no pisa cambios posteriores.
 4. Ensayo completo en una copia local de la base antes de producción.
 
 ## 5. Qué NO hacer

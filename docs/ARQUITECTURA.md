@@ -27,7 +27,9 @@ Portal web de una campaña de Dungeons & Dragons: banca de monedas de los person
 ```
 /                     Hub (index.php), login.php, logout.php, cuenta.php, perfil.php, olvide-clave.php
 includes/             Librería común (ver §5)
-admin/                Panel del DM (index.php), respaldo.php (exportar/restaurar), imagenes.php (herramienta única de la fase 2)
+admin/                Panel del DM (index.php), respaldo.php (exportar/restaurar), verificar.php (solo lectura), imagenes.php (herramienta única de la fase 2)
+herramientas/         Solo desarrollo: datos-vivos.txt, empaquetar.sh, comparar-servidor.py, entorno-local.sh, pruebas/ (no se suben, salvo datos-vivos.txt)
+docs/                 Esta documentación
 bancadigital/         Banca Digital: app.php (página, ~2800 líneas con CSS/JS dentro), api.php
 archivosdelgremio/    Archivos del Gremio: expedientes, misiones (biblioteca), relaciones.php, hoja.php, importar-ficha.php
 inventario/           Inventario por personaje: index.php, api.php, assets/
@@ -66,6 +68,7 @@ respaldos/            Paquetes de exportación (fuera de Git)
 | Dados | `rolldice/` | Tiradas, tiradas guardadas por cuenta, aviso de críticos | `TiradaGuardada` | Guardar: con sesión |
 | Panel del DM | `admin/index.php` | Pedidos y compras, deshacer, oro en lote, pago de misiones, estados, Discord | BD + JSON | Admin |
 | Respaldo | `admin/respaldo.php`, `includes/respaldo.php` | Exportar/restaurar todo (SQL + datos), comprobar integridad, añadir claves foráneas | `respaldos/` | Admin |
+| Verificar versión | `admin/verificar.php` | Solo lectura: huellas de archivos (comparar con GitHub), claves foráneas, filas por tabla, banderas | — | Admin |
 | Roll20 | enlaces en `index.php` y `mapa/index.php` | Abrir la campaña | — | — |
 
 **No existe** pantalla de administración de usuarios: las cuentas se crean y desactivan en phpMyAdmin.
@@ -122,7 +125,8 @@ Puntos clave:
 
 ## 8. Despliegue y entornos
 
-- **Servidor en vivo**: copia manual de zips. Hoy contiene `main` + PR #17, #18, #19, #24 y #21 (comprobado desde fuera el 07-12-2026: existen `biblioteca.js`, `relaciones.js`, `regulaciones/assets/editor.js` e imágenes de armas). **`main` en GitHub no refleja el servidor.**
+- **Servidor en vivo**: copia manual de zips. Contiene `main` + PR #17, #18, #19, #24 y #21; desde la Fase 0 (07-12-2026) la rama de la Fase 0 los une y, al fusionarla, `main` = servidor. Comprobado: 79 de 80 archivos estáticos idénticos (el 80.º, `archivosdelgremio/ficha.css`, es una versión antigua en el servidor). Los `.php` se comparan con `admin/verificar.php` + `herramientas/comparar-servidor.py`.
 - **Reglas Nginx** (aaPanel → Sitio → URL rewrite): bloquean `.json`, `.md`, `.txt`, `respaldos/`, `fichas/`, `data/`… Comprobado 07-12-2026: `tiendas/compras.json`, `cronicas/data/cronicas.json` y `inventario/CHECKSUMS-SHA256.txt` dan 4xx. Toda carpeta privada nueva necesita su regla Nginx.
-- **Sin entorno de pruebas**: los cambios se prueban en local (PHP embebido + MariaDB con un volcado) y se suben directamente.
-- **Respaldos**: aaPanel (BD diaria) + «Exportar todo» en `admin/respaldo.php`.
+- **Entorno de pruebas y humo**: `herramientas/entorno-local.sh` + `herramientas/pruebas/humo.php`, también en GitHub Actions (ver PRUEBAS-Y-DESPLIEGUE.md).
+- **Respaldos**: aaPanel (BD diaria) + «Exportar todo» en `admin/respaldo.php` (ver RESPALDO-Y-RESTAURACION.md).
+- **Despliegue**: zip creado con `herramientas/empaquetar.sh` (solo lo cambiado, nunca datos vivos de `herramientas/datos-vivos.txt`).

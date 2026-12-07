@@ -3,6 +3,8 @@
 > Auditoría de solo lectura: no se cambió código, datos ni servidor. Base: código en vivo (= `main` + PR #17, #18, #19, #24 y #21, comprobado desde fuera), volcado de la base del 12-10-2026 (solo recuentos) y las auditorías anteriores (29-10, 01-11 y 11-11), que no se repiten aquí.
 > Documentación técnica: [ARQUITECTURA](ARQUITECTURA.md) · [BASE-DE-DATOS](BASE-DE-DATOS.md) · [IDENTIDAD-PERSONAJES](IDENTIDAD-PERSONAJES.md) · [PLAN-IMPLEMENTACION](PLAN-IMPLEMENTACION.md) · [CLAUDE.md](../CLAUDE.md)
 
+> **Actualización 07-12-2026 (Fase 0)**: D1 (GitHub ≠ servidor), D2 (datos vivos en Git), D9 (sin entorno de pruebas) y D10 (sin registro de versión) quedan resueltos o mitigados; ver [FASE-0.md](FASE-0.md).
+
 ## 1. Resumen
 
 - **La base es sana para el objetivo**: todas las tablas ya apuntan a `Personaje.ID`. No hace falta rehacer la web, sino **unir las filas duplicadas** de un mismo personaje y separar «estado» de «dueño».

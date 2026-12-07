@@ -71,8 +71,46 @@ function vf_huellas(string $root): array
             if ($file->isFile()) $out[ltrim(substr($file->getPathname(), strlen($root)), '/')] = (string)hash_file('sha256', $file->getPathname());
         }
     }
+    foreach (glob($root . '/media/{,.}*', GLOB_BRACE) ?: [] as $f) {
+        if (is_file($f)) $out['media/' . basename($f)] = (string)hash_file('sha256', $f);
+    }
     ksort($out, SORT_STRING);
     return $out;
+}
+
+/** Estado de la base (solo lectura): [motor, tablas, claves, banderas, error]. */
+function vf_estado_base(): array
+{
+    $db = null;
+    $tablas = [];
+    $claves = [];
+    $banderas = [];
+    $motor = '';
+    $errorDb = '';
+    try {
+        $db = favor_db();
+        $motor = (string)($db->query('SELECT VERSION()')->fetch_row()[0] ?? '');
+        $res = $db->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME");
+        $nombres = [];
+        while ($r = $res->fetch_row()) $nombres[] = (string)$r[0];
+        foreach ($nombres as $nombre) {
+            $tablas[$nombre] = (int)($db->query('SELECT COUNT(*) FROM `' . str_replace('`', '', $nombre) . '`')->fetch_row()[0] ?? 0);
+        }
+        $res = $db->query("SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME, CONSTRAINT_NAME
+            FROM information_schema.KEY_COLUMN_USAGE
+            WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL ORDER BY TABLE_NAME, COLUMN_NAME");
+        while ($r = $res->fetch_assoc()) $claves[] = $r;
+        if (isset($tablas['FavorMeta'])) {
+            $res = $db->query('SELECT Clave, LEFT(Valor, 60) AS Valor, Actualizado FROM FavorMeta ORDER BY Clave');
+            while ($r = $res->fetch_assoc()) $banderas[] = $r;
+        }
+    } catch (Throwable $e) {
+        error_log('verificar: ' . $e->getMessage());
+        $errorDb = 'No se pudo leer la base de datos.';
+    } finally {
+        if ($db) $db->close();
+    }
+    return [$motor, $tablas, $claves, $banderas, $errorDb];
 }
 
 $root = dirname(__DIR__);
@@ -86,6 +124,10 @@ if (isset($_GET['descargar'])) {
         'version' => $version,
         'php' => PHP_VERSION,
         'archivos' => vf_huellas($root),
+        'base' => (static function (): array {
+            [$motor, $tablas, $claves, $banderas, $error] = vf_estado_base();
+            return ['motor' => $motor, 'filas' => $tablas, 'claves_foraneas' => $claves, 'favormeta' => $banderas, 'error' => $error];
+        })(),
     ];
     header('Content-Type: application/json; charset=utf-8');
     header('Content-Disposition: attachment; filename="huellas-servidor-' . gmdate('Ymd-His') . '.json"');
@@ -93,37 +135,7 @@ if (isset($_GET['descargar'])) {
     exit;
 }
 
-// Estado de la base (solo lectura).
-$db = null;
-$tablas = [];
-$claves = [];
-$banderas = [];
-$motor = '';
-$errorDb = '';
-try {
-    $db = favor_db();
-    $motor = (string)($db->query('SELECT VERSION()')->fetch_row()[0] ?? '');
-    $res = $db->query("SELECT TABLE_NAME, TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME");
-    while ($r = $res->fetch_assoc()) {
-        $nombre = (string)$r['TABLE_NAME'];
-        // COUNT exacto solo en tablas pequeñas del juego; TABLE_ROWS es aproximado.
-        $exacto = $db->query('SELECT COUNT(*) FROM `' . str_replace('`', '', $nombre) . '`')->fetch_row()[0] ?? null;
-        $tablas[$nombre] = (int)($exacto ?? $r['TABLE_ROWS']);
-    }
-    $res = $db->query("SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME, CONSTRAINT_NAME
-        FROM information_schema.KEY_COLUMN_USAGE
-        WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL ORDER BY TABLE_NAME, COLUMN_NAME");
-    while ($r = $res->fetch_assoc()) $claves[] = $r;
-    if (isset($tablas['FavorMeta'])) {
-        $res = $db->query('SELECT Clave, LEFT(Valor, 60) AS Valor, Actualizado FROM FavorMeta ORDER BY Clave');
-        while ($r = $res->fetch_assoc()) $banderas[] = $r;
-    }
-} catch (Throwable $e) {
-    error_log('verificar: ' . $e->getMessage());
-    $errorDb = 'No se pudo leer la base de datos.';
-} finally {
-    if ($db) $db->close();
-}
+[$motor, $tablas, $claves, $banderas, $errorDb] = vf_estado_base();
 // Relaciones que deberían tener clave foránea (instalar/esquema.sql).
 $esperadas = [
     'InventarioItem.PersonajeID', 'MisionPersonaje.MisionID', 'MisionPersonaje.PersonajeID', 'Movimiento.Personaje',
@@ -166,7 +178,7 @@ th{color:#e0b26a;font-weight:600}
     <section class="card">
         <h2>Archivos del servidor</h2>
         <p>Versión subida por última vez: <b><?= $version !== '' ? vf_h($version) : 'sin registrar' ?></b> · PHP <?= vf_h(PHP_VERSION) ?></p>
-        <p class="note">El botón descarga un archivo con la huella de cada archivo de código (no incluye datos, imágenes subidas ni contraseñas). Mándaselo al desarrollador para comparar el servidor con GitHub.</p>
+        <p class="note">El botón descarga un archivo con la huella de cada archivo de código y el resumen de la base de abajo (no incluye datos de personajes, imágenes subidas ni contraseñas). Mándaselo al desarrollador para comparar el servidor con GitHub.</p>
         <a class="btn" href="?descargar=1">Descargar huellas (.json)</a>
     </section>
 
