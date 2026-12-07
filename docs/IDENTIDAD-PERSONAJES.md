@@ -20,6 +20,8 @@
 | Filas activas en Banca sin expediente | 61 |
 | Expedientes con `Activo = 0` (solo Archivos) | 107 |
 
+Además, el diagnóstico de la fase 2 (`admin/identidad.php`) encuentra en ese volcado **16 pares más** que hoy no se tratan como gemelos: nombre de una fila = nombre completo (o su primera palabra) de la otra (9) o nombres con una letra de diferencia (7). Total: 52 pares para revisar.
+
 En 35 de los 36 pares, la fila de Banca está en el grupo «Muertos» o «Personajes Fuera» y la de Archivos conserva el dueño real: el duplicado nace sobre todo al **archivar** personajes.
 
 ## 2. Problemas concretos

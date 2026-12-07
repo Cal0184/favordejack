@@ -21,11 +21,13 @@ php -S 127.0.0.1:8080                          # abrir http://127.0.0.1:8080
 ```bash
 php herramientas/pruebas/humo.php http://127.0.0.1:8080              # local: 57 comprobaciones
 bash herramientas/pruebas/migraciones.sh http://127.0.0.1:8080       # fase 1: ver abajo
+bash herramientas/pruebas/identidad.sh http://127.0.0.1:8080         # fase 2: identidad solo lee
 php herramientas/pruebas/humo.php https://bonfyr.cl --produccion     # solo lectura, sin sesión
 ```
 
 Local: 20 páginas públicas, 3 APIs, páginas de admin bloqueadas sin sesión, sesión de jugadora (hoja, importar, perfil, crear y borrar un objeto, no tocar lo ajeno, CSRF falso rechazado, sin acceso a admin) y de DM (paneles y `verificar.php`).
 `migraciones.sh` (necesita `MYSQL` con permisos de administrador local): activa el registro general de MariaDB durante las pruebas de humo y falla si aparece algún `CREATE`/`ALTER`/`DROP`/`SHOW COLUMNS`; comprueba que repetir la 001 deja la estructura idéntica y que una base sin `schema_version` sigue funcionando y vuelve a la versión 1.
+`identidad.sh`: entra como DM, abre `admin/identidad.php` y su CSV con el registro de consultas activo y falla si hay alguna escritura; guardar y quitar una decisión solo puede escribir en `PersonajeFusionPropuesta`.
 Producción: páginas y APIs públicas + 21 rutas privadas que deben dar 403/404. No inicia sesión ni escribe nada.
 
 GitHub Actions ejecuta en cada PR: sintaxis PHP y JSON, búsqueda de secretos, «datos vivos fuera de Git» las pruebas de humo y las de migraciones con MariaDB 11.8 + PHP 8.4 (`.github/workflows/humo.yml`), y falla si PHP escribe avisos.

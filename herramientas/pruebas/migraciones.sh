@@ -8,7 +8,7 @@
 #     SHOW COLUMNS: se mira el registro general de consultas de MariaDB.
 #  2. Ejecutar las migraciones otra vez no cambia nada (misma estructura).
 #  3. Una base «vieja» (sin schema_version) sigue funcionando y queda con la
-#     migración 001 pendiente; al aplicarla vuelve a la versión 1.
+#     migración 001 pendiente; al aplicarlas vuelve a la última versión.
 # Necesita: MYSQL con permisos de administrador local (por defecto «mariadb»)
 # y el entorno creado con herramientas/entorno-local.sh.
 set -euo pipefail
@@ -19,6 +19,7 @@ BASE="bonfyr_pruebas"
 grep -q "$BASE" config.local.php || { echo "config.local.php no es del entorno de pruebas."; exit 1; }
 
 fallos=0
+OBJETIVO="$(php -r 'require "includes/esquema.php"; echo favor_esquema_objetivo();')"
 ok()   { echo "  ✓ $1"; }
 mal()  { echo "  ✗ $1"; fallos=$((fallos+1)); }
 sqlv() { $MYSQL -N -B "$BASE" -e "$1"; }
@@ -39,7 +40,7 @@ total="$($MYSQL -N -B -e "SELECT COUNT(*) FROM mysql.general_log WHERE command_t
 if [[ "$total" -lt 50 ]]; then mal "el registro de consultas casi vacío ($total): ¿funcionan las pruebas?"; elif [[ -z "$ddl" ]]; then ok "0 sentencias de estructura en $total consultas"; else mal "sentencias de estructura durante las visitas:"; echo "$ddl" | sed 's/^/      /'; fi
 $MYSQL -e "TRUNCATE mysql.general_log;"
 
-echo "2. Ejecutar dos veces no cambia nada"
+echo "2. Ejecutar dos veces no cambia nada (versión objetivo: $OBJETIVO)"
 antes="$(estructura)"
 salida="$(php instalar/migrar.php aplicar --sin-respaldo)"
 echo "$salida" | grep -q "No hay migraciones pendientes" && ok "sin pendientes tras migrar" || mal "quedaban pendientes: $salida"
@@ -47,14 +48,14 @@ sqlv "DELETE FROM FavorMeta WHERE Clave='schema_version'"
 salida="$(php instalar/migrar.php aplicar --sin-respaldo)"
 echo "$salida" | grep -q "no se cambió nada" && ok "repetir la 001 no cambia nada" || mal "la 001 hizo cambios al repetirla: $salida"
 [[ "$(estructura)" == "$antes" ]] && ok "estructura idéntica" || mal "la estructura cambió"
-[[ "$(sqlv "SELECT Valor FROM FavorMeta WHERE Clave='schema_version'")" == "1" ]] && ok "schema_version = 1" || mal "schema_version no es 1"
+[[ "$(sqlv "SELECT Valor FROM FavorMeta WHERE Clave='schema_version'")" == "$OBJETIVO" ]] && ok "schema_version = $OBJETIVO" || mal "schema_version no es $OBJETIVO"
 
 echo "3. Base vieja (sin schema_version) sigue funcionando"
 sqlv "DELETE FROM FavorMeta WHERE Clave='schema_version'"
 php instalar/migrar.php estado | grep -q "pendiente 001" && ok "la 001 aparece pendiente" || mal "no aparece pendiente"
 php herramientas/pruebas/humo.php "$URL" > /tmp/humo-vieja.log 2>&1 && ok "humo correcto con la base sin migrar" || { tail -5 /tmp/humo-vieja.log; mal "humo falla con la base sin migrar"; }
 php instalar/migrar.php aplicar --sin-respaldo > /dev/null
-[[ "$(sqlv "SELECT Valor FROM FavorMeta WHERE Clave='schema_version'")" == "1" ]] && ok "vuelve a la versión 1" || mal "no volvió a la versión 1"
+[[ "$(sqlv "SELECT Valor FROM FavorMeta WHERE Clave='schema_version'")" == "$OBJETIVO" ]] && ok "vuelve a la versión $OBJETIVO" || mal "no volvió a la versión $OBJETIVO"
 [[ "$(sqlv "SELECT COUNT(*) FROM FavorMigracion WHERE Resultado='ok'")" -ge 3 ]] && ok "registro en FavorMigracion" || mal "falta el registro"
 
 echo

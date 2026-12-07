@@ -43,6 +43,7 @@
 ### Otros
 | Tabla | Notas |
 |---|---|
+| `PersonajeFusionPropuesta` | Fase 2: decisión del DM sobre cada par sospechoso (`mismo`/`distintos`, ID a conservar, nota). Solo anotación; no la usa ningún otro módulo (migración 002) |
 | `FavorMigracion` | Registro de migraciones ejecutadas (número, resultado, detalle, autor, duración) |
 | `FavorMeta` | Clave/valor: `schema_version`, banderas de migración (`estado_v1`, `tablon_v2`, `recompensas_v1`, `relacion_vinculo_v1`, `biblioteca_v1`, `armeria_import`…) y listas (`archivos_retirados`) |
 | `TiradaGuardada` | Tiradas guardadas **por cuenta** (no por personaje) |

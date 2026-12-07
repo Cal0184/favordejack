@@ -325,6 +325,7 @@ ol{padding-left:22px}
         <a href="<?= e(favor_url('timetoplay/')) ?>">Wiki del DM</a>
         <a href="<?= e(favor_url('admin/respaldo.php')) ?>">Respaldo</a>
         <a href="<?= e(favor_url('admin/migraciones.php')) ?>">Migraciones</a>
+        <a href="<?= e(favor_url('admin/identidad.php')) ?>">Identidad de personajes</a>
     </nav>
 
     <?php if ($migracionesPendientes): ?><div class="msg err" role="status">🛠️ Hay <?= $migracionesPendientes === 1 ? 'una migración pendiente' : $migracionesPendientes . ' migraciones pendientes' ?> de la base de datos. <a href="<?= e(favor_url('admin/migraciones.php')) ?>">Revísala en Migraciones</a> (pide un respaldo antes).</div><?php endif; ?>

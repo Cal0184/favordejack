@@ -58,6 +58,8 @@ GitHub = servidor (PR #24 y #21 unidos, conflictos revisados uno a uno), compara
 **Aceptación**: los 36 pares conocidos aparecen; ninguna escritura salvo la propuesta.
 **Reversión**: borrar la página; la tabla nueva no la usa nadie más.
 
+**Estado (2026-12-07): hecha en GitHub y en local, pendiente de subir.** Además de los 36 pares de mismo nombre, con el volcado del 12-10 aparecen 16 pares más (nombre completo o una letra distinta) que la web no reconoce como gemelos. Detalle en `docs/FASE-2.md`.
+
 ## Fase 3 · Servicio único de personaje (sin cambiar datos)
 
 **Objetivo**: que todos los módulos lean y comprueben permisos por un solo camino.
