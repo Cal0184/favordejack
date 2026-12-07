@@ -1,6 +1,6 @@
 # Fase 1 · Migraciones controladas (2026-12-07)
 
-Autorizada por el dueño el 2026-12-07. Hecha en GitHub y probada en local; **no** se ha ejecutado nada en la base de producción.
+Autorizada por el dueño el 2026-12-07. Hecha en GitHub, probada en local y **subida al servidor el 2026-12-07** (16:23 hora de Chile); el dueño aplicó la 001 desde el panel.
 
 ## 1. Resumen
 
@@ -41,5 +41,5 @@ La base de producción ya tiene toda la estructura de la 001 (comprobado con las
 
 ## 5. Pendiente
 
-- Subir el paquete y aplicar la 001 en producción (dueño).
+- ~~Subir el paquete y aplicar la 001 en producción~~ Hecho el 2026-12-07. Confirmar `schema_version = 1` con las huellas de `admin/verificar.php`.
 - `includes/integridad.php` («Añadir la protección» en Respaldo) sigue añadiendo claves foráneas desde su botón; es una acción del admin, no de los jugadores. Pasará a migración cuando se añadan las 4 claves que faltan (antes de la fase 4).
