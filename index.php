@@ -415,6 +415,9 @@ button,summary{font:inherit}
     .user-popover{position:fixed;right:8px;top:60px;width:min(220px,calc(100vw - 16px))}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.guild-music { margin: .65rem auto 0; padding: .45rem .9rem; border: 1px solid #907247; border-radius: 1rem; background: #231b16; color: #eedcba; font: inherit; font-size: .85rem; cursor: pointer; display: block; }
+.guild-music:focus-visible { outline: 2px solid #f4d491; outline-offset: 3px; }
 </style>
 <?php favor_head('Favor de Jack · Gremio de Aventureros'); ?>
 </head>
@@ -425,6 +428,9 @@ button,summary{font:inherit}
         <div>
             <h1 class="brand">Favor de Jack</h1>
             <div class="subtitle">Gremio de Aventureros</div>
+            <audio id="guild-track" src="./audio/wings-of-kynareth.mp3" preload="none" loop></audio>
+            <button class="guild-music" id="guild-music" type="button">♫ Activar música</button>
+            <span id="guild-audio-status" role="status"></span>
         </div>
     </header>
 
@@ -512,5 +518,27 @@ button,summary{font:inherit}
         </div>
     </nav>
 </main>
+<script>
+(() => {
+    const track = document.getElementById('guild-track');
+    const button = document.getElementById('guild-music');
+    const status = document.getElementById('guild-audio-status');
+    track.volume = 0.22;
+    track.addEventListener('playing', () => { button.textContent = '♫ Pausar música'; });
+    track.addEventListener('pause', () => { button.textContent = '♫ Activar música'; });
+    button.addEventListener('click', async () => {
+        status.textContent = '';
+        if (!track.paused) {
+            track.pause();
+            return;
+        }
+        try {
+            await track.play();
+        } catch {
+            status.textContent = 'No se pudo reproducir la canción.';
+        }
+    });
+})();
+</script>
 </body>
 </html>
