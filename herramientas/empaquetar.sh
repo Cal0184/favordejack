@@ -6,7 +6,8 @@
 #
 # - Excluye todo lo de herramientas/datos-vivos.txt, docs/, .github/ y los .md.
 # - No borra nada en el servidor: los archivos eliminados se listan en
-#   BORRAR-A-MANO.txt dentro del zip, para revisarlos a mano.
+#   BORRAR-A-MANO.txt dentro del zip, para revisarlos a mano (nunca los datos
+#   vivos que salieron de Git: esos se quedan en el servidor).
 # - Añade version.txt con el commit, que admin/verificar.php muestra.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,7 +20,8 @@ mapfile -t vivos < <(grep -v '^\s*#' herramientas/datos-vivos.txt | awk 'NF{prin
 es_excluido() {
   local f="$1"
   case "$f" in
-    docs/*|.github/*|herramientas/pruebas/*|*.md|.gitignore|.editorconfig) return 0;;
+    herramientas/datos-vivos.txt) return 1;;
+    docs/*|.github/*|herramientas/*|*.md|.gitignore|.editorconfig) return 0;;
   esac
   for v in "${vivos[@]}"; do
     v="${v%/}"
@@ -31,8 +33,8 @@ es_excluido() {
 incluidos=(); excluidos=(); borrados=()
 while IFS=$'\t' read -r estado f1 f2; do
   case "$estado" in
-    D) borrados+=("$f1");;
-    R*) borrados+=("$f1"); f="$f2";;&
+    D) es_excluido "$f1" || borrados+=("$f1");;
+    R*) es_excluido "$f1" || borrados+=("$f1"); f="$f2";;&
     R*|A|M|C*) f="${f2:-$f1}"
        if es_excluido "$f"; then excluidos+=("$f"); else incluidos+=("$f"); fi;;
   esac

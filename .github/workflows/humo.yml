@@ -1,0 +1,49 @@
+name: Pruebas de humo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  humo:
+    name: Entorno de pruebas + humo
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: raiz-ci
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mysqli, gd, mbstring, zip, curl
+      - name: Cliente MariaDB
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client
+      - name: Datos vivos fuera de Git
+        run: bash herramientas/comprobar-datos-vivos.sh
+      - name: Crear entorno de pruebas (datos inventados)
+        env:
+          MYSQL: mariadb -h127.0.0.1 -uroot -praiz-ci
+          HOST_USUARIO: "%"
+          HOST_DB: 127.0.0.1
+        run: bash herramientas/entorno-local.sh
+      - name: Pruebas de humo
+        run: |
+          php -S 127.0.0.1:8080 > php-servidor.log 2>&1 &
+          sleep 2
+          php herramientas/pruebas/humo.php http://127.0.0.1:8080
+      - name: Errores de PHP durante las pruebas
+        if: always()
+        run: |
+          if grep -iE "fatal|warning|deprecated|notice" php-servidor.log; then exit 1; fi
+          echo "Sin errores de PHP."
