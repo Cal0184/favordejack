@@ -120,6 +120,14 @@ function favor_fusion_ficha(mysqli $db, string $id): ?array
     return favor_fusion_una($db, 'SELECT * FROM PersonajeFicha WHERE PersonajeID=? LIMIT 1', [$id]);
 }
 
+/** ¿Es este «jugador» uno de los grupos (NPC, Muertos, Personajes Fuera, Retirados)? */
+function favor_fusion_es_grupo(mysqli $db, string $jugadorId): bool
+{
+    require_once __DIR__ . '/estado.php';
+    $j = favor_fusion_una($db, 'SELECT Nombre FROM Jugador WHERE ID=? LIMIT 1', [$jugadorId]);
+    return $j !== null && in_array(favor_estado_clave((string)$j['Nombre']), FAVOR_ESTADO_GRUPOS, true);
+}
+
 function favor_fusion_saldo(array $p): array
 {
     return ['ppt' => (int)$p['Platino'], 'po' => (int)$p['Oro'], 'pl' => (int)$p['Plata'], 'pc' => (int)$p['Cobre']];
@@ -611,10 +619,16 @@ function favor_fusion_paso_sql(mysqli $db, int $id, string $origen, string $dest
             $antesB = [];
             $despuesB = [];
             foreach (FAVOR_FUSION_BANCA as $c) { $antesB[$c] = $d[$c]; $despuesB[$c] = $o[$c]; }
+            // El dueño real no se pierde: si el lugar del origen es un grupo (Muertos,
+            // Personajes Fuera…) sin dueño anotado, se anota el del destino.
+            if (trim((string)($despuesB['JugadorOriginal'] ?? '')) === '' && favor_fusion_es_grupo($db, (string)$o['Jugador'])) {
+                $dueno = favor_fusion_es_grupo($db, (string)$d['Jugador']) ? (string)($d['JugadorOriginal'] ?? '') : (string)$d['Jugador'];
+                if ($dueno !== '') $despuesB['JugadorOriginal'] = $dueno;
+            }
             if ($antesB != $despuesB) {
                 foreach (FAVOR_FUSION_BANCA as $c) {
-                    if ($o[$c] === null) $sets[] = "`$c`=NULL";
-                    else { $sets[] = "`$c`=?"; $vals[] = (string)$o[$c]; }
+                    if ($despuesB[$c] === null) $sets[] = "`$c`=NULL";
+                    else { $sets[] = "`$c`=?"; $vals[] = (string)$despuesB[$c]; }
                 }
                 $cambios['banca'] = ['antes' => $antesB, 'despues' => $despuesB];
             }

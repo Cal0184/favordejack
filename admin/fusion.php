@@ -204,8 +204,10 @@ form.inline{display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap;margi
                 <label><input type="radio" name="saldo" value="origen"> El del origen: <?= fu_h(favor_fusion_saldo_texto($previa['saldo']['origen'])) ?></label>
             </fieldset>
             <fieldset><legend>Lugar en la Banca (jugador o grupo, visible, orden)</legend>
-                <label><input type="radio" name="banca" value="destino" checked> El del destino</label>
-                <label><input type="radio" name="banca" value="origen"> El del origen</label>
+                <?php $bancaOrigen = (int)$o['Activo'] === 1 && (int)$d['Activo'] !== 1; // el que hoy se ve en la Banca ?>
+                <label><input type="radio" name="banca" value="destino"<?= $bancaOrigen ? '' : ' checked' ?>> El del destino</label>
+                <label><input type="radio" name="banca" value="origen"<?= $bancaOrigen ? ' checked' : '' ?>> El del origen<?= $bancaOrigen ? ' (el que hoy se ve en la Banca)' : '' ?></label>
+                <span class="note">Si es un grupo (Muertos, Personajes Fuera…), el dueño real queda anotado y Archivos lo sigue mostrando.</span>
             </fieldset>
             <?php if ($previa['perfil']['origen'] && $previa['perfil']['destino']): ?>
             <fieldset><legend>Los dos tienen expediente en Archivos: ¿cuál queda a la vista?</legend>

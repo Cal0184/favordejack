@@ -81,6 +81,7 @@ SELECT
     p.Orden,
     p.Activo,
     j.Nombre AS JugadorNombre,
+    jo.Nombre AS OriginalNombre,
     j.Handle AS JugadorHandle,
     pp.NombreCompleto,
     pp.Altura,
@@ -106,6 +107,7 @@ SELECT
 FROM Personaje p
 LEFT JOIN PersonajePerfil pp ON pp.ID = p.ID
 LEFT JOIN Jugador j ON j.ID = p.Jugador
+LEFT JOIN Jugador jo ON jo.ID = p.JugadorOriginal
 WHERE /*vigente*/1=1
 ORDER BY COALESCE(j.Orden,9999), COALESCE(p.Orden,9999), COALESCE(NULLIF(pp.NombreCompleto,''),p.Nombre)
 SQL;
@@ -132,7 +134,10 @@ SQL;
             'playerId' => (string)$row['Jugador'],
             'name' => clean($row['NombreCompleto'] ?? '') ?: clean($row['Nombre'] ?? ''),
             'shortName' => clean($row['Nombre'] ?? ''),
-            'player' => clean($row['JugadorNombre'] ?? '') ?: clean($row['Jugador'] ?? ''),
+            // En un grupo (Muertos, Personajes Fuera…) se muestra el dueño real si está anotado.
+            'player' => ($est && $est['especial'] && clean($row['OriginalNombre'] ?? '') !== '')
+                ? clean($row['OriginalNombre'])
+                : (clean($row['JugadorNombre'] ?? '') ?: clean($row['Jugador'] ?? '')),
             'handle' => clean($row['JugadorHandle'] ?? ''),
             'portrait' => portrait_url($row['PortraitUrl'] ?? ''),
             'icon' => portrait_url($row['IconUrl'] ?? ''),
