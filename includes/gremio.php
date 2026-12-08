@@ -36,85 +36,8 @@ const FAVOR_GREMIO_MAX_COPPER = 100000000;
 
 function favor_gremio_ensure(mysqli $db): void
 {
-    static $done = false;
-    if ($done) return;
-    $db->query("CREATE TABLE IF NOT EXISTS GremioAlmacen (
-        ID int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        Nombre varchar(160) NOT NULL,
-        Categoria varchar(80) NOT NULL DEFAULT 'Objeto mágico',
-        Subcategoria varchar(80) NOT NULL DEFAULT '',
-        Descripcion text NULL,
-        Vinculacion varchar(80) NOT NULL DEFAULT '',
-        ImageUrl varchar(500) NULL,
-        Destino enum('venta','reservado') NOT NULL DEFAULT 'reservado',
-        Existencias int unsigned NOT NULL DEFAULT 1,
-        PrecioVenta int unsigned NULL,
-        Origen enum('catalogo','aventurero','admin') NOT NULL DEFAULT 'admin',
-        CatalogoID varchar(80) NULL,
-        ProcedenciaPersonaje varchar(100) NULL,
-        ProcedenciaNombre varchar(100) NOT NULL DEFAULT '',
-        PrecioPagado int unsigned NULL,
-        Revisar varchar(255) NOT NULL DEFAULT '',
-        Nota text NULL,
-        Creado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        Actualizado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        UNIQUE KEY uq_gremio_catalogo (CatalogoID),
-        INDEX idx_gremio_destino (Destino)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-
-    $db->query("CREATE TABLE IF NOT EXISTS GremioTarifa (
-        ID int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        Clave varchar(160) NOT NULL,
-        Nombre varchar(160) NOT NULL,
-        PrecioCompra int unsigned NOT NULL,
-        Nota varchar(255) NOT NULL DEFAULT '',
-        ActualizadoPor varchar(100) NOT NULL DEFAULT '',
-        Actualizado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        UNIQUE KEY uq_gremio_tarifa (Clave)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-
-    $db->query("CREATE TABLE IF NOT EXISTS GremioOferta (
-        ID int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        PersonajeID varchar(100) NOT NULL,
-        PersonajeNombre varchar(100) NOT NULL DEFAULT '',
-        InventarioID int unsigned NOT NULL,
-        Nombre varchar(160) NOT NULL,
-        Categoria varchar(80) NOT NULL DEFAULT '',
-        Descripcion text NULL,
-        Estado enum('pendiente','ofertada','aceptada','rechazada','cancelada') NOT NULL DEFAULT 'pendiente',
-        Precio int unsigned NULL,
-        NotaJugador varchar(500) NOT NULL DEFAULT '',
-        NotaDM varchar(500) NOT NULL DEFAULT '',
-        Usuario varchar(100) NOT NULL DEFAULT '',
-        AlmacenID int unsigned NULL,
-        Creado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        Resuelto datetime NULL,
-        INDEX idx_oferta_personaje (PersonajeID),
-        INDEX idx_oferta_estado (Estado),
-        INDEX idx_oferta_inventario (InventarioID)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-
-    $db->query("CREATE TABLE IF NOT EXISTS GremioRegistro (
-        ID int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        Fecha timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        Tipo enum('compra','venta','anulacion','valoracion','almacen') NOT NULL,
-        PersonajeID varchar(100) NULL,
-        PersonajeNombre varchar(100) NOT NULL DEFAULT '',
-        AlmacenID int unsigned NULL,
-        Objeto varchar(160) NOT NULL DEFAULT '',
-        Cantidad int unsigned NOT NULL DEFAULT 1,
-        Cobre int NOT NULL DEFAULT 0,
-        Movimiento varchar(100) NOT NULL DEFAULT '',
-        InventarioID int unsigned NULL,
-        Usuario varchar(100) NOT NULL DEFAULT '',
-        Detalle varchar(500) NOT NULL DEFAULT '',
-        Anulado tinyint(1) NOT NULL DEFAULT 0,
-        INDEX idx_registro_fecha (Fecha),
-        INDEX idx_registro_personaje (PersonajeID)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-
-    favor_gremio_seed($db);
-    $done = true;
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /** Carga una sola vez el catálogo del documento en el Almacén (no pisa cambios del DM). */

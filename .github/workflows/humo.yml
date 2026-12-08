@@ -1,0 +1,67 @@
+name: Pruebas de humo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  humo:
+    name: Entorno de pruebas + humo
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: raiz-ci
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mysqli, gd, mbstring, zip, curl
+          coverage: none
+      - name: Cliente MariaDB
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client
+      - name: Datos vivos fuera de Git
+        run: bash herramientas/comprobar-datos-vivos.sh
+      - name: Crear entorno de pruebas (datos inventados)
+        env:
+          MYSQL: mariadb -h127.0.0.1 -uroot -praiz-ci
+          HOST_USUARIO: "%"
+          HOST_DB: 127.0.0.1
+        run: bash herramientas/entorno-local.sh
+      - name: Pruebas de humo
+        run: |
+          php -S 127.0.0.1:8080 > php-servidor.log 2>&1 &
+          sleep 2
+          php herramientas/pruebas/humo.php http://127.0.0.1:8080
+      - name: Migraciones (0 cambios de estructura en visitas, repetibles, base vieja)
+        env:
+          MYSQL: mariadb -h127.0.0.1 -uroot -praiz-ci
+        run: bash herramientas/pruebas/migraciones.sh http://127.0.0.1:8080
+      - name: Identidad de personajes (solo lectura salvo la decisión del DM)
+        env:
+          MYSQL: mariadb -h127.0.0.1 -uroot -praiz-ci
+        run: bash herramientas/pruebas/identidad.sh http://127.0.0.1:8080
+      - name: Servicio único de personaje (ID del servidor, permisos, alias)
+        env:
+          MYSQL: mariadb -h127.0.0.1 -uroot -praiz-ci
+        run: bash herramientas/pruebas/personaje.sh http://127.0.0.1:8080
+      - name: Fusión de personajes (fallo a mitad, reanudar, deshacer sin pisar cambios)
+        run: php herramientas/pruebas/fusion.php
+      - name: Límite de 5 personajes también al importar ficha
+        run: php herramientas/pruebas/limite-personajes.php
+      - name: Errores de PHP durante las pruebas
+        if: always()
+        run: |
+          # Se ignoran los avisos de arranque del propio PHP del runner («in Unknown on line 0»).
+          if grep -iE "fatal|warning|deprecated|notice" php-servidor.log | grep -v "in Unknown on line 0"; then exit 1; fi
+          echo "Sin errores de PHP."

@@ -99,3 +99,22 @@ function favor_shop_drop_missing_images(array $products, string $shopDir): array
     }
     return $products;
 }
+
+/**
+ * Datos vivos: archivos que escribe la web (reglamento, stock del Emporio…).
+ * No están en Git para que ningún despliegue los pise; en Git va solo una
+ * copia inicial «<nombre>.semilla.json». Si el archivo vivo no existe (una
+ * instalación nueva o el entorno de pruebas), se crea desde la semilla.
+ * En el servidor, donde el archivo ya existe, no hace nada.
+ */
+function favor_dato_vivo(string $vivo): void
+{
+    if (is_file($vivo)) return;
+    $semilla = preg_replace('/\.json$/', '.semilla.json', $vivo);
+    if (!is_string($semilla) || !is_file($semilla)) return;
+    $tmp = $vivo . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    if (@copy($semilla, $tmp)) {
+        // Si otra petición lo creó mientras tanto, se respeta el suyo.
+        if (is_file($vivo) || !@rename($tmp, $vivo)) @unlink($tmp);
+    }
+}

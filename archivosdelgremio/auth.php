@@ -17,12 +17,8 @@ function guild_verify_csrf(?string $token): void { favor_verify_csrf($token); }
  */
 function guild_ensure_profile_category_schema(mysqli $db): void
 {
-    $check = $db->query("SHOW COLUMNS FROM PersonajePerfil LIKE 'Categoria'");
-    $exists = $check && $check->num_rows > 0;
-    if ($check) $check->free();
-    if ($exists) return;
-
-    $db->query("ALTER TABLE PersonajePerfil ADD COLUMN Categoria VARCHAR(20) NOT NULL DEFAULT 'Personaje' AFTER Estado");
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /** Personajes que el archivero retiró de Archivos a propósito: [id => true]. */
