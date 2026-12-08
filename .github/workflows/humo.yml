@@ -57,6 +57,8 @@ jobs:
         run: bash herramientas/pruebas/personaje.sh http://127.0.0.1:8080
       - name: Fusión de personajes (fallo a mitad, reanudar, deshacer sin pisar cambios)
         run: php herramientas/pruebas/fusion.php
+      - name: Límite de 5 personajes también al importar ficha
+        run: php herramientas/pruebas/limite-personajes.php
       - name: Errores de PHP durante las pruebas
         if: always()
         run: |

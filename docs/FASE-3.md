@@ -26,9 +26,13 @@ Mientras `PersonajeAlias` esté vacía, resolver devuelve el mismo ID: todo func
 | Volcado real del 12-10 | mismos resultados que antes (las 5 diferencias son de los datos inventados) |
 | El fallo de crear personajes | reproducido con el código del servidor (afba0f7) y corregido |
 
-## 3. Paso 4 (pendiente de confirmación)
+## 3. Paso 4 · Mismas reglas al crear (2026-12-08, autorizado por el dueño)
 
-«Importar ficha» y Archivos crean personajes sin las reglas de la Banca (límite de 5 activos, NPC, estado). Igualarlos cambia lo que ve el jugador, así que se hará solo si el dueño lo confirma.
+- **Importar ficha**: un jugador que ya tiene 5 personajes activos no puede crear uno nuevo desde una ficha (puede actualizar uno existente). Los NPC y las filas fusionadas no cuentan; el DM puede pasar el límite, como en la Banca.
+- La cuenta es una sola para los dos sitios: `favor_personaje_activos()` y `FAVOR_PERSONAJE_MAX_ACTIVOS` en `includes/personaje.php` (la Banca la usa en lugar de su consulta propia).
+- **Archivos**: crear personajes ahí ya era solo del DM, así que no cambia.
+- Tipo y estado: «Importar ficha» ya creaba al personaje visible, «Activo» y de categoría «Personaje», igual que la Banca.
+- Prueba: `herramientas/pruebas/limite-personajes.php` (también en CI): con 5 activos la jugadora no puede; un NPC no cuenta; el DM sí puede; no queda ninguna fila a medias.
 
 ## 4. Al subirlo
 

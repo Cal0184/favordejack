@@ -74,6 +74,27 @@ function favor_personaje_sql_vigente(mysqli $db, string $alias = ''): string
     return ($alias !== '' ? $alias . '.' : '') . 'FusionadoEn IS NULL';
 }
 
+/** Máximo de personajes activos por jugador real (regla de la Banca; el admin puede pasarlo). */
+const FAVOR_PERSONAJE_MAX_ACTIVOS = 5;
+
+/**
+ * Personajes activos de un jugador que cuentan para el límite: visibles en la
+ * Banca, sin fusionar y que no son NPC. La misma cuenta para la Banca y para
+ * «Importar ficha» (fase 3, paso 4).
+ */
+function favor_personaje_activos(mysqli $db, string $jugadorId): int
+{
+    require_once __DIR__ . '/estado.php';
+    $npc = favor_npc_ids($db); // antes de la consulta: evita «Commands out of sync»
+    $stmt = $db->prepare('SELECT ID FROM Personaje WHERE Jugador=? AND Activo=1 AND ' . favor_personaje_sql_vigente($db));
+    $stmt->bind_param('s', $jugadorId);
+    $stmt->execute();
+    $n = 0;
+    foreach ($stmt->get_result()->fetch_all() as $r) if (!isset($npc[(string)$r[0]])) $n++;
+    $stmt->close();
+    return $n;
+}
+
 /** Caché de alias de esta petición. La fusión la vacía al crear o quitar un alias. */
 function &favor_personaje_cache_alias(bool $vaciar = false): array
 {

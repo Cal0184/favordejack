@@ -281,6 +281,11 @@ function ficha_apply(mysqli $db, array $user, array $parsed, array $choice, stri
             $player = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if (!$player) throw new RuntimeException('Selecciona el jugador del personaje.');
+            // Fase 3, paso 4: la misma regla que la Banca. Un jugador no pasa de 5
+            // personajes activos (los NPC no cuentan); el admin sí puede.
+            if (!$isAdmin && favor_personaje_activos($db, $playerId) >= FAVOR_PERSONAJE_MAX_ACTIVOS) {
+                throw new RuntimeException('Ya tienes el máximo de ' . FAVOR_PERSONAJE_MAX_ACTIVOS . ' personajes activos. Para un personaje nuevo, pide al DM que archive uno; o elige «Actualizar un personaje existente».');
+            }
 
             $shortName = mb_substr(trim((string)$parsed['name']), 0, 100, 'UTF-8');
             if ($shortName === '') throw new RuntimeException('La ficha no tiene nombre de personaje.');

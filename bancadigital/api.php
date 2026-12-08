@@ -475,18 +475,8 @@ try {
             // El admin puede pasar el límite (por ejemplo, para personajes de prueba o especiales).
             if (!$isAdmin && !is_text_only_player_name($playerName) && $active === 1 && (!$oldRow || (int)$oldRow['Activo'] !== 1)) {
                 // Los NPC que el jugador tenga en Archivos no cuentan para el límite.
-                // favor_npc_ids() va antes: con la consulta de abajo a medio leer, MySQL
-                // respondía «Commands out of sync» y el jugador no podía crear personajes.
-                $npc = favor_npc_ids($db);
-                $stmt = $db->prepare('SELECT ID FROM Personaje WHERE Jugador=? AND Activo=1 AND ' . favor_personaje_sql_vigente($db));
-                $stmt->bind_param('s', $pid);
-                $stmt->execute();
-                $activeCount = 0;
-                foreach ($stmt->get_result()->fetch_all() as $countRow) {
-                    if (!isset($npc[(string)$countRow[0]])) $activeCount++;
-                }
-                $stmt->close();
-                if ($activeCount >= 5) {
+                // Misma cuenta que «Importar ficha» (includes/personaje.php).
+                if (favor_personaje_activos($db, $pid) >= FAVOR_PERSONAJE_MAX_ACTIVOS) {
                     throw new DomainException('Este jugador ya tiene el máximo de 5 personajes activos.');
                 }
             }

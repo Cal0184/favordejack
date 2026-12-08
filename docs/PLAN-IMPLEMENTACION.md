@@ -72,7 +72,7 @@ GitHub = servidor (PR #24 y #21 unidos, conflictos revisados uno a uno), compara
 **Aceptación**: el script de humo da los mismos resultados que antes; pruebas manuales: jugador edita lo suyo y no lo ajeno, admin todo.
 **Reversión**: subir los archivos anteriores (no hay cambios de datos).
 
-**Estado (2026-12-07): pasos 1–3 hechos en GitHub y en local, pendientes de subir. El paso 4 espera la confirmación de Cal.** De paso se arregló un fallo que impedía a los jugadores crear personajes en la Banca. Detalle en `docs/FASE-3.md`.
+**Estado (2026-12-08): pasos 1–4 hechos en GitHub y en local, pendientes de subir. El paso 4 lo autorizó Cal el 2026-12-08 (Archivos ya era solo del DM; «Importar ficha» ahora respeta el límite de 5).** De paso se arregló un fallo que impedía a los jugadores crear personajes en la Banca. Detalle en `docs/FASE-3.md`.
 
 ## Fase 4 · Fusión de gemelos (cambio de datos, reversible)
 
