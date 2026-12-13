@@ -1441,7 +1441,9 @@ async function persistCharacter(character, initialCoins=null){
     if(initialCoins) payload.initialCoins=initialCoins;
     const data=await apiRequest('save_character',payload,'POST');
     if(data.character){
-      const index=state.characters.findIndex(item=>item.id===data.character.id);
+      // Un personaje nuevo vuelve con el ID que le dio el servidor: sustituye al provisional.
+      let index=state.characters.findIndex(item=>item.id===data.character.id);
+      if(index===-1) index=state.characters.findIndex(item=>item.id===character.id);
       if(index===-1) state.characters.push(data.character);
       else Object.assign(state.characters[index],data.character);
       if(Array.isArray(data.movements)) state.movementsCache[data.character.id]=data.movements;

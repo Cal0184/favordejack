@@ -1,0 +1,31 @@
+# Datos vivos de Bonfyr.cl: los escribe la web en el servidor.
+# Nunca deben estar en Git ni dentro de un paquete de subida.
+# Una ruta por línea, relativa a la raíz de la web. Termina en / si es carpeta.
+# La usan herramientas/empaquetar.sh y herramientas/comprobar-datos-vivos.sh (CI).
+# «en-git» = está en Git a propósito, pero tampoco se sube al servidor una vez instalado.
+config.local.php
+bancadigital/config.php
+instalar/clave.php
+admin/data/
+respaldos/
+media/characters/
+media/icons/
+media/profiles/
+media/mini/
+media/cronicas/
+media/cazas/
+archivosdelgremio/fichas/
+bancadigital/data/
+bancadigital/icons/
+bancadigital/characters/
+cronicas/data/cronicas.json
+regulaciones/data/regulations.json
+tiendas/compras.json
+tiendas/descuentos.json
+tiendas/emporio/Cartas/   en-git  (contenido en Git, pero el admin retira cartas en el servidor: no se sube)
+tiendas/emporio/data/catalog.json
+tiendas/emporio/data/huellas.json
+tiendas/emporio/data/huellas-pares.json
+tiendas/emporio/data/pedidos.json
+tiendas/emporio/data/duplicados.json
+tiendas/emporio/data/retirados/

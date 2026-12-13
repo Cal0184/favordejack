@@ -81,14 +81,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!favor_backup_valid_name($name) || !is_file(favor_backup_dir() . '/' . $name)) throw new RuntimeException('No existe ese paquete.');
             if (trim((string)($_POST['confirm'] ?? '')) !== 'RESTAURAR') throw new RuntimeException('Escribe RESTAURAR para confirmar.');
             $db = favor_db();
-            try { $summary = favor_backup_restore($db, favor_backup_dir() . '/' . $name); } finally { $db->close(); }
+            try {
+                $summary = favor_backup_restore($db, favor_backup_dir() . '/' . $name);
+                // Un paquete antiguo puede traer una base con estructura vieja: se pone al día
+                // con las migraciones (acción del admin, con el estado anterior ya respaldado).
+                require_once dirname(__DIR__) . '/includes/esquema.php';
+                $migracion = favor_migrar($db, (string)($user['username'] ?? 'admin') . ' (restaurar)');
+            } finally { $db->close(); }
             // Un paquete antiguo trae las fichas con el nombre sin clave: se les pone.
             require_once dirname(__DIR__) . '/includes/ficha-import.php';
             try { ficha_pdf_secure_all(); } catch (Throwable $e) { error_log('fichas: ' . $e->getMessage()); }
             $notice = 'Restaurado ' . $name . ': ' . array_sum(array_map('intval', $summary['tables'])) . ' filas en '
                 . count($summary['tables']) . ' tablas y ' . $summary['files'] . ' archivos. '
                 . 'Antes se guardó el estado anterior en ' . $summary['safety'] . '.'
-                . ($summary['failed'] ? ' Ojo: no pude colocar ' . count($summary['failed']) . ' archivo(s): ' . implode(', ', array_slice($summary['failed'], 0, 5)) . '.' : '');
+                . ($summary['failed'] ? ' Ojo: no pude colocar ' . count($summary['failed']) . ' archivo(s): ' . implode(', ', array_slice($summary['failed'], 0, 5)) . '.' : '')
+                . ($migracion['error'] ? ' Ojo: ' . $migracion['error'] . ' Revisa Panel del DM → Migraciones.' : '');
         } elseif ($action === 'integrity') {
             $db = favor_db();
             try { [$added, $blocked] = favor_integrity_apply($db); } finally { $db->close(); }

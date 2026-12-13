@@ -11,6 +11,7 @@ require_once dirname(__DIR__) . '/includes/migrations.php';
 require_once dirname(__DIR__) . '/includes/discord.php';
 require_once dirname(__DIR__) . '/includes/estado.php';
 require_once dirname(__DIR__) . '/includes/recompensas.php';
+require_once dirname(__DIR__) . '/includes/biblioteca.php';
 guild_session_start();
 
 function respond(bool $ok, array $data = [], int $status = 200): never
@@ -79,16 +80,8 @@ function bind_execute(mysqli_stmt $stmt, array $params): void
 /** Borradores del registro de misiones (se crean solos la primera vez). */
 function guild_ensure_mission_drafts(mysqli $db): void
 {
-    $db->query("CREATE TABLE IF NOT EXISTS MisionBorrador (
-        ID int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        MisionID int unsigned NULL,
-        Nombre varchar(160) NOT NULL DEFAULT '',
-        Datos mediumtext NOT NULL,
-        CreadoPor varchar(50) NULL,
-        Creado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        Actualizado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_borrador_mision (MisionID)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 function guild_draft_row(array $row): array
@@ -189,7 +182,7 @@ function uploaded_portrait(array $file, string $playerName, string $characterNam
 function new_character_id(mysqli $db): string
 {
     for ($i = 0; $i < 6; $i++) {
-        $id = 'arch-' . bin2hex(random_bytes(14));
+        $id = favor_personaje_nuevo_id('arch', 14); // fase 3: mismo formato de siempre, desde el servicio
         $stmt = $db->prepare('SELECT ID FROM Personaje WHERE ID=? LIMIT 1');
         bind_execute($stmt, [$id]);
         $exists = (bool)$stmt->get_result()->fetch_assoc();
@@ -253,6 +246,7 @@ try {
         $requestedPlayerId = strv($data, 'playerId', 100);
 
         $db = db();
+        if (!$isNew) $id = favor_personaje_resolver($db, $id); // fase 3: alias → ID que vale
         $db->begin_transaction();
         $uploadedAbsolute = null;
         try {
@@ -275,7 +269,7 @@ try {
             if (!$player) throw new RuntimeException('El jugador seleccionado no existe.');
 
             if ($isNew) {
-                $dup = $db->prepare('SELECT ID FROM Personaje WHERE Jugador=? AND LOWER(TRIM(Nombre))=LOWER(TRIM(?)) LIMIT 1');
+                $dup = $db->prepare('SELECT ID FROM Personaje WHERE Jugador=? AND LOWER(TRIM(Nombre))=LOWER(TRIM(?)) AND ' . favor_personaje_sql_vigente($db) . ' LIMIT 1');
                 bind_execute($dup, [$playerId, $shortName]);
                 $duplicate = $dup->get_result()->fetch_assoc();
                 $dup->close();
@@ -556,6 +550,12 @@ try {
             } finally {
                 $db->close();
             }
+        }
+
+        // Biblioteca: si la misión quedó completada recibe su libro ahora mismo.
+        if ($state === 'Completada') {
+            $db = db();
+            try { favor_biblioteca_sync_seguro($db); } finally { $db->close(); }
         }
 
         respond(true, ['message' => trim('Misión guardada. ' . $payNote), 'id' => $missionId, 'rewardNote' => $payNote]);

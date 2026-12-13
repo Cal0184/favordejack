@@ -8,18 +8,14 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ficha-pdf.php';
+require_once __DIR__ . '/personaje.php';
 
 const FICHA_MAX_BYTES = 15 * 1024 * 1024;
 
 function ficha_ensure_schema(mysqli $db): void
 {
-    $db->query("CREATE TABLE IF NOT EXISTS PersonajeFicha (
-        PersonajeID varchar(100) NOT NULL PRIMARY KEY,
-        Datos longtext NOT NULL,
-        Archivo varchar(255) NULL,
-        ImportadoPor varchar(100) NULL,
-        Importado datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /** Carpeta privada donde se guardan los PDF (el .htaccess impide abrirlos desde el navegador). */
@@ -90,9 +86,10 @@ function ficha_cleanup_pending(): void
     }
 }
 
+/** Fase 3: una sola regla de permiso para todos los módulos (includes/personaje.php). */
 function ficha_can_edit(array $user, array $character): bool
 {
-    return ($user['role'] ?? '') === 'admin' || (string)($user['playerId'] ?? '') === (string)($character['Jugador'] ?? '');
+    return favor_personaje_puede_editar($user, $character);
 }
 
 function ficha_q(mysqli $db, string $sql, array $params = []): mysqli_stmt
@@ -111,10 +108,11 @@ function ficha_q(mysqli $db, string $sql, array $params = []): mysqli_stmt
 function ficha_editable_characters(mysqli $db, array $user): array
 {
     $sql = 'SELECT p.ID,p.Jugador,p.Nombre,p.Activo,j.Nombre AS JugadorNombre,pp.NombreCompleto '
-        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID ';
+        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID '
+        . 'WHERE ' . favor_personaje_sql_vigente($db, 'p') . ' ';
     $params = [];
     if (($user['role'] ?? '') !== 'admin') {
-        $sql .= 'WHERE p.Jugador=? ';
+        $sql .= 'AND p.Jugador=? ';
         $params[] = (string)$user['playerId'];
     }
     $sql .= 'ORDER BY COALESCE(j.Orden,9999), j.Nombre, p.Nombre';
@@ -169,6 +167,7 @@ function ficha_plan(mysqli $db, array $parsed, ?string $characterId): array
     $profile = null;
     $existingItems = [];
     if ($characterId !== null) {
+        $characterId = favor_personaje_resolver($db, $characterId); // fase 3: alias → ID que vale
         $stmt = ficha_q($db, 'SELECT p.*, j.Nombre AS JugadorNombre FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador WHERE p.ID=?', [$characterId]);
         $current = $stmt->get_result()->fetch_assoc();
         $stmt->close();
@@ -282,16 +281,21 @@ function ficha_apply(mysqli $db, array $user, array $parsed, array $choice, stri
             $player = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if (!$player) throw new RuntimeException('Selecciona el jugador del personaje.');
+            // Fase 3, paso 4: la misma regla que la Banca. Un jugador no pasa de 5
+            // personajes activos (los NPC no cuentan); el admin sí puede.
+            if (!$isAdmin && favor_personaje_activos($db, $playerId) >= FAVOR_PERSONAJE_MAX_ACTIVOS) {
+                throw new RuntimeException('Ya tienes el máximo de ' . FAVOR_PERSONAJE_MAX_ACTIVOS . ' personajes activos. Para un personaje nuevo, pide al DM que archive uno; o elige «Actualizar un personaje existente».');
+            }
 
             $shortName = mb_substr(trim((string)$parsed['name']), 0, 100, 'UTF-8');
             if ($shortName === '') throw new RuntimeException('La ficha no tiene nombre de personaje.');
-            $stmt = ficha_q($db, 'SELECT ID FROM Personaje WHERE Jugador=? AND LOWER(TRIM(Nombre))=LOWER(TRIM(?)) LIMIT 1', [$playerId, $shortName]);
+            $stmt = ficha_q($db, 'SELECT ID FROM Personaje WHERE Jugador=? AND LOWER(TRIM(Nombre))=LOWER(TRIM(?)) AND ' . favor_personaje_sql_vigente($db) . ' LIMIT 1', [$playerId, $shortName]);
             $dup = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if ($dup) throw new RuntimeException('Ese jugador ya tiene un personaje llamado "' . $shortName . '". Elige "Actualizar un personaje existente".');
 
             do {
-                $characterId = 'arch-' . bin2hex(random_bytes(14));
+                $characterId = favor_personaje_nuevo_id('arch', 14); // fase 3: desde el servicio
                 $stmt = ficha_q($db, 'SELECT ID FROM Personaje WHERE ID=?', [$characterId]);
                 $taken = (bool)$stmt->get_result()->fetch_assoc();
                 $stmt->close();
@@ -305,7 +309,7 @@ function ficha_apply(mysqli $db, array $user, array $parsed, array $choice, stri
             $summary[] = 'Personaje creado en la Banca.';
             $choice['fields'] = array_keys(ficha_profile_labels());
         } else {
-            $characterId = (string)$choice['characterId'];
+            $characterId = favor_personaje_resolver($db, (string)$choice['characterId']); // fase 3
             $stmt = ficha_q($db, 'SELECT * FROM Personaje WHERE ID=? FOR UPDATE', [$characterId]);
             $character = $stmt->get_result()->fetch_assoc();
             $stmt->close();

@@ -27,11 +27,9 @@ function inv_close_session(): void {
     }
 }
 
+/** Fase 3: una sola regla de permiso para todos los módulos (includes/personaje.php). */
 function inv_can_edit(?array $user, array $character): bool {
-    return $user && (
-        (string)($user['role'] ?? '') === 'admin' ||
-        (string)($user['playerId'] ?? '') === (string)($character['Jugador'] ?? '')
-    );
+    return favor_personaje_puede_editar($user, $character);
 }
 
 function inv_character_payload(array $row): array {
@@ -79,7 +77,7 @@ function inv_character_row(mysqli $db, string $characterId): ?array {
 function inv_characters_for_player(mysqli $db, string $playerId): array {
     $st = $db->prepare(
         'SELECT p.ID,p.Jugador,p.Nombre,p.PortraitUrl,p.Activo,j.Nombre AS JugadorNombre,j.Orden AS JugadorOrden,p.Orden '
-        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador WHERE p.Jugador=? AND p.Activo=1 '
+        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador WHERE p.Jugador=? AND p.Activo=1 AND ' . favor_personaje_sql_vigente($db, 'p') . ' '
         . 'ORDER BY COALESCE(p.Orden,9999),p.Nombre'
     );
     $st->bind_param('s', $playerId);
@@ -165,7 +163,7 @@ try {
 
     if ($method === 'GET' && $action === 'bootstrap') {
         $players = inv_players($db);
-        $requestedCharacter = trim((string)($_GET['characterId'] ?? ''));
+        $requestedCharacter = favor_personaje_resolver($db, (string)($_GET['characterId'] ?? ''));
         $selectedCharacter = $requestedCharacter !== '' ? inv_character_row($db, $requestedCharacter) : null;
         $selectedPlayerId = $selectedCharacter ? (string)$selectedCharacter['Jugador'] : '';
 
@@ -205,7 +203,7 @@ try {
     }
 
     if ($method === 'GET' && $action === 'context') {
-        $characterId = trim((string)($_GET['characterId'] ?? ''));
+        $characterId = favor_personaje_resolver($db, (string)($_GET['characterId'] ?? ''));
         if ($characterId === '') {
             inv_fail('Falta el personaje.', 422);
         }
@@ -217,7 +215,7 @@ try {
     }
 
     if ($method === 'GET' && $action === 'inventory') {
-        $characterId = trim((string)($_GET['characterId'] ?? ''));
+        $characterId = favor_personaje_resolver($db, (string)($_GET['characterId'] ?? ''));
         if ($characterId === '') {
             inv_fail('Falta el personaje.', 422);
         }
@@ -229,7 +227,7 @@ try {
     }
 
     if ($method === 'POST' && $action === 'save') {
-        $characterId = trim((string)($_POST['characterId'] ?? ''));
+        $characterId = favor_personaje_resolver($db, (string)($_POST['characterId'] ?? ''));
         if ($characterId === '') {
             inv_fail('Falta el personaje.', 422);
         }
@@ -299,7 +297,7 @@ try {
 
 
     if ($method === 'POST' && $action === 'equip') {
-        $characterId = trim((string)($_POST['characterId'] ?? ''));
+        $characterId = favor_personaje_resolver($db, (string)($_POST['characterId'] ?? ''));
         $id = max(0, (int)($_POST['id'] ?? 0));
         $equipped = ((string)($_POST['equipped'] ?? '0')) === '1' ? 1 : 0;
         if ($characterId === '' || $id < 1) {
@@ -336,7 +334,7 @@ try {
     }
 
     if ($method === 'POST' && $action === 'delete') {
-        $characterId = trim((string)($_POST['characterId'] ?? ''));
+        $characterId = favor_personaje_resolver($db, (string)($_POST['characterId'] ?? ''));
         $id = max(0, (int)($_POST['id'] ?? 0));
         if ($characterId === '' || $id < 1) {
             inv_fail('Datos de eliminación incompletos.', 422);

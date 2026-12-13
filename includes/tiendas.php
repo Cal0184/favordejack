@@ -65,7 +65,7 @@ function favor_tienda_buyers(?array $user, string $shop): array
     $db = favor_db();
     try {
         $gold = [];
-        foreach ($db->query('SELECT ID, Platino, Oro, Plata, Cobre FROM Personaje WHERE Activo = 1')->fetch_all(MYSQLI_ASSOC) as $r) {
+        foreach ($db->query('SELECT ID, Platino, Oro, Plata, Cobre FROM Personaje WHERE Activo = 1 AND ' . favor_personaje_sql_vigente($db))->fetch_all(MYSQLI_ASSOC) as $r) {
             $gold[(string)$r['ID']] = (int)$r['Platino'] * 1000 + (int)$r['Oro'] * 100 + (int)$r['Plata'] * 10 + (int)$r['Cobre'];
         }
     } finally {

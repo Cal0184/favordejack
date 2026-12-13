@@ -64,11 +64,7 @@ function guardadas_limpiar(mixed $list): array
 
 try {
     $db = favor_db();
-    $db->query('CREATE TABLE IF NOT EXISTS TiradaGuardada (
-        Usuario int unsigned NOT NULL PRIMARY KEY,
-        Datos text NOT NULL,
-        Actualizado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    // La tabla TiradaGuardada la crea la migración 001 (Panel del DM → Migraciones).
     $uid = (int)$user['id'];
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {

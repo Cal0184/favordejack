@@ -64,7 +64,7 @@ function favor_discount_characters(?string $onlyPlayer = null, bool $includeInac
     try {
         $sql = 'SELECT p.ID, p.Nombre, p.Jugador, j.Nombre AS JugadorNombre, p.Activo AND j.Activo AS Vivo FROM Personaje p '
             . 'INNER JOIN Jugador j ON j.ID = p.Jugador';
-        $where = [];
+        $where = [favor_personaje_sql_vigente($db, 'p')];
         if (!$includeInactive) $where[] = 'p.Activo = 1 AND j.Activo = 1';
         if ($onlyPlayer !== null) $where[] = 'p.Jugador = ?';
         if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
@@ -238,6 +238,11 @@ function favor_discount_buyer(?array $user, string $characterId): array
 {
     if (!$user) throw new RuntimeException('Inicia sesión para usar un descuento.');
     $characters = favor_discount_characters(favor_discount_is_admin($user) ? null : (string)$user['playerId']);
+    if (!isset($characters[$characterId])) {
+        // Fase 3: un ID antiguo (alias tras una fusión) apunta al personaje que vale.
+        $db = favor_db();
+        try { $characterId = favor_personaje_resolver($db, $characterId); } finally { $db->close(); }
+    }
     if (!isset($characters[$characterId])) throw new RuntimeException('Elige uno de tus personajes.');
     return $characters[$characterId];
 }

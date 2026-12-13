@@ -79,3 +79,9 @@ config.*.php
 **/private/
 # Caché calculada por el Emporio y regenerable automáticamente.
 tiendas/emporio/data/huellas-pares.json
+
+# --- Datos vivos: los escribe la web; nunca en Git ni en un paquete de subida ---
+# (lista completa en herramientas/datos-vivos.txt; en Git solo van las *.semilla.json)
+regulaciones/data/regulations.json
+tiendas/emporio/data/catalog.json
+tiendas/emporio/data/huellas.json

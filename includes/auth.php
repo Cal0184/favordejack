@@ -297,15 +297,8 @@ function favor_login_keys(string $username): array
 
 function favor_login_table(mysqli $db): void
 {
-    static $ready = false;
-    if ($ready) return;
-    $db->query("CREATE TABLE IF NOT EXISTS LoginIntento (
-        Clave char(67) NOT NULL PRIMARY KEY,
-        Fallos int unsigned NOT NULL DEFAULT 0,
-        Primero int unsigned NOT NULL DEFAULT 0,
-        BloqueadoHasta int unsigned NOT NULL DEFAULT 0
-    ) ENGINE=InnoDB DEFAULT CHARSET=ascii");
-    $ready = true;
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /** Segundos que faltan para poder intentarlo otra vez (0 = puede entrar). */

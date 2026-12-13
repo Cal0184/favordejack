@@ -16,18 +16,8 @@ require_once __DIR__ . '/auth.php';
 
 function favor_reset_table(mysqli $db): void
 {
-    static $ready = false;
-    if ($ready) return;
-    $db->query("CREATE TABLE IF NOT EXISTS ClaveSolicitud (
-        ID int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        Usuario int unsigned NOT NULL,
-        Estado enum('pendiente','temporal','hecha') NOT NULL DEFAULT 'pendiente',
-        Creado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        Actualizado timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        Autor varchar(100) NULL,
-        INDEX idx_clave_usuario (Usuario, Estado)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $ready = true;
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /** Deja una solicitud para el DM. No dice si el usuario existe. */

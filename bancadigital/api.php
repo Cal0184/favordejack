@@ -186,7 +186,7 @@ function fetch_players(mysqli $db, array $user): array {
 
 function fetch_characters(mysqli $db, array $user): array {
     // Igual que los jugadores: lectura global, escritura limitada por can_access_character().
-    $result = $db->query('SELECT ID, Jugador, Nombre, Platino, Oro, Plata, Cobre, Descripcion, Notas, IconUrl, PortraitUrl, Orden, Activo FROM Personaje ORDER BY Jugador, Orden, Nombre');
+    $result = $db->query('SELECT ID, Jugador, Nombre, Platino, Oro, Plata, Cobre, Descripcion, Notas, IconUrl, PortraitUrl, Orden, Activo FROM Personaje WHERE ' . favor_personaje_sql_vigente($db) . ' ORDER BY Jugador, Orden, Nombre');
     $npc = favor_npc_ids($db);
     $characters = [];
     while ($row = $result->fetch_assoc()) {
@@ -208,8 +208,9 @@ function fetch_character(mysqli $db, string $id, bool $forUpdate = false): ?arra
     return $row ? character_from_row($row) : null;
 }
 
+/** Fase 3: una sola regla de permiso para todos los módulos (includes/personaje.php). */
 function can_access_character(array $user, array $character): bool {
-    return ($user['role'] ?? '') === 'admin' || ($character['playerId'] ?? '') === ($user['playerId'] ?? '');
+    return favor_personaje_puede_editar($user, $character);
 }
 
 /** El icono del jugador también es una imagen global: solo el admin lo cambia. */
@@ -306,7 +307,7 @@ try {
     }
 
     if ($action === 'movements') {
-        $charId = clean_text($_GET['character_id'] ?? '', 100);
+        $charId = favor_personaje_resolver($db, clean_text($_GET['character_id'] ?? '', 100));
         $character = fetch_character($db, $charId);
         if (!$character) {
             respond(['ok' => false, 'error' => 'Personaje no encontrado.'], 404);
@@ -326,7 +327,7 @@ try {
         $stmt = $db->prepare(
             'SELECT p.ID, p.Nombre, p.Jugador, j.Nombre AS JugadorNombre '
             . 'FROM Personaje p INNER JOIN Jugador j ON j.ID = p.Jugador '
-            . 'WHERE p.Activo = 1 AND j.Activo = 1 AND p.ID <> ? '
+            . 'WHERE p.Activo = 1 AND j.Activo = 1 AND p.ID <> ? AND ' . favor_personaje_sql_vigente($db, 'p') . ' '
             . 'ORDER BY j.Orden, p.Orden, p.Nombre'
         );
         $stmt->bind_param('s', $sourceId);
@@ -426,6 +427,9 @@ try {
             respond(['ok' => false, 'error' => 'Datos de personaje inválidos.'], 400);
         }
 
+        // Fase 3: un ID antiguo (alias) apunta al personaje que vale.
+        $id = favor_personaje_resolver($db, $id);
+
         $initialCoins = $body['initialCoins'] ?? null;
         if ($initialCoins !== null && !is_array($initialCoins)) {
             respond(['ok' => false, 'error' => 'Saldo inicial inválido.'], 400);
@@ -440,9 +444,11 @@ try {
             $stmt->close();
 
             $pid = $oldRow ? (string)$oldRow['Jugador'] : $requestedPid;
-            if (($user['role'] ?? '') !== 'admin' && $pid !== ($user['playerId'] ?? '')) {
+            if (!favor_personaje_puede_editar($user, ['Jugador' => $pid])) {
                 throw new DomainException('No puedes modificar ese personaje.');
             }
+            // Fase 3: el ID de un personaje nuevo lo genera el servidor (el del navegador es provisional).
+            if (!$oldRow) $id = favor_personaje_nuevo_id();
             deny_player_admin_fields($user, $candidate, $oldRow);
 
             $stmt = $db->prepare('SELECT ID, Nombre FROM Jugador WHERE ID=? LIMIT 1');
@@ -469,16 +475,8 @@ try {
             // El admin puede pasar el límite (por ejemplo, para personajes de prueba o especiales).
             if (!$isAdmin && !is_text_only_player_name($playerName) && $active === 1 && (!$oldRow || (int)$oldRow['Activo'] !== 1)) {
                 // Los NPC que el jugador tenga en Archivos no cuentan para el límite.
-                $stmt = $db->prepare('SELECT ID FROM Personaje WHERE Jugador=? AND Activo=1');
-                $stmt->bind_param('s', $pid);
-                $stmt->execute();
-                $npc = favor_npc_ids($db);
-                $activeCount = 0;
-                foreach ($stmt->get_result()->fetch_all() as $countRow) {
-                    if (!isset($npc[(string)$countRow[0]])) $activeCount++;
-                }
-                $stmt->close();
-                if ($activeCount >= 5) {
+                // Misma cuenta que «Importar ficha» (includes/personaje.php).
+                if (favor_personaje_activos($db, $pid) >= FAVOR_PERSONAJE_MAX_ACTIVOS) {
                     throw new DomainException('Este jugador ya tiene el máximo de 5 personajes activos.');
                 }
             }
@@ -588,7 +586,7 @@ try {
             respond(['ok' => false, 'error' => 'Solo un administrador puede mover personajes entre estas secciones.'], 403);
         }
 
-        $characterId = clean_text($body['character_id'] ?? '', 100);
+        $characterId = favor_personaje_resolver($db, clean_text($body['character_id'] ?? '', 100));
         $targetPlayerId = clean_text($body['target_player_id'] ?? '', 5);
         if (!preg_match('/^[A-Za-z0-9_-]{1,100}$/', $characterId) || !preg_match('/^[A-Za-z0-9_-]{1,5}$/', $targetPlayerId)) {
             respond(['ok' => false, 'error' => 'Datos de movimiento inválidos.'], 400);
@@ -728,7 +726,8 @@ try {
                 $stmt->close();
 
                 $pid = $oldRow ? (string)$oldRow['Jugador'] : $requestedPid;
-                if (($user['role'] ?? '') !== 'admin' && $pid !== ($user['playerId'] ?? '')) continue;
+                if (!favor_personaje_puede_editar($user, ['Jugador' => $pid])) continue;
+                if (!$oldRow) $id = favor_personaje_nuevo_id(); // fase 3: ID del servidor
                 deny_player_admin_fields($user, $candidate, $oldRow);
 
                 $stmt = $db->prepare('SELECT ID, Nombre FROM Jugador WHERE ID=? LIMIT 1');
@@ -804,8 +803,8 @@ try {
     }
 
     if ($action === 'transfer') {
-        $sourceId = clean_text($body['source_id'] ?? '', 100);
-        $targetId = clean_text($body['target_id'] ?? '', 100);
+        $sourceId = favor_personaje_resolver($db, clean_text($body['source_id'] ?? '', 100));
+        $targetId = favor_personaje_resolver($db, clean_text($body['target_id'] ?? '', 100));
         $amountIn = $body['amounts'] ?? [];
         $reason = clean_text($body['reason'] ?? '', 120);
 
@@ -933,7 +932,7 @@ try {
     }
 
     if ($action === 'movement') {
-        $charId = clean_text($body['character_id'] ?? '', 100);
+        $charId = favor_personaje_resolver($db, clean_text($body['character_id'] ?? '', 100));
         $type = clean_text($body['type'] ?? '', 20);
         if (!in_array($type, ['add', 'spend', 'exchange', 'initial', 'correction'], true)) {
             respond(['ok' => false, 'error' => 'Tipo de movimiento inválido.'], 400);

@@ -11,6 +11,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/includes/paths.php';
+require_once dirname(__DIR__) . '/includes/personaje.php';
 
 const CR_FILE = __DIR__ . '/data/cronicas.json';
 const CR_MEDIA = 'media/cronicas';
@@ -112,6 +113,7 @@ function cr_characters(mysqli $db): array
     $out = [];
     $sql = "SELECT p.ID, COALESCE(NULLIF(pp.NombreCompleto,''), p.Nombre) AS Nombre, p.PortraitUrl, p.IconUrl, pp.ID AS Perfil
             FROM Personaje p LEFT JOIN PersonajePerfil pp ON pp.ID = p.ID
+            WHERE " . favor_personaje_sql_vigente($db, 'p') . "
             ORDER BY COALESCE(NULLIF(pp.NombreCompleto,''), p.Nombre)";
     $res = $db->query($sql);
     while ($r = $res->fetch_assoc()) {

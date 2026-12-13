@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/personaje.php';
+
 require_once __DIR__ . '/auth.php';
 
 /*
@@ -60,14 +62,8 @@ function favor_estado_banca(string $jugadorNombre, int $activo): string
 
 function favor_estado_ensure(mysqli $db): void
 {
-    static $done = false;
-    if ($done) return;
-    $done = true;
-    $row = $db->query("SELECT Valor FROM FavorMeta WHERE Clave='estado_v1' LIMIT 1");
-    if ($row && $row->fetch_assoc()) return;
-    $col = $db->query("SHOW COLUMNS FROM Personaje LIKE 'JugadorOriginal'");
-    if ($col && !$col->fetch_assoc()) $db->query("ALTER TABLE Personaje ADD COLUMN JugadorOriginal varchar(5) NULL DEFAULT NULL");
-    $db->query("INSERT INTO FavorMeta (Clave,Valor) VALUES ('estado_v1','ok') ON DUPLICATE KEY UPDATE Valor='ok'");
+    // Fase 1: la estructura la crea instalar/migraciones/001-esquema-inicial.php
+    // (Panel del DM → Migraciones). Las visitas ya no crean ni alteran tablas.
 }
 
 /**
@@ -79,7 +75,8 @@ function favor_estado_todos(mysqli $db): array
     favor_estado_ensure($db);
     $rows = $db->query(
         'SELECT p.ID, p.Nombre, p.Jugador, p.Activo, p.JugadorOriginal, j.Nombre AS JugadorNombre, pp.Estado, pp.Categoria '
-        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID = p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID = p.ID'
+        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID = p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID = p.ID '
+        . 'WHERE ' . favor_personaje_sql_vigente($db, 'p') // una fila fusionada (fase 4) ya no cuenta
     )->fetch_all(MYSQLI_ASSOC);
 
     $out = [];
