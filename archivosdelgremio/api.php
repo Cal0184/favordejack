@@ -12,6 +12,7 @@ require_once dirname(__DIR__) . '/includes/discord.php';
 require_once dirname(__DIR__) . '/includes/estado.php';
 require_once dirname(__DIR__) . '/includes/recompensas.php';
 require_once dirname(__DIR__) . '/includes/biblioteca.php';
+require_once dirname(__DIR__) . '/includes/versiones.php';
 guild_session_start();
 
 function respond(bool $ok, array $data = [], int $status = 200): never
@@ -141,7 +142,7 @@ function uploaded_portrait(array $file, string $playerName, string $characterNam
     if (!isset($allowed[$mime])) throw new RuntimeException('Formato de imagen no permitido. Usa JPG, PNG o WebP.');
 
     $folder = safe_asset_segment($playerName);
-    $base = safe_asset_segment($characterName);
+    $base = safe_asset_segment($characterName) . '-' . bin2hex(random_bytes(8)); // no sobrescribir retratos anteriores
     $directory = dirname(__DIR__) . '/media/characters/' . $folder;
     if (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory)) {
         throw new RuntimeException('El servidor no pudo crear la carpeta del jugador en characters/.');
@@ -244,9 +245,16 @@ try {
         $category = mb_strtolower($categoryRaw, 'UTF-8') === 'npc' ? 'NPC' : 'Personaje';
         $biography = strv($data, 'biography', 65535);
         $requestedPlayerId = strv($data, 'playerId', 100);
+        $versionMode = strv($data, 'versionMode', 20);
+        $versionNote = strv($data, 'versionNote', 255);
+        $versionAuthor = (string)($admin['username'] ?? 'admin');
 
         $db = db();
         if (!$isNew) $id = favor_personaje_resolver($db, $id); // fase 3: alias → ID que vale
+        $v5 = favor_estado_v5($db);
+        if ($v5) { $state = favor_estado_normalizar($state); if ($state === '') throw new RuntimeException('Estado no válido.'); }
+        $statusNote = '';
+        $ident = null;
         $db->begin_transaction();
         $uploadedAbsolute = null;
         try {
@@ -260,6 +268,7 @@ try {
                 $lookup->close();
                 if (!$existing) throw new RuntimeException('El personaje ya no existe en la Banca.');
                 $playerId = (string)$existing['Jugador'];
+                if ($v5) { $ident = favor_estado_fila_v5($db, $id, true); if (!empty($ident['DuenoReal'])) $playerId = (string)$ident['DuenoReal']; }
             }
 
             $stmt = $db->prepare('SELECT ID, Nombre FROM Jugador WHERE ID=? LIMIT 1');
@@ -276,6 +285,8 @@ try {
                 if ($duplicate) throw new RuntimeException('Ese jugador ya tiene un personaje con ese nombre.');
                 $id = new_character_id($db);
             }
+
+            if (!$isNew) favor_version_preparar($db, $id, $versionAuthor);
 
             if (isset($_FILES['portraitFile']) && is_array($_FILES['portraitFile'])) {
                 $upload = uploaded_portrait($_FILES['portraitFile'], (string)$player['Nombre'], $shortName);
@@ -331,18 +342,21 @@ try {
                 guild_mark_removed_profile($db, $id, false);
             }
 
+            if ($v5 && ($isNew || !$ident || $ident['Estado'] !== $state || $ident['Tipo'] !== ($category === 'NPC' ? 'NPC' : 'PJ'))) {
+                $statusNote = favor_estado_aplicar_v5($db, $id, $state, $category === 'NPC' ? 'NPC' : 'PJ');
+            }
+            favor_version_registrar($db, $id, 'archivos', $versionAuthor, $versionNote, $versionMode === 'new', $versionMode !== 'correction');
             $db->commit();
         } catch (Throwable $e) {
             $db->rollback();
-            if ($isNew && $uploadedAbsolute && is_file($uploadedAbsolute)) @unlink($uploadedAbsolute);
+            if ($uploadedAbsolute && is_file($uploadedAbsolute)) @unlink($uploadedAbsolute);
             throw $e;
         } finally {
             $db->close();
         }
 
         // El estado de Archivos manda: la Banca se coloca igual (Muertos, Personajes Fuera o su jugador).
-        $statusNote = '';
-        if (!$isNew) {
+        if (!$v5 && !$isNew) {
             $sync = db();
             try { $statusNote = favor_estado_aplicar($sync, $id, $state); } catch (Throwable) {} finally { $sync->close(); }
         }
@@ -359,11 +373,20 @@ try {
         if ($id === '') throw new RuntimeException('Personaje no válido.');
 
         $db = db();
-        $stmt = $db->prepare('DELETE FROM PersonajePerfil WHERE ID=?');
-        bind_execute($stmt, [$id]);
-        $deleted = $stmt->affected_rows;
-        $stmt->close();
-        if ($deleted > 0) guild_mark_removed_profile($db, $id);
+        $id = favor_personaje_resolver($db, $id);
+        $db->begin_transaction();
+        try {
+            favor_version_preparar($db, $id, (string)($admin['username'] ?? 'admin'));
+            $stmt = $db->prepare('DELETE FROM PersonajePerfil WHERE ID=?');
+            bind_execute($stmt, [$id]);
+            $deleted = $stmt->affected_rows;
+            $stmt->close();
+            if ($deleted > 0) {
+                guild_mark_removed_profile($db, $id);
+                favor_version_registrar($db,$id,'archivos',(string)($admin['username'] ?? 'admin'),'Expediente retirado del Archivo',true);
+            }
+            $db->commit();
+        } catch (Throwable $e) { $db->rollback(); throw $e; }
         $db->close();
         if ($deleted < 1) throw new RuntimeException('El perfil ya no existe.');
         respond(true, ['message' => 'El personaje fue retirado de Archivos del Gremio. La Banca no fue modificada.']);
@@ -463,6 +486,12 @@ try {
 
             favor_recompensa_guardar($db, $missionId, $coinReward);
 
+            $versiones = favor_versiones_disponibles($db);
+            $existingParticipants = [];
+            $stOld = $db->prepare('SELECT * FROM MisionPersonaje WHERE MisionID=? FOR UPDATE');
+            bind_execute($stOld, [(string)$missionId]);
+            foreach ($stOld->get_result()->fetch_all(MYSQLI_ASSOC) as $oldPart) $existingParticipants[(string)$oldPart['PersonajeID']] = $oldPart;
+            $stOld->close();
             $stmt = $db->prepare('DELETE FROM MisionPersonaje WHERE MisionID=?');
             bind_execute($stmt, [(string)$missionId]);
             $stmt->close();
@@ -471,6 +500,7 @@ try {
             foreach ($participants as $part) {
                 if (!is_array($part)) continue;
                 $characterId = trim((string)($part['id'] ?? ''));
+                $characterId = favor_personaje_resolver($db, $characterId);
                 if ($characterId === '' || isset($seen[$characterId])) continue;
                 $seen[$characterId] = true;
 
@@ -487,18 +517,18 @@ try {
                 $notes = mb_substr(trim((string)($part['notes'] ?? '')), 0, 65535, 'UTF-8');
                 $level = $char['Nivel'] !== null ? (string)$char['Nivel'] : null;
 
-                $stmt = $db->prepare(
-                    'INSERT INTO MisionPersonaje (MisionID,PersonajeID,NombreSnapshot,ClaseSnapshot,NivelSnapshot,Recompensa,Notas) VALUES (?,?,?,?,?,?,?)'
-                );
-                bind_execute($stmt, [
-                    (string)$missionId,
-                    $characterId,
-                    (string)$char['Nombre'],
-                    (string)($char['Clase'] ?? ''),
-                    $level,
-                    $reward,
-                    $notes,
-                ]);
+                $oldPart = $existingParticipants[$characterId] ?? null;
+                $values = [(string)$missionId, $characterId,
+                    $oldPart ? $oldPart['NombreSnapshot'] : (string)$char['Nombre'],
+                    $oldPart ? $oldPart['ClaseSnapshot'] : (string)($char['Clase'] ?? ''),
+                    $oldPart ? $oldPart['NivelSnapshot'] : $level, $reward, $notes];
+                $columns = 'MisionID,PersonajeID,NombreSnapshot,ClaseSnapshot,NivelSnapshot,Recompensa,Notas';
+                if ($versiones) {
+                    $columns .= ',VersionID';
+                    $values[] = $oldPart ? $oldPart['VersionID'] : ($state === 'En curso' ? favor_version_para_mision($db,$characterId,(string)$admin['username']) : null);
+                }
+                $stmt = $db->prepare('INSERT INTO MisionPersonaje ('.$columns.') VALUES ('.implode(',',array_fill(0,count($values),'?')).')');
+                bind_execute($stmt, $values);
                 $stmt->close();
             }
 

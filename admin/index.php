@@ -84,6 +84,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notice = $result['paid'] ? favor_recompensa_resumen(['paid' => $result['paid'], 'warnings' => []]) : '';
             $error = implode(' ', $result['warnings']);
             if (!$notice && !$error) $notice = 'No había nadie pendiente de cobrar.';
+        } elseif ($action === 'asignar_dueno') {
+            $db = favor_db();
+            try {
+                if (!favor_estado_v5($db)) throw new RuntimeException('Primero aplica la migración 005.');
+                $id = favor_personaje_resolver($db, (string)($_POST['id'] ?? ''));
+                $dueno = trim((string)($_POST['dueno'] ?? ''));
+                $db->begin_transaction();
+                try {
+                    $c = favor_estado_fila_v5($db, $id, true);
+                    if (!$c || $c['FusionadoEn'] !== null || $c['Tipo'] !== 'PJ' || !empty($c['DuenoReal'])) throw new RuntimeException('El personaje ya tiene dueño o no se puede editar desde aquí.');
+                    if (!in_array(favor_estado_clave((string)$c['JugadorNombre']), FAVOR_ESTADO_GRUPOS, true)) throw new RuntimeException('La ubicación de este personaje requiere una revisión manual.');
+                    $st = $db->prepare('SELECT Nombre FROM Jugador WHERE ID=? LIMIT 1');
+                    $st->bind_param('s', $dueno); $st->execute(); $j = $st->get_result()->fetch_row(); $st->close();
+                    if (!$j || trim((string)$j[0]) === '' || in_array(favor_estado_clave((string)$j[0]), FAVOR_ESTADO_GRUPOS, true)) throw new RuntimeException('Selecciona un jugador real.');
+                    $st = $db->prepare('UPDATE Personaje SET DuenoReal=?,JugadorOriginal=? WHERE ID=? AND DuenoReal IS NULL');
+                    $st->bind_param('sss', $dueno, $dueno, $id); $st->execute(); $st->close();
+                    $db->commit();
+                    $notice = 'Propietario registrado. No se cambió el estado ni la ubicación en Banca.';
+                } catch (Throwable $e) { $db->rollback(); throw $e; }
+            } finally { $db->close(); }
         } elseif ($action === 'estado') {
             $db = favor_db();
             try {
@@ -222,15 +242,23 @@ try {
 }
 // Personajes cuyo estado no coincide entre la Banca y Archivos (una fila por pareja).
 $mismatch = [];
+$sinDueno = [];
+$jugadoresReales = [];
 try {
     $db = favor_db();
     $all = favor_estado_todos($db);
+    if (favor_estado_v5($db)) {
+        foreach ($db->query('SELECT ID,Nombre FROM Jugador ORDER BY Nombre')->fetch_all(MYSQLI_ASSOC) as $j) {
+            if (trim((string)$j['Nombre']) !== '' && !in_array(favor_estado_clave((string)$j['Nombre']), FAVOR_ESTADO_GRUPOS, true)) $jugadoresReales[] = $j;
+        }
+    }
     $db->close();
     $seen = [];
     foreach ($all as $c) {
+        if (!empty($c['canonico']) && !$c['npc'] && $c['duenoReal'] === '') $sinDueno[] = $c;
         if ($c['coincide'] || isset($seen[$c['id']])) continue;
         foreach (array_merge([$c['id']], $c['gemelos']) as $g) $seen[$g] = true;
-        $owner = $c['especial'] ? '' : $c['jugadorNombre'];
+        $owner = !empty($c['canonico']) ? $c['duenoNombre'] : ($c['especial'] ? '' : $c['jugadorNombre']);
         foreach ($c['gemelos'] as $g) if ($owner === '' && !$all[$g]['especial']) $owner = $all[$g]['jugadorNombre'];
         $mismatch[] = $c + ['dueno' => $owner];
     }
@@ -454,6 +482,18 @@ ol{padding-left:22px}
         <?php endif; ?>
     </section>
 
+    <?php if ($sinDueno): ?><section class="card" id="propietarios"><h2>Personajes sin propietario registrado (<?= count($sinDueno) ?>)</h2><p>No se ha asignado un dueño por suposición. Puedes corregirlo si sabes de quién es el personaje, sin cambiar su estado.</p><details><summary>Revisar propietarios</summary>
+        <?php foreach ($sinDueno as $c): ?>
+            <form method="post" action="#propietarios" class="order">
+                <strong><?= e($c['nombre']) ?> · <?= e($c['estado']) ?></strong>
+                <?php if ($c['especial']): ?>
+                    <input type="hidden" name="csrf" value="<?= e($csrf) ?>"><input type="hidden" name="action" value="asignar_dueno"><input type="hidden" name="id" value="<?= e($c['id']) ?>">
+                    <select name="dueno" required><option value="">Selecciona el dueño real…</option><?php foreach ($jugadoresReales as $j): ?><option value="<?= e($j['ID']) ?>"><?= e($j['Nombre']) ?></option><?php endforeach; ?></select>
+                    <button type="submit">Guardar dueño</button>
+                <?php else: ?><span class="note">Requiere revisión manual.</span><?php endif; ?>
+            </form>
+        <?php endforeach; ?>
+    </details></section><?php endif; ?>
     <?php if ($mismatch): ?>
     <section class="card" id="estados">
         <h2>Estados que no coinciden <span class="badge"><?= count($mismatch) ?></span></h2>
@@ -462,11 +502,11 @@ ol{padding-left:22px}
             <form method="post" action="#estados" class="order" style="grid-template-columns:1fr auto;align-items:center">
                 <div>
                     <h3><?= e($m['nombre']) ?> <span class="muted">· <?= e($m['dueno'] ?: 'jugador desconocido') ?></span></h3>
-                    <p class="muted">Banca: <b><?= e($m['estadoBanca'] ?: 'archivado') ?></b> · Archivos: <b><?= e($m['estadoArchivos']) ?></b></p>
+                    <p class="muted">Banca: <b><?= e($m['estadoBanca'] ?: 'archivado') ?></b> · Archivos: <b><?= e($m['estadoArchivos'] ?: 'sin expediente') ?></b><?php if (!empty($m['canonico'])): ?> · Estado registrado: <b><?= e($m['estado']) ?></b><?php endif; ?></p>
                 </div>
                 <div class="actions">
                     <input type="hidden" name="csrf" value="<?= e($csrf) ?>"><input type="hidden" name="action" value="estado"><input type="hidden" name="id" value="<?= e($m['id']) ?>">
-                    <?php foreach (array_unique(array_filter([$m['estadoArchivos'], $m['estadoBanca'] ?: 'Retirado'])) as $opt): ?>
+                    <?php foreach (array_unique(array_filter([$m['estadoArchivos'], $m['estadoBanca'] ?: 'Retirado', $m['estado']])) as $opt): ?>
                         <button type="submit" name="estado" value="<?= e($opt) ?>">Dejar «<?= e($opt) ?>»</button>
                     <?php endforeach; ?>
                 </div>

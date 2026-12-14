@@ -153,9 +153,10 @@ function tablon_cargar(mysqli $db, string $where, string $order): array
     if (!$missions) return [];
 
     $ids = implode(',', array_keys($missions));
+    $ownerJoin = favor_esquema_version($db) >= 5 ? 'p.DuenoReal' : 'p.Jugador';
     $res = $db->query(
         'SELECT mp.MisionID,mp.PersonajeID,COALESCE(NULLIF(pp.NombreCompleto,\'\'),p.Nombre,mp.NombreSnapshot) AS Nombre,p.Nombre AS Corto,p.PortraitUrl,p.IconUrl,j.Nombre AS Jugador '
-        . 'FROM MisionPersonaje mp LEFT JOIN Personaje p ON p.ID=mp.PersonajeID LEFT JOIN PersonajePerfil pp ON pp.ID=mp.PersonajeID LEFT JOIN Jugador j ON j.ID=p.Jugador '
+        . 'FROM MisionPersonaje mp LEFT JOIN Personaje p ON p.ID=mp.PersonajeID LEFT JOIN PersonajePerfil pp ON pp.ID=mp.PersonajeID LEFT JOIN Jugador j ON j.ID=' . $ownerJoin . ' '
         . "WHERE mp.MisionID IN ($ids) ORDER BY mp.MisionID, Nombre"
     );
     while ($r = $res->fetch_assoc()) {

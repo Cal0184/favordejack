@@ -13,7 +13,7 @@ try {
     $user = null;
 }
 $isAdmin = ($user['role'] ?? '') === 'admin';
-$csrf = $isAdmin ? favor_csrf() : '';
+$csrf = $user ? favor_csrf() : '';
 favor_session_close();
 
 $data = cr_load();
@@ -67,6 +67,7 @@ $campaign = (string)($data['config']['campaignName'] ?? 'Crónicas');
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <?php favor_head('Crónicas · Favor de Jack', 'La línea de tiempo de la campaña del Favor de Jack.'); ?>
 <link rel="stylesheet" href="assets/cronicas.css<?= favor_v(__DIR__ . '/assets/cronicas.css') ?>">
+<link rel="stylesheet" href="assets/propuestas.css<?= favor_v(__DIR__.'/assets/propuestas.css') ?>">
 </head>
 <body class="cr-body">
 <?php favor_site_bar(); ?>
@@ -78,6 +79,7 @@ $campaign = (string)($data['config']['campaignName'] ?? 'Crónicas');
         <div class="splash-content">
             <div class="splash-ornament" aria-hidden="true">— ✦ —</div>
             <h1 id="splashTitle"><?= htmlspecialchars($campaign, ENT_QUOTES, 'UTF-8') ?></h1>
+            <blockquote class="advertencia">Pueden haber discrepancias temporales de algunos eventos, pues los registros oficiales extraídos de algunos integrantes del gremio pueden llegar a ser dudosos o mal elaborados debido a varios factores (uso de alucinógenos, estado de ebriedad, entre otros)</blockquote>
             <p>Toca para entrar al mundo</p>
         </div>
     </div>
@@ -88,6 +90,7 @@ $campaign = (string)($data['config']['campaignName'] ?? 'Crónicas');
             <h1 id="campaignName"<?= $isAdmin ? ' title="Doble clic para cambiar el nombre"' : '' ?>><?= htmlspecialchars($campaign, ENT_QUOTES, 'UTF-8') ?></h1>
         </div>
         <div class="header-actions">
+            <?php if($user): ?><button class="btn btn-sm" id="proponer" type="button"><?= $isAdmin?'Sugerencias':'Sugerir acontecimiento' ?></button><?php endif; ?>
             <?php if ($isAdmin): ?>
                 <button class="btn" type="button" id="btn-new-event">✦ Evento</button>
                 <button class="btn" type="button" id="btn-new-parallel">⫘ Línea paralela</button>
@@ -178,5 +181,6 @@ $campaign = (string)($data['config']['campaignName'] ?? 'Crónicas');
 
 <script>window.CRONICAS = <?= json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
 <script src="assets/cronicas.js<?= favor_v(__DIR__ . '/assets/cronicas.js') ?>" defer></script>
+<?php if ($user): ?><script defer src="assets/propuestas.js<?= favor_v(__DIR__.'/assets/propuestas.js') ?>"></script><?php endif; ?>
 </body>
 </html>

@@ -85,10 +85,15 @@ try{
  $archNames=[];$rr=$db->query('SELECT p.ID,p.Nombre,pp.NombreCompleto FROM Personaje p JOIN PersonajePerfil pp ON pp.ID=p.ID WHERE '.favor_personaje_sql_vigente($db,'p'));while($x=$rr->fetch_row()){if(!empty($estados[(string)$x[0]]['especial']))continue;foreach([$x[1],$x[2]] as $nm){$k=favor_estado_clave((string)$nm);if($k!=='')$archNames[$k]=true;}}$rr->free();
  $res=$db->query($sql);while($r=$res->fetch_assoc()){$cid=(string)$r['ID'];$est=$estados[$cid]??[];
   $grupo=favor_estado_clave((string)$r['JugadorNombre']);
-  if(!empty($est['especial'])&&empty($est['npc'])&&!isset($related[$cid])&&(!empty($est['gemelos'])||isset($archNames[favor_estado_clave((string)$r['Nombre'])])))continue;
+  if(empty($est['canonico'])&&!empty($est['especial'])&&empty($est['npc'])&&!isset($related[$cid])&&(!empty($est['gemelos'])||isset($archNames[favor_estado_clave((string)$r['Nombre'])])))continue;
   $r['displayName']=(string)($r['NombreCompleto']?:$r['Nombre']);$r['Estado']=$est['estado']??'Activo';$r['Categoria']=(string)($r['Categoria']?:'Personaje');
-  if($r['Categoria']!=='NPC'&&in_array($grupo,FAVOR_ESTADO_GRUPOS_FUERA,true))$r['Categoria']=REL_FUERA;
-  elseif($r['Categoria']!=='NPC'&&$grupo===FAVOR_ESTADO_GRUPO_MUERTOS)$r['Categoria']=REL_MUERTOS;
+  if(!empty($est['canonico'])) {
+   $r['Categoria']=$est['npc']?'NPC':($est['estado']==='Muerto'?REL_MUERTOS:($est['estado']==='Activo'?'Personaje':REL_FUERA));
+   $r['JugadorNombre']=$est['duenoNombre']?:($est['npc']?'NPC':'Sin propietario registrado');
+  } else {
+   if($r['Categoria']!=='NPC'&&in_array($grupo,FAVOR_ESTADO_GRUPOS_FUERA,true))$r['Categoria']=REL_FUERA;
+   elseif($r['Categoria']!=='NPC'&&$grupo===FAVOR_ESTADO_GRUPO_MUERTOS)$r['Categoria']=REL_MUERTOS;
+  }
   $characters[$cid]=$r;}$res->free();
  $editableCharacters=array_filter($characters,fn($c)=>rel_can_edit($user,$c));
  $focusId=favor_personaje_resolver($db,(string)($_GET['character']??''));

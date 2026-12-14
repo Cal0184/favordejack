@@ -73,6 +73,8 @@ try {
     // Un NPC no cuenta: con uno de los cinco marcado NPC, ya puede.
     $npc = $creados[0];
     $db->query("INSERT INTO PersonajePerfil (ID, NombreCompleto, Estado, Categoria) VALUES ('" . $db->real_escape_string($npc) . "', 'Límite 1', 'Activo', 'NPC')");
+    // Desde la migración 005 el tipo vive en Personaje.Tipo (lo escribe el servicio de estado).
+    if (favor_estado_v5($db)) $db->query("UPDATE Personaje SET Tipo='NPC' WHERE ID='" . $db->real_escape_string($npc) . "'");
     // En otro proceso: la lista de NPC se guarda en caché durante cada petición.
     $n = (int)shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg('chdir(' . var_export(getcwd(), true) . '); require "includes/auth.php"; require "includes/estado.php"; echo favor_personaje_activos(favor_db(), ' . var_export($jugador, true) . ');'));
     cmp($n === FAVOR_PERSONAJE_MAX_ACTIVOS - 1, 'un NPC no cuenta para el límite (la Banca usa la misma cuenta)');

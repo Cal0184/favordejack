@@ -164,8 +164,8 @@ function favor_identidad_filas(mysqli $db): array
             'jugador' => (string)$r['Jugador'],
             'jugadorNombre' => (string)($r['JugadorNombre'] ?? ''),
             // Dueño real: si está en un grupo (Muertos, Fuera, NPC), el de JugadorOriginal ('' si no se sabe).
-            'dueno' => $especial ? (string)($r['JugadorOriginal'] ?? '') : (string)$r['Jugador'],
-            'duenoNombre' => $especial ? (string)($r['OriginalNombre'] ?? '') : (string)($r['JugadorNombre'] ?? ''),
+            'dueno' => !empty($estados[$id]['canonico']) ? $estados[$id]['duenoReal'] : ($especial ? (string)($r['JugadorOriginal'] ?? '') : (string)$r['Jugador']),
+            'duenoNombre' => !empty($estados[$id]['canonico']) ? $estados[$id]['duenoNombre'] : ($especial ? (string)($r['OriginalNombre'] ?? '') : (string)($r['JugadorNombre'] ?? '')),
             'grupo' => $especial ? (string)$r['JugadorNombre'] : '',
             'enBanca' => (int)$r['Activo'] === 1,
             'estado' => (string)($estados[$id]['estado'] ?? ''),

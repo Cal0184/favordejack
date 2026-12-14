@@ -10,6 +10,8 @@ require_once dirname(__DIR__) . '/includes/assets.php';
 require_once dirname(__DIR__) . '/includes/imagenes.php';
 require_once dirname(__DIR__) . '/includes/migrations.php';
 require_once dirname(__DIR__) . '/includes/ficha-import.php';
+require_once dirname(__DIR__) . '/includes/versiones.php';
+require_once dirname(__DIR__) . '/includes/historial-imagenes.php';
 require_once dirname(__DIR__) . '/includes/estado.php';
 require_once dirname(__DIR__) . '/includes/recompensas.php';
 require_once dirname(__DIR__) . '/includes/biblioteca.php';
@@ -43,6 +45,7 @@ $players = [];
 $missions = [];
 $error = '';
 $missionsInstalled = false;
+$versionesDisponibles = false;
 
 try {
     $dbPath = __DIR__ . '/../bancadigital/db.php';
@@ -57,6 +60,7 @@ try {
     }
     favor_ensure_schema($db);
     guild_ensure_profile_category_schema($db);
+    $versionesDisponibles = favor_versiones_disponibles($db);
 
     $playerResult = $db->query('SELECT ID, Nombre, Handle, Activo, Orden FROM Jugador ORDER BY COALESCE(Orden,9999), Nombre');
     while ($playerRow = $playerResult->fetch_assoc()) {
@@ -127,17 +131,19 @@ SQL;
         $est = $estados[(string)$row['ID']] ?? null;
         if ($pending && (!$est || $est['especial'] || $est['npc'] || $est['gemelos']
             || str_starts_with((string)$row['ID'], 'arch-') || isset($removed[(string)$row['ID']]))) continue;
-        if ($pending) $row['Estado'] = $est['estado'];
+        if ($pending || !empty($est['canonico'])) $row['Estado'] = $est['estado'];
+        if (!empty($est['canonico'])) $row['Categoria'] = $est['npc'] ? 'NPC' : 'Personaje';
         $characters[] = [
             'pendingProfile' => $pending,
+            'versionesDisponibles' => $versionesDisponibles,
             'id' => (string)$row['ID'],
-            'playerId' => (string)$row['Jugador'],
+            'playerId' => !empty($est['canonico']) ? (string)$est['duenoReal'] : (string)$row['Jugador'],
             'name' => clean($row['NombreCompleto'] ?? '') ?: clean($row['Nombre'] ?? ''),
             'shortName' => clean($row['Nombre'] ?? ''),
             // En un grupo (Muertos, Personajes Fuera…) se muestra el dueño real si está anotado.
-            'player' => ($est && $est['especial'] && clean($row['OriginalNombre'] ?? '') !== '')
+            'player' => !empty($est['canonico']) ? ($est['duenoNombre'] ?: ($est['npc'] ? 'NPC' : 'Sin propietario registrado')) : (($est && $est['especial'] && clean($row['OriginalNombre'] ?? '') !== '')
                 ? clean($row['OriginalNombre'])
-                : (clean($row['JugadorNombre'] ?? '') ?: clean($row['Jugador'] ?? '')),
+                : (clean($row['JugadorNombre'] ?? '') ?: clean($row['Jugador'] ?? ''))),
             'handle' => clean($row['JugadorHandle'] ?? ''),
             'portrait' => portrait_url($row['PortraitUrl'] ?? ''),
             'icon' => portrait_url($row['IconUrl'] ?? ''),
@@ -166,6 +172,21 @@ SQL;
         ];
     }
     $result->free();
+
+    // Historial exclusivamente visual: solo enviar galerías con dos o más imágenes distintas.
+    $imageHistories = [];
+    if ($versionesDisponibles) {
+        try {
+            $imageHistories = favor_historial_imagenes_listar($db, array_column($characters, 'id'), $isAdmin);
+        } catch (Throwable $e) {
+            // Un problema de historial no debe impedir abrir los Archivos.
+            error_log('Historial de imágenes: '.$e->getMessage());
+        }
+    }
+    foreach ($characters as &$characterRef) {
+        $characterRef['imageHistory'] = $imageHistories[$characterRef['id']] ?? [];
+    }
+    unset($characterRef);
 
     // Personajes con ficha PDF importada (botón "Hoja" en el folio).
     ficha_ensure_schema($db);
@@ -216,10 +237,12 @@ SQL;
         if ($missionRows) {
             $res = $db->query(
                 'SELECT mp.MisionID, mp.PersonajeID, mp.NombreSnapshot, mp.ClaseSnapshot, mp.NivelSnapshot, mp.Recompensa, mp.Notas, ' .
+                ($versionesDisponibles ? 'mp.VersionID, v.Retrato AS RetratoHistorico, ' : 'NULL AS VersionID, NULL AS RetratoHistorico, ') .
                 'COALESCE(NULLIF(pp.NombreCompleto,\'\'),p.Nombre,mp.NombreSnapshot) AS NombreActual, p.PortraitUrl ' .
                 'FROM MisionPersonaje mp ' .
                 'LEFT JOIN Personaje p ON p.ID = mp.PersonajeID ' .
                 'LEFT JOIN PersonajePerfil pp ON pp.ID = mp.PersonajeID ' .
+                ($versionesDisponibles ? 'LEFT JOIN PersonajeVersion v ON v.ID=mp.VersionID AND v.PersonajeID=mp.PersonajeID ' : '') .
                 'ORDER BY mp.MisionID DESC, NombreActual'
             );
             while ($row = $res->fetch_assoc()) {
@@ -227,13 +250,14 @@ SQL;
                 if (!isset($missionRows[$missionId])) continue;
                 $missionRows[$missionId]['participants'][] = [
                     'id' => (string)$row['PersonajeID'],
-                    'name' => clean($row['NombreActual'] ?? '') ?: clean($row['NombreSnapshot'] ?? ''),
+                    'name' => clean($row['NombreSnapshot'] ?? '') ?: clean($row['NombreActual'] ?? ''),
+                    'versionId' => (string)($row['VersionID'] ?? ''),
                     'snapshotName' => (string)$row['NombreSnapshot'],
                     'class' => (string)$row['ClaseSnapshot'],
                     'level' => $row['NivelSnapshot'] !== null ? (string)$row['NivelSnapshot'] : '',
                     'reward' => (string)$row['Recompensa'],
                     'notes' => (string)($row['Notas'] ?? ''),
-                    'portrait' => favor_thumb_url((string)($row['PortraitUrl'] ?? '')),
+                    'portrait' => favor_thumb_url((string)(($row['RetratoHistorico'] ?? '') ?: ($row['PortraitUrl'] ?? ''))),
                 ];
             }
             $res->free();
@@ -265,6 +289,32 @@ SQL;
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css<?= favor_v(__DIR__ . '/style.css') ?>">
     <link rel="stylesheet" href="biblioteca.css<?= favor_v(__DIR__ . '/biblioteca.css') ?>">
+    <style>
+    /* Visor de imágenes en la capa superior nativa; nunca forma parte del folio. */
+    .history-dialog{position:fixed;inset:0;margin:auto;padding:0;border:1px solid #a58148;border-radius:12px;width:min(1080px,calc(100% - 32px));height:min(850px,calc(100% - 32px));max-width:none;max-height:none;background:#221810;color:#f2e1bc;box-shadow:0 22px 80px #000a;overflow:hidden}
+    .history-dialog::backdrop{background:#100c09d9;backdrop-filter:blur(3px)}
+    .history-dialog [hidden]{display:none!important}
+    .history-viewer{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:16px;box-sizing:border-box}
+    .history-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+    .history-header h2{margin:0;color:#f1d49a;font:600 clamp(1rem,3vw,1.45rem)/1.25 'Cinzel',Georgia,serif;overflow-wrap:anywhere}
+    .history-header p{margin:3px 0 0;color:#c9b594;font-size:.9rem}
+    .history-control{border:1px solid #957342;background:#3e2b1b;color:#f3e0b6;padding:7px 12px;border-radius:6px;font:inherit;font-size:.9rem;cursor:pointer;min-height:38px}
+    .history-control:disabled{opacity:.42;cursor:default}
+    .history-control:focus-visible,.history-thumb:focus-visible{outline:2px solid #f9d48c;outline-offset:2px}
+    .history-stage{min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+    .history-stage.is-comparing{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .history-stage figure{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;margin:0;background:#110e0b;border:1px solid #715537;border-radius:6px;overflow:hidden}
+    .history-stage img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;filter:none}
+    .history-stage figcaption{padding:5px;text-align:center;color:#eddbb7;background:#302116;font-size:.9rem}
+    .history-image-unavailable{display:grid;place-items:center;padding:12px;text-align:center}
+    .history-tools{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+    .history-counter{min-width:3.6ch;text-align:center;font-variant-numeric:tabular-nums}
+    .history-thumbs{position:relative;display:flex;gap:8px;overflow-x:auto;min-width:0;padding:3px 3px 6px;scrollbar-width:thin;scrollbar-color:#98764b #322216}
+    .history-thumb{display:grid;gap:3px;flex:0 0 90px;min-width:0;padding:4px;border:1px solid #755c3c;background:#302116;color:#e9d6b0;border-radius:5px;cursor:pointer;font:inherit;font-size:.8rem;text-align:center}
+    .history-thumb img{width:100%;height:74px;object-fit:contain;background:#15110d;display:block}
+    .history-thumb[aria-pressed="true"]{border-color:#f1c978;box-shadow:inset 0 0 0 1px #f1c978;background:#503922}
+    @media(max-width:600px){.history-dialog{width:calc(100% - 12px);height:calc(100% - 12px);border-radius:8px}.history-viewer{padding:10px;gap:7px}.history-thumb{flex-basis:72px}.history-thumb img{height:56px}.history-control{padding:6px 8px;font-size:.83rem}.history-stage{gap:5px}}
+    </style>
 <?php favor_head('Archivos del Gremio · Favor de Jack'); ?>
 </head>
 <body>
@@ -288,6 +338,7 @@ SQL;
         <button type="button" class="book-tab active" data-view="characters">Personajes</button>
         <button type="button" class="book-tab" data-view="charts">Gráficos</button>
         <button type="button" class="book-tab" data-view="missions">Registro de Misiones</button>
+        <a class="book-tab relation-link" href="memorial.php">Memorial de los Caídos</a>
         <a class="book-tab relation-link" href="relaciones.php">Relaciones</a>
         <?php if ($isLogged): ?><a class="book-tab relation-link" href="importar-ficha.php">Importar ficha</a><?php endif; ?>
         <?php if ($isAdmin): ?>
@@ -447,6 +498,11 @@ SQL;
                     <button class="ink-button danger-outline" id="adminLogout" type="button">Cerrar sesión</button>
                 </div>
 
+                <?php if (!$versionesDisponibles): ?>
+                <div class="notice-sheet"><strong>Historial pendiente de activar.</strong> Aplica la migración 006 en <a href="<?= h(favor_url('admin/migraciones.php')) ?>">Panel del DM → Migraciones</a>.</div>
+                <?php else: ?>
+                <div class="notice-sheet">Al cambiar el retrato de un personaje se conserva el anterior. El botón «Historial de imágenes» aparece solo cuando hay imágenes distintas guardadas.</div>
+                <?php endif; ?>
                 <div class="admin-tabs">
                     <button class="admin-section-tab active" type="button" data-admin-panel="characters">Editar personajes</button>
                     <button class="admin-section-tab" type="button" data-admin-panel="missions">Administrar misiones</button>
@@ -560,6 +616,23 @@ SQL;
     </article>
 </div>
 
+<dialog class="history-dialog" id="portraitHistoryDialog" aria-labelledby="portraitHistoryTitle">
+    <div class="history-viewer">
+        <header class="history-header">
+            <div><h2 id="portraitHistoryTitle">Historial de imágenes</h2><p id="portraitHistoryName"></p></div>
+            <button class="history-control" type="button" id="portraitHistoryClose" aria-label="Cerrar historial">Cerrar ×</button>
+        </header>
+        <div class="history-stage" id="portraitHistoryStage"></div>
+        <div class="history-tools">
+            <button class="history-control" type="button" id="portraitHistoryPrev" aria-label="Imagen anterior">‹ Anterior</button>
+            <span class="history-counter" id="portraitHistoryCounter" aria-live="polite"></span>
+            <button class="history-control" type="button" id="portraitHistoryNext" aria-label="Imagen siguiente">Siguiente ›</button>
+            <button class="history-control" type="button" id="portraitHistoryCompare" aria-pressed="false">Comparar con la actual</button>
+        </div>
+        <div class="history-thumbs" id="portraitHistoryThumbs" aria-label="Seleccionar imagen"></div>
+    </div>
+</dialog>
+
 <div class="book-card" id="bookCard" role="tooltip" hidden></div>
 
 <div class="modal book-modal" id="bookModal" aria-hidden="true">
@@ -578,6 +651,7 @@ window.GUILD_STATE = <?= json_encode([
     'players' => $players,
     'missions' => $missions,
     'missionsInstalled' => $missionsInstalled,
+    'versionesDisponibles' => $versionesDisponibles,
     'isAdmin' => $isAdmin,
     'isLogged' => $isLogged,
     'user' => $sessionUser,
@@ -586,7 +660,7 @@ window.GUILD_STATE = <?= json_encode([
     'libraryCapacity' => FAVOR_BIBLIOTECA_CAPACIDAD,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
-<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>"></script>
+<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=galeria-ampliada-4"></script>
 <script src="biblioteca.js<?= favor_v(__DIR__ . '/biblioteca.js') ?>"></script>
 </body>
 </html>

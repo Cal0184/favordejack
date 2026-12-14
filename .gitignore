@@ -85,3 +85,7 @@ tiendas/emporio/data/huellas-pares.json
 regulaciones/data/regulations.json
 tiendas/emporio/data/catalog.json
 tiendas/emporio/data/huellas.json
+
+# --- Carteles del Memorial: los pone el DM en el servidor (no se suben en paquetes) ---
+archivosdelgremio/memorial/*.png
+!archivosdelgremio/memorial/mesa.png

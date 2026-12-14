@@ -97,7 +97,7 @@ GitHub = servidor (PR #24 y #21 unidos, conflictos revisados uno a uno), compara
 **Aceptación**: tras fusionar, el personaje aparece una vez en Banca, Archivos, Inventario, Relaciones, Tablón y Crónicas; el enlace viejo `hoja.php?id=<origen>` abre el destino; el saldo es el elegido; simular un fallo entre el SQL y los JSON y comprobar «Reanudar» y «Revertir»; deshacer sin cambios posteriores deja todo idéntico (comparar volcados); deshacer con un movimiento nuevo muestra el conflicto y no lo pisa.
 **Reversión**: «Deshacer» por par, o restaurar el respaldo del día.
 
-**Estado (2026-12-07): preparada y ensayada solo en local (las 36 fusiones del volcado del 12-10 y su deshacer, idéntico). En producción no se ha fusionado nada: espera la autorización de Cal y su decisión par a par.** Detalle en `docs/FASE-4.md`.
+**Estado (2026-12-14): en producción. Cal hizo las fusiones a mano desde el panel (diciembre).** Detalle en `docs/FASE-4.md`. Desde la versión 6 del esquema las fusiones y su deshacer quedan en solo lectura.
 
 ## Fase 5 · Estado y dueño separados
 
@@ -108,6 +108,8 @@ GitHub = servidor (PR #24 y #21 unidos, conflictos revisados uno a uno), compara
 
 **Aceptación**: cambiar el estado en Archivos o en Banca da el mismo resultado en todas las secciones; el dueño real no cambia.
 **Reversión**: mientras dure la doble escritura, subir los archivos anteriores.
+
+**Estado (2026-12-14): hecha por Cal con ChatGPT Codex; el código está en el servidor (migración 005: confirmar en Migraciones que está aplicada). Código traído del servidor a GitHub el 2026-12-14; ver `docs/TRASPASO-CODEX-2026-12-14.md`.**
 
 ## Fase 6 · Versiones históricas
 
@@ -122,6 +124,8 @@ GitHub = servidor (PR #24 y #21 unidos, conflictos revisados uno a uno), compara
 
 **Aceptación**: corregir una errata no crea versión y queda en el registro; reimportar una ficha conserva la anterior; las misiones viejas siguen mostrando nivel y clase de entonces.
 **Reversión**: tablas y columnas nuevas, ignorables; `PersonajePerfil` sigue siendo la fuente de los módulos.
+
+**Estado (2026-12-14): hecha por Cal con ChatGPT Codex; el código está en el servidor (migración 006, historial de imágenes: confirmar que está aplicada). Código traído del servidor a GitHub el 2026-12-14.**
 
 ## Fase 7 · Datos de personaje fuera de los JSON
 

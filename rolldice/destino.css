@@ -1,0 +1,70 @@
+#mode-desktop,#mode-mobile{width:100%;min-width:0}
+#mode-desktop:empty,#mode-mobile:empty{display:none}
+#jack_roll_mode_panel{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px;margin:0!important;padding:12px!important;background:linear-gradient(135deg,#291e15,#100e0c);border:1px solid #85612f}
+#jack_roll_mode_panel .jack-mode-copy{display:flex;flex-flow:row wrap;align-items:baseline;gap:5px 12px}
+#jack_roll_mode_panel .jack-control-eyebrow{display:none}
+#jack_roll_mode_panel .jack-mode-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px}
+#jack_roll_mode_panel .jack-mode-btn{min-height:44px!important;min-width:0!important;white-space:normal;padding:4px!important;text-transform:none;font-size:clamp(.74rem,1.05vw,.94rem)!important;letter-spacing:0;transition:background .2s,box-shadow .2s}
+#jack_roll_mode_panel .jack-mode-btn.active{background:linear-gradient(#ffe4a0,#c89038)!important;color:#241709!important;box-shadow:0 0 16px #f1bb4833,inset 0 0 0 1px #ffdf96}
+#jack_roll_mode_panel .jack-mode-btn:focus-visible{outline:2px solid #fff}
+.jack-right-column [id$="result_left_text_main"]{font-size:var(--size,2.65rem)!important;line-height:1.05!important;height:auto!important;min-height:65px!important;min-width:80px!important;width:auto!important;flex:0 0 auto!important;padding:8px 12px!important;font-variant-numeric:tabular-nums;background:radial-gradient(ellipse at top,#9e3835,#57161c)!important;border:1px solid #edc378;color:#fff0be!important;text-shadow:0 2px 3px #390e0e;display:flex;align-items:center;justify-content:center}
+.jack-right-column .roll_history_element_main,.jack-right-column .roll_history_element_main_bg,.jack-right-column .roll_history_element_name_result_container{height:auto!important;min-width:0}
+.jack-right-column [id$="result_center_text_main"]{min-width:0;overflow-wrap:anywhere;flex:1;flex-wrap:wrap}
+@media(max-width:819px){#jack_roll_mode_panel{padding:8px!important}#jack_roll_mode_panel .jack-mode-btn{font-size:clamp(.67rem,3.2vw,.84rem)!important}.jack-right-column [id$="result_left_text_main"]{min-width:64px!important}}
+@media(prefers-reduced-motion:reduce){#jack_roll_mode_panel button{transition:none!important}}
+@media(min-width:1000px){
+ body .jack-page-shell{width:min(97vw,1660px)!important;max-width:none!important;padding-inline:1vw!important}
+ body .jack-page-shell main,body .jack-page-shell .jack-hero-v2,body #fast_dice_roller_block{width:100%!important;max-width:none!important}
+ #fast_dice_roller_block .dice_roll_button_img{width:64px!important;height:64px!important}
+}
+#fast_dice_roller_block .dice_roll_button{position:relative!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;isolation:isolate}
+#fast_dice_roller_block .dice_roll_button_img{display:block!important;position:static!important;margin:0 auto!important;object-fit:contain}
+#fast_dice_roller_block .dice_roll_button .dice_roll_button_roll_text{
+ display:block!important;position:absolute!important;top:64%!important;left:50%!important;transform:translate(-50%,-50%)!important;z-index:3;opacity:.79!important;
+ background:#160d09b5!important;color:#fff2d4!important;font:700 clamp(12px,1.04vw,16px) Georgia,serif!important;
+ text-shadow:0 1px 3px #000;padding:4px 8px!important;border-radius:6px;margin:0!important;width:auto!important;height:auto!important;pointer-events:none
+}
+#fast_dice_roller_block .dice_roll_button:hover .dice_roll_button_roll_text{opacity:1!important}
+#fast_dice_roller_block .dice_roll_button_custom_block .dice_roll_button_roll_text{position:static!important;transform:none!important;order:3;padding:1px 6px!important}
+#fast_dice_roller_block .dice_attribute_container_element{margin-top:8px!important}
+.jack-settings{width:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.jack-settings .dice_reset_button{margin:0!important;align-self:center!important}
+.jack-settings #dice_roll_other_option_container{padding:0!important;margin:0!important;width:auto!important;flex:1 1 210px;min-width:0;border:0!important;background:none!important}
+.jack-settings #dnd_dice_roller_toggle_text,.jack-settings #dice_roll_style_text_toggle_animation_history,.jack-settings #dice_roll_style_check_box_toggle_animation_history{display:none!important}
+.jack-settings button[role=switch]{display:flex!important;align-items:center;justify-content:center!important;gap:9px!important;background:#1c1712!important;color:#ecd4a2!important;border:1px solid #966e39!important;border-radius:10px;min-height:46px!important;width:100%!important;cursor:pointer;padding:6px!important;font:600 15px Georgia,serif}
+.jack-settings button[role=switch]:before{content:"";width:42px;height:24px;border-radius:20px;background:radial-gradient(circle at 12px 12px,#f4e4c1 8px,transparent 9px),#604d42;box-shadow:inset 0 0 0 1px #b39161;flex:none}
+.jack-settings button[aria-checked=true]:before{background:radial-gradient(circle at 30px 12px,#fff3c9 8px,transparent 9px),#367352}
+.anim-status{font:14px Georgia,serif;color:#fff}
+@media(max-width:480px){.jack-settings button[role=switch]{font-size:13px;gap:5px!important}.anim-status{font-size:12px}.jack-settings{gap:6px}}
+#fast_dice_roller_block .dice_roll_button_custom_block{grid-column:1/-1!important;width:100%!important;max-width:none!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px}
+#fast_dice_roller_block .dice_roll_button_custom_block .dice_roll_button,#fast_dice_roller_block .dice_roll_button_custom_container{width:100%!important;max-width:none!important;margin:0!important}
+@media(max-width:819px){
+ #fast_dice_roller_block .dice_roll_button_custom_block .dice_roll_button{display:grid!important;grid-template-columns:1fr 1fr;gap:0!important;min-height:55px!important;height:55px!important;padding:2px!important}
+ #fast_dice_roller_block .dice_roll_button_custom_text_1{grid-column:1/-1;grid-row:2}
+ #fast_dice_roller_block .dice_roll_button_custom_block{align-items:center!important;min-height:58px!important;height:58px!important}
+ #fast_dice_roller_block .dice_roll_button_custom_container{height:46px!important;min-height:0!important}
+ #fast_dice_roller_block .dice_attribute_container_element{margin-top:0!important}
+ .jack-settings{padding-bottom:2px}
+}
+#fast_dice_roller_block .dice_roll_button_custom_container{display:flex!important;align-items:center!important;justify-content:center;gap:6px}
+#fast_dice_roller_block .dice_roll_button_custom_text_2_container{width:auto;height:auto}
+#fast_dice_roller_block .dice_roll_button_custom_text_2_element{position:static!important;display:grid;place-items:center}
+#fast_dice_roller_block #dice_roll_button_custom_input{width:48%!important;box-sizing:border-box!important;height:42px!important;margin:0!important;padding:0!important;line-height:42px!important;font-size:22px!important}
+@media(max-width:819px){
+ #fast_dice_roller_block .dice_roll_button_custom_text_1{margin:0 auto!important;padding:2px!important;line-height:1.15!important}
+ #fast_dice_roller_block .dice_roll_button_custom_block{grid-template-rows:56px!important;min-height:58px!important}
+ #fast_dice_roller_block .dice_roll_button_custom_block .dice_roll_button{grid-template-rows:24px 22px!important}
+}
+#dice_animation_scene #launch-stage{position:absolute;left:50%;bottom:9%;z-index:60;transform:translateX(-50%);min-width:112px;min-height:39px;padding:6px 20px;cursor:pointer;background:#190f09a8;color:#fff3d2;border:1px solid #ddb265aa;border-radius:24px;font:700 18px Georgia,serif;text-shadow:0 1px 4px #150600;box-shadow:0 4px 16px #0003;opacity:.83;transition:opacity .18s,background .18s}
+#dice_animation_scene #launch-stage:is(:hover,:focus-visible){opacity:1;background:#632427}
+#dice_animation_scene:has(.jack-dual-dice-stage.active) #launch-stage{min-width:0;font-size:15px;padding:5px 12px;bottom:4%}
+#dice_animation_scene:has(.jack-expression-stage) #launch-stage{bottom:1%}
+.jack-past{padding:12px 8px;border-bottom:1px solid #9d753c66;font:16px Georgia;color:#f3ddaf;overflow-wrap:anywhere}
+.jack-past time,.jack-past small{display:block;color:#dbc49c;font:13px/1.5 Georgia}
+.jack-past b{display:inline-block;margin:6px 8px 6px 0;padding:3px 9px;background:#75272a;color:#fff0bc;border-radius:5px;font-size:1.2em}
+.jack-past.compact,.jack-past.compact small,.jack-past.compact time{color:#52351c}
+@media(max-width:819px){#fast_dice_roller_block .dice_roll_button_custom_block .dice_roll_button{grid-template-columns:1fr!important}}
+#dice_log_container:has(.prior-total) .roll_history_element_main_bg{display:none!important}
+.prior-total{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;padding:14px;align-items:center;font:16px Georgia;color:#452811;background:linear-gradient(120deg,#f5e8c6,#c7a771);border-radius:10px 10px 0 0;overflow-wrap:anywhere}
+.prior-total b{grid-row:span 2;min-width:70px;text-align:center;font-size:32px;background:#75272a;color:#fff0bc;padding:10px;border-radius:7px}
+.prior-total span{font-style:italic}
