@@ -31,6 +31,7 @@ $boot = [
     'tipos' => $tipos,
     'visibilidades' => $visibilidades,
     'tituloMax' => BISCOCHOS_TITULO_MAX,
+    'maxImagenes' => BISCOCHOS_MAX_IMAGENES,
     'textoMax' => BISCOCHOS_TEXTO_MAX,
 ];
 ?>
@@ -103,8 +104,22 @@ $boot = [
             <input type="text" id="f-titulo" maxlength="<?= BISCOCHOS_TITULO_MAX ?>" autocomplete="off">
         </label>
         <label>Lo que Biscochos escribe
-            <textarea id="f-texto" rows="8" maxlength="<?= BISCOCHOS_TEXTO_MAX ?>" required></textarea>
+            <textarea id="f-texto" rows="6" maxlength="<?= BISCOCHOS_TEXTO_MAX ?>"></textarea>
         </label>
+        <fieldset class="bis-pos">
+            <legend>Dónde va en la hoja</legend>
+            <label><input type="radio" name="f-pos" value="izquierda"><span><i class="bis-pos-ico is-izq" aria-hidden="true"></i>Izquierda</span></label>
+            <label><input type="radio" name="f-pos" value="centro" checked><span><i class="bis-pos-ico is-cen" aria-hidden="true"></i>En medio</span></label>
+            <label><input type="radio" name="f-pos" value="derecha"><span><i class="bis-pos-ico is-der" aria-hidden="true"></i>Derecha</span></label>
+        </fieldset>
+        <div class="bis-attach">
+            <div class="bis-attach-tools">
+                <span class="bis-attach-label">Imágenes y dibujos <small>(hasta <?= BISCOCHOS_MAX_IMAGENES ?>)</small></span>
+                <label class="bis-btn bis-btn-file">🖼 Subir imagen<input type="file" id="f-archivo" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+                <button type="button" class="bis-btn" id="f-dibujar">✎ Dibujar</button>
+            </div>
+            <ul class="bis-thumbs" id="f-imagenes" role="list"></ul>
+        </div>
         <p class="bis-form-error" id="f-error" role="alert" hidden></p>
         <div class="bis-form-actions">
             <button type="button" class="bis-btn" id="f-cancelar">Cancelar</button>
@@ -114,7 +129,32 @@ $boot = [
 </dialog>
 <?php endif; ?>
 
+<?php if ($isAdmin): ?>
+<dialog class="bis-dialog bis-draw" id="bis-draw" aria-labelledby="bis-draw-title">
+    <div class="bis-form">
+        <h2 id="bis-draw-title">Dibujo de Biscochos</h2>
+        <div class="bis-draw-tools" role="toolbar" aria-label="Herramientas de dibujo">
+            <div class="bis-inks" id="d-tintas" role="radiogroup" aria-label="Tinta"></div>
+            <label class="bis-size">Grosor <input type="range" id="d-grosor" min="1" max="24" value="4"></label>
+            <button type="button" class="bis-btn" id="d-borrador" aria-pressed="false">⌫ Borrador</button>
+            <button type="button" class="bis-btn" id="d-deshacer">↶ Deshacer</button>
+            <button type="button" class="bis-btn" id="d-limpiar">Limpiar</button>
+        </div>
+        <canvas class="bis-canvas" id="d-lienzo" width="1200" height="800" aria-label="Lienzo: dibuja con el dedo o el ratón"></canvas>
+        <p class="bis-form-error" id="d-error" role="alert" hidden></p>
+        <div class="bis-form-actions">
+            <button type="button" class="bis-btn" id="d-cancelar">Cancelar</button>
+            <button type="button" class="bis-btn bis-btn-main" id="d-guardar">Pegar en la nota</button>
+        </div>
+    </div>
+</dialog>
+<?php endif; ?>
+
 <?php if ($user): ?>
+<dialog class="bis-lightbox" id="bis-lightbox" aria-label="Imagen ampliada">
+    <img id="bis-lightbox-img" alt="">
+    <button type="button" class="bis-btn" id="bis-lightbox-cerrar">Cerrar</button>
+</dialog>
 <script>window.BISCOCHOS = <?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <?php endif; ?>
 </body>

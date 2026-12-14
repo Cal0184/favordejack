@@ -5,6 +5,7 @@ declare(strict_types=1);
  * API de «Las notas de Biscochos».
  *   GET  ?action=notas           → personajes + notas que el usuario puede leer.
  *   POST {action:'guardar', …}   → crear o editar una nota (admin o escriba).
+ *   POST multipart {action:'imagen', imagen, dibujo} → sube una foto o un dibujo (admin o escriba).
  *   POST {action:'borrar', id}   → ocultar una nota (admin o escriba; la fila se conserva).
  */
 
@@ -60,6 +61,10 @@ try {
     $action = (string)($data['action'] ?? '');
     $autor = (string)($admin['displayName'] ?? $admin['username'] ?? 'DM');
 
+    if ($action === 'imagen') {
+        biscochos_respond(true, ['imagen' => biscochos_guardar_imagen($_FILES['imagen'] ?? [], !empty($data['dibujo']))]);
+    }
+
     if ($action === 'guardar') {
         $id = (int)($data['id'] ?? 0);
         $pid = favor_personaje_resolver($db, (string)($data['personaje'] ?? ''));
@@ -71,11 +76,14 @@ try {
         if (!isset(BISCOCHOS_VISIBILIDADES[$vis])) $vis = 'todos';
         $titulo = biscochos_str($data, 'titulo', BISCOCHOS_TITULO_MAX);
         $texto = biscochos_str($data, 'texto', BISCOCHOS_TEXTO_MAX);
-        if ($texto === '') throw new RuntimeException('La nota está vacía: Biscochos tiene que escribir algo.');
+        $pos = (string)($data['posicion'] ?? '');
+        if (!in_array($pos, BISCOCHOS_POSICIONES, true)) $pos = 'centro';
+        $imgs = biscochos_imagenes_json($data['imagenes'] ?? null);
+        if ($texto === '' && $imgs === null) throw new RuntimeException('La nota está vacía: escribe algo, sube una imagen o dibuja.');
 
         if ($id > 0) {
-            $st = $db->prepare('UPDATE BiscochosNota SET PersonajeID=?, Tipo=?, Visibilidad=?, Titulo=?, Texto=?, Editada=NOW() WHERE ID=? AND Borrada IS NULL');
-            $st->bind_param('sssssi', $pid, $tipo, $vis, $titulo, $texto, $id);
+            $st = $db->prepare('UPDATE BiscochosNota SET PersonajeID=?, Tipo=?, Visibilidad=?, Titulo=?, Texto=?, Posicion=?, Imagenes=?, Editada=NOW() WHERE ID=? AND Borrada IS NULL');
+            $st->bind_param('sssssssi', $pid, $tipo, $vis, $titulo, $texto, $pos, $imgs, $id);
             $st->execute();
             $st->close();
             $chk = $db->prepare('SELECT 1 FROM BiscochosNota WHERE ID=? AND Borrada IS NULL');
@@ -85,8 +93,8 @@ try {
             $chk->close();
             if (!$existe) throw new RuntimeException('Esa nota ya no existe. Recarga la página.');
         } else {
-            $st = $db->prepare('INSERT INTO BiscochosNota (PersonajeID, Tipo, Visibilidad, Titulo, Texto, Autor) VALUES (?,?,?,?,?,?)');
-            $st->bind_param('ssssss', $pid, $tipo, $vis, $titulo, $texto, $autor);
+            $st = $db->prepare('INSERT INTO BiscochosNota (PersonajeID, Tipo, Visibilidad, Titulo, Texto, Posicion, Imagenes, Autor) VALUES (?,?,?,?,?,?,?,?)');
+            $st->bind_param('ssssssss', $pid, $tipo, $vis, $titulo, $texto, $pos, $imgs, $autor);
             $st->execute();
             $id = (int)$st->insert_id;
             $st->close();

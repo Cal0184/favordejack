@@ -24,6 +24,8 @@ return [
             Visibilidad VARCHAR(10) NOT NULL DEFAULT 'todos',
             Titulo VARCHAR(150) NOT NULL DEFAULT '',
             Texto TEXT NOT NULL,
+            Posicion VARCHAR(10) NOT NULL DEFAULT 'centro',
+            Imagenes TEXT NULL DEFAULT NULL,
             Autor VARCHAR(100) NOT NULL DEFAULT '',
             Creada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             Editada DATETIME NULL DEFAULT NULL,
@@ -31,8 +33,12 @@ return [
             KEY idx_biscochos_personaje (PersonajeID),
             KEY idx_biscochos_creada (Creada)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        // Por si una versión de prueba de la tabla se creó sin estas columnas.
+        $cols = 0;
+        if (favor_mig_columna($db, 'BiscochosNota', 'Posicion', "VARCHAR(10) NOT NULL DEFAULT 'centro' AFTER Texto")) $cols++;
+        if (favor_mig_columna($db, 'BiscochosNota', 'Imagenes', 'TEXT NULL DEFAULT NULL AFTER Posicion')) $cols++;
         return [
-            $nueva ? 'Tabla BiscochosNota creada.' : 'La tabla BiscochosNota ya existía: sin cambios.',
+            $nueva ? 'Tabla BiscochosNota creada.' : ($cols ? "Tabla BiscochosNota completada ($cols columnas nuevas)." : 'La tabla BiscochosNota ya existía: sin cambios.'),
             'Sin cambios en personajes, saldos, inventario ni otras tablas.',
         ];
     },

@@ -68,7 +68,9 @@
         const acciones = B.admin
             ? `<div class="bis-note-actions"><button type="button" class="bis-link" data-editar="${n.id}">Editar</button><button type="button" class="bis-link bis-danger" data-borrar="${n.id}">Arrancar hoja</button></div>`
             : '';
-        return `<article class="bis-note bis-tipo-${esc(n.tipo)}">
+        const imgs = (n.imagenes || []).map((im) => `<button type="button" class="bis-img${im.dibujo ? ' is-drawing' : ''}" data-zoom="${esc(im.url)}" aria-label="${im.dibujo ? 'Ver dibujo' : 'Ver imagen'}">
+                <img src="${esc(im.url)}" alt="" loading="lazy" style="aspect-ratio:${Number(im.ratio) || 1}"></button>`).join('');
+        return `<article class="bis-note bis-tipo-${esc(n.tipo)} bis-pos-${esc(n.posicion || 'centro')}">
             ${cabeza}
             <header class="bis-note-head">
                 <span class="bis-stamp" title="${esc(t.nombre)}"><span aria-hidden="true">${esc(t.icono)}</span> ${esc(t.nombre)}</span>
@@ -76,7 +78,8 @@
                 <time datetime="${esc(n.creada)}">${esc(fecha(n.creada))}</time>
             </header>
             ${n.titulo ? `<h3>${esc(n.titulo)}</h3>` : ''}
-            <p class="bis-note-text">${esc(n.texto)}</p>
+            ${n.texto ? `<p class="bis-note-text">${esc(n.texto)}</p>` : ''}
+            ${imgs ? `<div class="bis-note-imgs${(n.imagenes || []).length === 1 ? ' is-single' : ''}">${imgs}</div>` : ''}
             <footer class="bis-note-foot"><span class="bis-sign">— Biscochos</span>${n.editada ? `<small>corregida el ${esc(fecha(n.editada))}</small>` : ''}</footer>
             ${acciones}
         </article>`;
@@ -136,6 +139,8 @@
         if (b) abrir(b.dataset.id);
     });
     sheet.addEventListener('click', (e) => {
+        const zoom = e.target.closest('[data-zoom]');
+        if (zoom) { ampliar(zoom.dataset.zoom); return; }
         const who = e.target.closest('.bis-note-who');
         if (who) { abrir(who.dataset.id); return; }
         const ed = e.target.closest('[data-editar]');
@@ -147,9 +152,45 @@
     });
     $('#bis-buscar').addEventListener('input', (e) => { state.filtro = e.target.value.trim(); pintarIndice(); });
 
-    /* ---------- Solo el DM ---------- */
+    /* ---------- Imagen ampliada ---------- */
+    const lightbox = $('#bis-lightbox');
+    function ampliar(url) {
+        if (!lightbox) { window.open(url, '_blank', 'noopener'); return; }
+        $('#bis-lightbox-img').src = url;
+        lightbox.showModal();
+    }
+    if (lightbox) {
+        $('#bis-lightbox-cerrar').addEventListener('click', () => lightbox.close());
+        lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
+    }
+
+    /* ---------- Solo quien lleva el cuaderno (DM y escribas) ---------- */
     const dlg = $('#bis-dlg');
     let editando = 0;
+    let adjuntos = []; // [{path, url, ratio, dibujo}] de la nota que se edita
+    const maxImgs = Number(B.maxImagenes) || 6;
+
+    function pintarAdjuntos() {
+        const ul = $('#f-imagenes');
+        ul.innerHTML = adjuntos.map((im, i) => `<li class="${im.dibujo ? 'is-drawing' : ''}"><img src="${esc(im.url)}" alt="">
+            <button type="button" class="bis-thumb-x" data-quitar="${i}" aria-label="Quitar ${im.dibujo ? 'dibujo' : 'imagen'}">×</button></li>`).join('');
+        const lleno = adjuntos.length >= maxImgs;
+        $('#f-dibujar').disabled = lleno;
+        $('#f-archivo').disabled = lleno;
+    }
+
+    async function subir(blob, nombre, dibujo) {
+        const fd = new FormData();
+        fd.append('action', 'imagen');
+        fd.append('csrf', B.csrf);
+        fd.append('dibujo', dibujo ? '1' : '');
+        fd.append('imagen', blob, nombre);
+        const r = await fetch(B.api, { method: 'POST', credentials: 'same-origin', body: fd, headers: { Accept: 'application/json' } });
+        let j;
+        try { j = await r.json(); } catch { throw new Error('La imagen no se pudo subir (¿pesa demasiado?).'); }
+        if (!j.ok) throw new Error(j.error || 'La imagen no se pudo subir.');
+        return j.imagen;
+    }
 
     async function enviar(datos) {
         const r = await fetch(B.api, {
@@ -175,6 +216,10 @@
         $('#f-vis').value = nota ? nota.visibilidad : 'todos';
         $('#f-titulo').value = nota ? nota.titulo : '';
         $('#f-texto').value = nota ? nota.texto : '';
+        const pos = nota ? (nota.posicion || 'centro') : 'centro';
+        document.querySelectorAll('input[name="f-pos"]').forEach((r) => { r.checked = r.value === pos; });
+        adjuntos = nota ? (nota.imagenes || []).map((im) => ({ ...im })) : [];
+        pintarAdjuntos();
         $('#f-error').hidden = true;
         dlg.showModal();
         $('#f-texto').focus();
@@ -211,6 +256,8 @@
                     action: 'guardar', id: editando, personaje: pid,
                     tipo: $('#f-tipo').value, visibilidad: $('#f-vis').value,
                     titulo: $('#f-titulo').value, texto: $('#f-texto').value,
+                    posicion: (document.querySelector('input[name="f-pos"]:checked') || {}).value || 'centro',
+                    imagenes: JSON.stringify(adjuntos.map(({ path, ratio, dibujo }) => ({ path, ratio, dibujo }))),
                 });
                 dlg.close();
                 avisar(editando ? 'Nota corregida.' : 'Biscochos anotó algo nuevo.');
@@ -223,6 +270,147 @@
                 boton.disabled = false;
             }
         });
+    }
+
+    if (dlg) {
+        $('#f-imagenes').addEventListener('click', (e) => {
+            const x = e.target.closest('[data-quitar]');
+            if (!x) return;
+            adjuntos.splice(Number(x.dataset.quitar), 1);
+            pintarAdjuntos();
+        });
+        $('#f-archivo').addEventListener('change', async (e) => {
+            const files = [...e.target.files].slice(0, maxImgs - adjuntos.length);
+            e.target.value = '';
+            $('#f-error').hidden = true;
+            for (const f of files) {
+                try {
+                    adjuntos.push(await subir(f, f.name, false));
+                    pintarAdjuntos();
+                } catch (err) {
+                    $('#f-error').textContent = err.message;
+                    $('#f-error').hidden = false;
+                }
+            }
+        });
+        $('#f-dibujar').addEventListener('click', () => abrirLienzo());
+    }
+
+    /* ---------- Lienzo para dibujar ---------- */
+    const drawDlg = $('#bis-draw');
+    const TINTAS = [['#1d1a2e', 'Tinta negra'], ['#5b3a1e', 'Sepia'], ['#8b2b20', 'Roja'], ['#24466e', 'Azul'], ['#3f5a2e', 'Verde'], ['#a07a2a', 'Dorada']];
+    let lienzo; let ctx; let trazos = []; let actual = null; let tinta = TINTAS[0][0]; let borrador = false;
+
+    function redibujar() {
+        ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+        for (const t of trazos) dibujarTrazo(t);
+    }
+    function dibujarTrazo(t) {
+        ctx.save();
+        ctx.globalCompositeOperation = t.borrar ? 'destination-out' : 'source-over';
+        ctx.strokeStyle = t.color;
+        ctx.fillStyle = t.color;
+        ctx.lineWidth = t.grosor;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const p = t.puntos;
+        if (p.length === 1) {
+            ctx.beginPath(); ctx.arc(p[0][0], p[0][1], t.grosor / 2, 0, Math.PI * 2); ctx.fill();
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(p[0][0], p[0][1]);
+            for (let i = 1; i < p.length - 1; i++) {
+                const mx = (p[i][0] + p[i + 1][0]) / 2; const my = (p[i][1] + p[i + 1][1]) / 2;
+                ctx.quadraticCurveTo(p[i][0], p[i][1], mx, my);
+            }
+            ctx.lineTo(p[p.length - 1][0], p[p.length - 1][1]);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+    function punto(e) {
+        const r = lienzo.getBoundingClientRect();
+        return [(e.clientX - r.left) * (lienzo.width / r.width), (e.clientY - r.top) * (lienzo.height / r.height)];
+    }
+    function abrirLienzo() {
+        if (!drawDlg) return;
+        trazos = [];
+        if (!lienzo) prepararLienzo();
+        redibujar();
+        $('#d-error').hidden = true;
+        drawDlg.showModal();
+    }
+    function prepararLienzo() {
+        lienzo = $('#d-lienzo');
+        ctx = lienzo.getContext('2d');
+        const cont = $('#d-tintas');
+        cont.innerHTML = TINTAS.map(([c, n], i) => `<button type="button" class="bis-ink${i === 0 ? ' is-on' : ''}" role="radio" aria-checked="${i === 0}" aria-label="${esc(n)}" title="${esc(n)}" data-tinta="${c}" style="--ink:${c}"></button>`).join('');
+        cont.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-tinta]');
+            if (!b) return;
+            tinta = b.dataset.tinta;
+            borrador = false;
+            $('#d-borrador').setAttribute('aria-pressed', 'false');
+            cont.querySelectorAll('.bis-ink').forEach((x) => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-checked', String(x === b)); });
+        });
+        $('#d-borrador').addEventListener('click', (e) => {
+            borrador = !borrador;
+            e.currentTarget.setAttribute('aria-pressed', String(borrador));
+        });
+        $('#d-deshacer').addEventListener('click', () => { trazos.pop(); redibujar(); });
+        $('#d-limpiar').addEventListener('click', () => { trazos = []; redibujar(); });
+        $('#d-cancelar').addEventListener('click', () => drawDlg.close());
+        lienzo.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            lienzo.setPointerCapture(e.pointerId);
+            const g = Number($('#d-grosor').value) || 4;
+            actual = { color: tinta, grosor: borrador ? g * 3 : g, borrar: borrador, puntos: [punto(e)] };
+            trazos.push(actual);
+            redibujar();
+        });
+        lienzo.addEventListener('pointermove', (e) => {
+            if (!actual) return;
+            const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+            for (const ev of evs) actual.puntos.push(punto(ev));
+            redibujar();
+        });
+        const fin = () => { actual = null; };
+        lienzo.addEventListener('pointerup', fin);
+        lienzo.addEventListener('pointercancel', fin);
+        $('#d-guardar').addEventListener('click', async () => {
+            if (!trazos.some((t) => !t.borrar)) { drawDlg.close(); return; }
+            const boton = $('#d-guardar');
+            boton.disabled = true;
+            try {
+                const blob = await recortado();
+                adjuntos.push(await subir(blob, 'dibujo.png', true));
+                pintarAdjuntos();
+                drawDlg.close();
+            } catch (err) {
+                $('#d-error').textContent = err.message;
+                $('#d-error').hidden = false;
+            } finally {
+                boton.disabled = false;
+            }
+        });
+    }
+    /** El dibujo recortado a lo que tiene tinta (con un margen), en PNG transparente. */
+    function recortado() {
+        const { width: w, height: h } = lienzo;
+        const px = ctx.getImageData(0, 0, w, h).data;
+        let x0 = w; let y0 = h; let x1 = -1; let y1 = -1;
+        for (let y = 0; y < h; y += 2) {
+            for (let x = 0; x < w; x += 2) {
+                if (px[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            }
+        }
+        if (x1 < 0) { x0 = 0; y0 = 0; x1 = w - 1; y1 = h - 1; }
+        const m = 24;
+        x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w - 1, x1 + m); y1 = Math.min(h - 1, y1 + m);
+        const c = document.createElement('canvas');
+        c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
+        c.getContext('2d').drawImage(lienzo, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+        return new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('No pude preparar el dibujo.'))), 'image/png'));
     }
 
     cargar();
