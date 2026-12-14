@@ -584,7 +584,18 @@
         let b;
         if ((b = t.closest('[data-cat]'))) { cambiar(() => { st.cat = b.dataset.cat; }); renderFiltros(); return; }
         if ((b = t.closest('#armFilas tr'))) return seleccionar(Number(b.dataset.id));
-        if ((b = t.closest('[data-page]'))) { st.pagina = Number(b.dataset.page); renderLista(); guardarURL(); document.querySelector('.arm-lista').scrollIntoView({ block: 'start', behavior: 'auto' }); return; }
+        if ((b = t.closest('[data-page]'))) {
+            // Cambiar de página nunca baja la pantalla. Solo sube si el inicio
+            // de la lista quedó por encima de lo visible (listas largas, móvil).
+            const siguiente = b.textContent.includes('Siguiente');
+            st.pagina = Number(b.dataset.page); renderLista(); guardarURL();
+            const lista = document.querySelector('.arm-lista');
+            if (lista && lista.getBoundingClientRect().top < 0) lista.scrollIntoView({ block: 'start', behavior: 'auto' });
+            const pg = [...$('#armPager').querySelectorAll('.arm-pg')];
+            const foco = (siguiente ? pg[1] : pg[0]);
+            (foco && !foco.disabled ? foco : pg.find(x => !x.disabled))?.focus({ preventScroll: true });
+            return;
+        }
         if ((b = t.closest('[data-def]'))) return verDefinicion(b.dataset.def);
         if ((b = t.closest('[data-ampliar]'))) {
             const o = cat.objetos.find(x => x.id === st.sel);

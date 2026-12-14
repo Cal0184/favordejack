@@ -95,7 +95,6 @@ $config = $isAdmin ? [
 <?php favor_site_bar(); ?>
 
 <header class="masthead">
-    <p class="motto motto-left" aria-hidden="true">Lex<br>Ludus<br>Societas<br>Aeterna</p>
     <div class="masthead-center">
         <div class="seal" aria-hidden="true"><?= reg_icon('scales') ?></div>
         <p class="eyebrow">Archivo oficial del gremio</p>
@@ -104,7 +103,6 @@ $config = $isAdmin ? [
         <p class="lead">Consulta rápida de reglas, ajustes y restricciones registradas para las partidas de Favor de Jack.</p>
         <?php if ($updated !== ''): ?><p class="updated">Actualizado: <?= reg_h($updated) ?></p><?php endif; ?>
     </div>
-    <p class="motto motto-right" aria-hidden="true">Mismas<br>reglas<br>más grandes<br>historias</p>
 </header>
 
 <main class="book" id="regBook">
