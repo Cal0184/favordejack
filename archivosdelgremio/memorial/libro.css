@@ -150,3 +150,21 @@ main.b .poster:hover strong{color:#7a2b2f;letter-spacing:.06em}
 .sombra-mesa{position:absolute;top:2%;bottom:8%;width:50%;z-index:2;opacity:0;pointer-events:none;background:linear-gradient(90deg,#1d0b0388,#1d0b0300 70%)}
 .sombra-mesa.izq{background:linear-gradient(270deg,#1d0b0388,#1d0b0300 70%)}
 @media(prefers-reduced-motion:reduce){.ambiente .vela,main .cartel img,#carga *{animation:none!important}}
+
+/* ============================================================
+   V4.2 · Estética de libro viejo + botón «Archivos» más grande
+   ============================================================ */
+.b aside button{background:#5b3a22;outline-color:#a88a52;color:#efdcb4;box-shadow:0 2px 0 #2e1a0d,0 3px 4px #2b170a77}
+.b aside button:hover{background:#3d2614}
+.cover{background:radial-gradient(ellipse at 50% 45%,#6b4527,#3a2212 75%,#22130a);color:#b89a5c;outline-color:#a88a52;box-shadow:inset 0 0 30px #0d0603,inset 0 0 4px #a88a5277}
+.poster strong{color:#4a2c18}
+main.b .poster:hover strong{color:#6b3a1f}
+.turn:before{background:linear-gradient(135deg,#6e4a2a 48%,#e2cc9c 51%,#b3965f 78%,#6b4a2c)}
+.manuscrito{border-color:#3d2614;background:radial-gradient(ellipse at 42% 35%,#f2e2bb,#dcc391 67%,#b7955f)}
+.manuscrito h2,.leyenda h3{color:#5a3018}
+article button{background:#5b3a22}article a{color:#6b3a1f}
+.estampa{background:radial-gradient(ellipse,#5a3a22,#2e1b0e 82%);outline-color:#a88a52}
+dialog>button{background:#3d2614}
+/* Botón para volver a Archivos: un poco más grande. */
+nav a{font-size:19px;padding:9px 15px;border-radius:6px}
+@media(max-height:550px),(max-width:750px){nav a{font-size:15px;padding:6px 10px}}
