@@ -167,6 +167,24 @@ prueba('no puede tocar el inventario de otro jugador (403)', $c === 403, "códig
 prueba('sin CSRF válido se rechaza (403)', $c === 403, "código $c");
 [$c] = $jug->pedir('admin/verificar.php');
 prueba('un jugador no entra al panel de admin (403)', $c === 403, "código $c");
+// Diarios del personaje (migración 007): crear, escribir con saneado, privacidad.
+$d = api($jug, 'inventario/api.php', ['action' => 'diary_save', 'csrf' => $csrf, 'characterId' => $propio, 'title' => 'Diario de humo', 'color' => 'vino', 'visibility' => 'privado']);
+$diarioId = (int)($d['data']['id'] ?? 0);
+prueba('crea un diario en su personaje', $diarioId > 0);
+if ($diarioId) {
+    $e = api($jug, 'inventario/api.php', ['action' => 'entry_save', 'csrf' => $csrf, 'characterId' => $propio, 'diaryId' => (string)$diarioId,
+        'title' => 'Página 1', 'html' => '<p>Hola <b>mundo</b><script>alert(1)</script><img src=x onerror=alert(1)></p>']);
+    $html = (string)($e['data']['entry']['html'] ?? '');
+    prueba('la página se guarda saneada (sin script ni onerror)', $html === '<p>Hola <strong>mundo</strong></p>', $html);
+    $anonDiarios = api($anon, 'inventario/api.php?action=diaries&characterId=' . $propio);
+    $titulos = array_column($anonDiarios['data']['diaries'] ?? [], 'title');
+    prueba('un diario privado no aparece para otros', !in_array('Diario de humo', $titulos, true));
+    [$c] = $anon->pedir('inventario/api.php?action=diary&characterId=' . $propio . '&diaryId=' . $diarioId);
+    prueba('un diario privado no se puede leer sin permiso (404)', $c === 404, "código $c");
+    api($jug, 'inventario/api.php', ['action' => 'diary_delete', 'csrf' => $csrf, 'characterId' => $propio, 'diaryId' => (string)$diarioId]);
+}
+[$c] = $jug->pedir('inventario/api.php', ['action' => 'diary_save', 'csrf' => $csrf, 'characterId' => $ajeno, 'title' => 'No debería']);
+prueba('no puede crear diarios en un personaje ajeno (403)', $c === 403, "código $c");
 
 echo "\n5. DM (admin)\n";
 $dm = new Navegador($base);

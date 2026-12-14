@@ -706,12 +706,11 @@
             const small = await shrink(file);
             const response = await apiPost('diary_image', { image: small });
             const figure = document.createElement('figure');
-            figure.className = 'diary-figura img-media';
+            figure.className = 'diario-figura img-media';
             const img = document.createElement('img');
             img.src = response.data.url;
             img.alt = '';
             const caption = document.createElement('figcaption');
-            caption.textContent = 'Escribe un pie de imagen…';
             figure.append(img, caption);
             restoreRange();
             const block = currentBlock();
