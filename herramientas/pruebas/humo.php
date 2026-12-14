@@ -98,7 +98,7 @@ $publicas = [
     'bancadigital/', 'archivosdelgremio/', 'archivosdelgremio/relaciones.php',
     'inventario/', 'tablon/', 'regulaciones/', 'regulaciones/parches.php', 'cronicas/', 'mapa/', 'rolldice/', 'armeria/',
     'tiendas/lavaritaeconomica/', 'tiendas/lapocionpicante/', 'tiendas/ladamadelasllamas/', 'tiendas/balas-y-sangre/',
-    'tiendas/emporio/', 'tiendas/gremio/',
+    'tiendas/emporio/', 'tiendas/gremio/', 'biscochos/',
 ];
 
 $anon = new Navegador($base);
@@ -165,6 +165,8 @@ if ($item) {
 prueba('no puede tocar el inventario de otro jugador (403)', $c === 403, "código $c");
 [$c] = $jug->pedir('inventario/api.php', ['action' => 'save', 'csrf' => 'token-falso', 'characterId' => $propio, 'name' => 'No debería', 'quantity' => 1]);
 prueba('sin CSRF válido se rechaza (403)', $c === 403, "código $c");
+[$c, $b] = $jug->pedir('biscochos/api.php', ['action' => 'guardar', 'csrf' => $csrf, 'personaje' => $propio, 'texto' => 'No debería']);
+prueba('un jugador no escribe en las notas de Biscochos', $c >= 400 && str_contains($b, 'administrador'), "código $c");
 [$c] = $jug->pedir('admin/verificar.php');
 prueba('un jugador no entra al panel de admin (403)', $c === 403, "código $c");
 
@@ -172,6 +174,16 @@ echo "\n5. DM (admin)\n";
 $dm = new Navegador($base);
 prueba('inicia sesión', entrar($dm, 'dm', $clave));
 foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'admin/migraciones.php', 'admin/identidad.php', 'admin/fusion.php', 'tiendas/descuentos.php', 'timetoplay/', 'tiendas/emporio/admin.php'] as $p) pagina($dm, $p);
+// Notas de Biscochos: el DM escribe; la jugadora ve la pública y la «solo su jugador» de su personaje, nunca la secreta ni la de otro.
+$csrfDm = (string)(api($dm, 'bancadigital/api.php?action=state')['csrf'] ?? '');
+$marca = bin2hex(random_bytes(3));
+foreach ([[$propio, 'todos', 'pub'], [$propio, 'dueno', 'suya'], [$propio, 'secreta', 'secreta'], [$ajeno, 'dueno', 'ajena']] as [$pj, $vis, $et]) {
+    api($dm, 'biscochos/api.php', ['action' => 'guardar', 'csrf' => $csrfDm, 'personaje' => $pj, 'visibilidad' => $vis, 'texto' => "humo-$marca-$et"]);
+}
+$vistas = [];
+foreach ((api($jug, 'biscochos/api.php?action=notas')['notas'] ?? []) as $n) if (str_starts_with((string)$n['texto'], "humo-$marca-")) $vistas[] = substr((string)$n['texto'], strlen("humo-$marca-"));
+sort($vistas);
+prueba('la jugadora ve solo las notas que le tocan', $vistas === ['pub', 'suya'], implode(',', $vistas));
 [$c, $b] = $dm->pedir('admin/migraciones.php');
 prueba('Migraciones muestra la versión del esquema', $c === 200 && str_contains($b, 'Versión de la base'), "código $c");
 [$c, $b] = $dm->pedir('admin/verificar.php?descargar=1');

@@ -38,6 +38,7 @@ tiendas/              5 tiendas antiguas + Emporio de Ecix's (emporio/) + Tienda
 armeria/              Armas y Armaduras (compendio, admin) + data/armamento.json + img/armas/
 regulaciones/         Reglamento (data/regulations.json) + Patch Notes
 cronicas/             Línea temporal (data/cronicas.json, media/cronicas/)
+biscochos/            «Las notas de Biscochos» (página oculta: enlace discreto al pie de la portada)
 mapa/                 Mapa de Waterdeep + tiendas.json (registro de tiendas para el mapa)
 rolldice/             Dados (tiradas guardadas, aviso de críticos a Discord)
 timetoplay/           Wiki privada del DM (solo admin)
@@ -64,6 +65,7 @@ respaldos/            Paquetes de exportación (fuera de Git)
 | Armas y Armaduras | `armeria/`, `includes/armeria.php` | Compendio de armas con atributo de ataque | `Arma*` (8 tablas), importa `data/armamento.json` | Ver: público; editar: admin |
 | Regulaciones | `regulaciones/` | Reglamento en forma de libro y Patch Notes editables | `data/regulations.json` | Editar: admin |
 | Línea temporal | `cronicas/` | Eventos, líneas, música e imágenes | `data/cronicas.json`, `media/cronicas/` | Editar: admin |
+| Notas de Biscochos | `biscochos/`, `includes/biscochos.php` | Comentarios del personaje Biscochos sobre los PJ; visibilidad por nota (todos / solo su jugador / secreta); borrar = ocultar | `BiscochosNota` (migración 008) | Leer: con sesión, según visibilidad; escribir: admin |
 | Mapa | `mapa/` | Mapa de Waterdeep con sellos de tiendas | `mapa/tiendas.json` | Público |
 | Dados | `rolldice/` | Tiradas, tiradas guardadas por cuenta, aviso de críticos | `TiradaGuardada` | Guardar: con sesión |
 | Panel del DM | `admin/index.php` | Pedidos y compras, deshacer, oro en lote, pago de misiones, estados, Discord | BD + JSON | Admin |

@@ -67,6 +67,7 @@ function favor_page_context(): array
         'mapa/index.php' => ['mapa', $hub, 'gremio'],
         'regulaciones/index.php' => ['reglamento', $hub, 'gremio'],
         'cronicas/index.php' => ['cronicas', $hub, 'gremio'],
+        'biscochos/index.php' => ['', $hub, 'gremio'], // página oculta: no se marca en el menú
         'perfil.php' => ['perfil', $hub, 'gremio'],
         'cuenta.php' => ['cuenta', $hub, 'gremio'],
         'login.php' => ['cuenta', $hub, 'gremio'],

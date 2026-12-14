@@ -430,6 +430,9 @@ button,summary{font:inherit}
 .guild-volume input[type=range]:focus-visible { outline: 2px solid #f4d491; outline-offset: 4px; }
 .guild-volume output { min-width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width:520px) { .guild-volume input[type=range] { width: 90px; } }
+.hidden-note{margin:26px 0 4px;text-align:center}
+.hidden-note a{color:#a99c87;opacity:.28;font:italic .8rem "EB Garamond",serif;letter-spacing:.08em;text-decoration:none;transition:opacity .4s,color .4s}
+.hidden-note a:hover,.hidden-note a:focus-visible{opacity:.9;color:#c3a16a}
 </style>
 <?php favor_head('Favor de Jack · Gremio de Aventureros'); ?>
 </head>
@@ -536,6 +539,8 @@ button,summary{font:inherit}
             <span class="nav-arrow" aria-hidden="true">›</span>
         </div>
     </nav>
+    <!-- Acceso discreto (no está en el menú): «Las notas de Biscochos». -->
+    <p class="hidden-note"><a href="<?= h(favor_base_path() . 'biscochos/') ?>" title="Un cuaderno olvidado bajo la mesa">· las notas de Biscochos ·</a></p>
 </main>
 <script>
 (() => {
