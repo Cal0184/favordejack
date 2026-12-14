@@ -15,13 +15,13 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 }
 
 $visualAssets = [
-    'background' => 'assets/ui/inventory-bg.webp',
+    'background' => 'assets/ui/inventory-bg-calido.webp',
     'parchment' => 'assets/ui/inventory-parchment.webp',
     'categories' => [
-        'combat' => 'assets/items/item-arma.webp',
-        'magic' => 'assets/items/item-magico.webp',
-        'vanity' => 'assets/items/item-vanidad.webp',
-        'utility' => 'assets/items/item-utilidad.webp',
+        'combat' => 'assets/items/item-arma-calido.webp',
+        'magic' => 'assets/items/item-magico-calido.webp',
+        'vanity' => 'assets/items/item-vanidad-calido.webp',
+        'utility' => 'assets/items/item-utilidad-calido.webp',
     ],
 ];
 
@@ -47,7 +47,7 @@ $config = [
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="#061813">
+    <meta name="theme-color" content="#1a140d">
     <title>Inventario · Favor de Jack</title>
     <link rel="stylesheet" href="assets/inventory.css<?= favor_v(__DIR__ . '/assets/inventory.css') ?>">
     <link rel="stylesheet" href="assets/movil.css<?= favor_v(__DIR__ . '/assets/movil.css') ?>">
@@ -75,9 +75,7 @@ $config = [
         <span></span><i>✦</i><span></span>
     </div>
 
-    <div class="topbar__end">
-        <span class="topbar__motto">Buenas historias<br>siempre encuentran su camino.</span>
-    </div>
+    <div class="topbar__end"></div>
 </header>
 
 <main class="inventory-app" id="inventoryApp" aria-busy="true">
@@ -128,8 +126,6 @@ $config = [
                     <div class="character-hero__identity">
                         <span class="hero-player" id="heroPlayer">Personaje</span>
                         <h2 id="heroName">—</h2>
-                        <p class="hero-meta" id="heroMeta">Inventario del personaje</p>
-                        <p class="hero-quote" id="heroQuote">“Un buen equipo abre más puertas.”</p>
                         <div class="hero-status" id="heroStatus"></div>
                     </div>
                     <div class="character-hero__actions">
@@ -145,7 +141,6 @@ $config = [
                     <div class="summary-card summary-card--equipped"><span>Equipados</span><strong id="summaryEquipped">0</strong></div>
                     <div class="summary-card summary-card--units"><span>Unidades</span><strong id="summaryUnits">0</strong></div>
                     <div class="summary-card summary-card--categories"><span>Categorías</span><strong id="summaryCategories">0</strong></div>
-                    <blockquote>“Un buen equipo<br>abre más puertas.”</blockquote>
                 </section>
             </section>
 
@@ -193,7 +188,7 @@ $config = [
                         <div>Categoría</div>
                         <div>Cantidad</div>
                         <div>Equipado</div>
-                        <div>Notas</div>
+                        <div>Descripción</div>
                         <div>Acciones</div>
                     </div>
                     <div id="itemRows"></div>

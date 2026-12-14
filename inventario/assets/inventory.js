@@ -27,8 +27,6 @@
         heroPlayer: $('heroPlayer'),
         heroName: $('heroName'),
         heroStatus: $('heroStatus'),
-        heroMeta: $('heroMeta'),
-        heroQuote: $('heroQuote'),
         bankLink: $('bankLink'),
         archiveLink: $('archiveLink'),
         importSheetLink: $('importSheetLink'),
@@ -308,7 +306,7 @@
             button.setAttribute('aria-pressed', character.id === state.currentCharacterId ? 'true' : 'false');
 
             const fallback = (character.name || '?').trim().charAt(0).toLocaleUpperCase('es') || '?';
-            const image = createImage(character.portraitUrl, character.name, {
+            const image = createImage(character.iconUrl || character.portraitUrl, character.name, {
                 wrapperClass: 'character-card__image',
                 fallback,
             });
@@ -379,10 +377,11 @@
             characterSheet.classList.add('is-revealing');
         }
         // El retrato solo se vuelve a crear si cambia; así no parpadea al actualizar.
-        const portraitKey = `${character.id}|${character.portraitUrl || ''}`;
+        const heroImage = character.iconUrl || character.portraitUrl || '';
+        const portraitKey = `${character.id}|${heroImage}`;
         if (dom.heroPortrait.dataset.portraitKey !== portraitKey) {
             dom.heroPortrait.dataset.portraitKey = portraitKey;
-            dom.heroPortrait.replaceChildren(createImage(character.portraitUrl, character.name, {
+            dom.heroPortrait.replaceChildren(createImage(heroImage, character.name, {
                 wrapperClass: 'portrait__frame',
                 fallback: (character.name || '?').charAt(0).toLocaleUpperCase('es') || '?',
                 eager: true,
@@ -390,8 +389,6 @@
         }
         dom.heroPlayer.textContent = character.ownerName || character.playerName || 'Personaje';
         dom.heroName.textContent = character.name;
-        if (dom.heroMeta) dom.heroMeta.textContent = `${character.ownerName || character.playerName || 'Aventurero'} · Inventario del personaje`;
-        if (dom.heroQuote) dom.heroQuote.textContent = '“Un buen equipo abre más puertas.”';
         dom.heroStatus.replaceChildren();
 
         const mode = document.createElement('span');

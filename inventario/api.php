@@ -43,6 +43,8 @@ function inv_character_payload(array $row): array {
         'active' => (int)($row['Activo'] ?? 1) === 1,
         'status' => favor_estado_publico(favor_estado_de((string)$row['ID'])),
         'portraitUrl' => favor_thumb_url($portraitInput),
+        // El inventario muestra el icono del personaje (cuadrado); el retrato queda de respaldo.
+        'iconUrl' => favor_asset_url((string)($row['IconUrl'] ?? '')),
     ];
 }
 
@@ -67,7 +69,7 @@ function inv_character_row(mysqli $db, string $characterId): ?array {
     $extra = favor_estado_v5($db) ? ',jd.Nombre AS DuenoNombre ' : ' ';
     $join = favor_estado_v5($db) ? ' LEFT JOIN Jugador jd ON jd.ID=p.DuenoReal ' : ' ';
     $st = $db->prepare(
-        'SELECT p.ID,p.Jugador,p.Nombre,p.PortraitUrl,p.Activo,j.Nombre AS JugadorNombre,j.Orden AS JugadorOrden,p.Orden ' . $extra
+        'SELECT p.ID,p.Jugador,p.Nombre,p.PortraitUrl,p.IconUrl,p.Activo,j.Nombre AS JugadorNombre,j.Orden AS JugadorOrden,p.Orden ' . $extra
         . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador ' . $join . 'WHERE p.ID=? LIMIT 1'
     );
     $st->bind_param('s', $characterId);
@@ -81,7 +83,7 @@ function inv_characters_for_player(mysqli $db, string $playerId): array {
     $extra = favor_estado_v5($db) ? ',jd.Nombre AS DuenoNombre ' : ' ';
     $join = favor_estado_v5($db) ? ' LEFT JOIN Jugador jd ON jd.ID=p.DuenoReal ' : ' ';
     $st = $db->prepare(
-        'SELECT p.ID,p.Jugador,p.Nombre,p.PortraitUrl,p.Activo,j.Nombre AS JugadorNombre,j.Orden AS JugadorOrden,p.Orden ' . $extra
+        'SELECT p.ID,p.Jugador,p.Nombre,p.PortraitUrl,p.IconUrl,p.Activo,j.Nombre AS JugadorNombre,j.Orden AS JugadorOrden,p.Orden ' . $extra
         . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador ' . $join . 'WHERE p.Jugador=? AND p.Activo=1 AND ' . favor_personaje_sql_vigente($db, 'p') . ' '
         . 'ORDER BY COALESCE(p.Orden,9999),p.Nombre'
     );
