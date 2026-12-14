@@ -97,50 +97,115 @@ function draw(){
  });
  prev.hidden=n===0;next.hidden=n+step()>=entries.length;
 }
+// Paso de página V4: una hoja real con dos caras (anverso = página que se va,
+// reverso = página que llega) que gira sobre el lomo, con sombras que se mueven.
+let turning=null;
+function face(page,idx,full){
+ const sheet=document.createElement('div');
+ sheet.className='leaf';sheet.inert=true;
+ sheet.style.backgroundPosition=full||idx?'right':'left';
+ sheet.style.left=full?'0':idx?'50%':'0';
+ sheet.style.transformOrigin=full?'left':idx?'left':'right';
+ if(!full&&!idx)sheet.classList.add('lomo-der');
+ for(const child of page.children)sheet.append(child.cloneNode(true));
+ const shade=document.createElement('i');shade.className='sombra-hoja';sheet.append(shade);
+ return sheet;
+}
 function move(d){
  const dest=n+d*step();
  if(dest<0||dest>=entries.length)return;
- book.querySelectorAll('.leaf,.rest').forEach(el=>el.remove());
+ if(turning)turning();
  const pages=[...book.querySelectorAll('section')];
- const side=d>0?1:0;
- function face(page,idx){
-  const sheet=document.createElement('div');
-  sheet.className='leaf';sheet.inert=true;
-  sheet.style.backgroundPosition=idx?'right':'left';
-  sheet.style.left=mobile.matches?'0':idx?'50%':'0';
-  sheet.style.transformOrigin=idx?'left':'right';
-  const content=page.firstElementChild?.cloneNode(true);
-  if(content)sheet.append(content);
-  return sheet;
- }
- const front=face(pages[mobile.matches?0:side],side);
- const rest=mobile.matches?null:face(pages[1-side],1-side);
+ const single=mobile.matches,side=d>0?1:0;
+ // Copias de lo que se ve ahora, antes de dibujar las páginas nuevas.
+ const front=face(pages[single?0:side],side,single);
+ const rest=single?null:face(pages[1-side],1-side,false);
+ const old=single?face(pages[0],0,true):null;
  n=dest;draw();
  if(reduce)return;
- if(rest){
-  book.append(rest);
-  rest.animate([{opacity:1},{opacity:1}],{duration:335}).onfinish=()=>rest.remove();
+ const back=single?null:face(pages[1-side],1-side,false);
+ const sheet=document.createElement('div');sheet.className='hoja';sheet.inert=true;
+ const cast=document.createElement('div');cast.className='sombra-mesa';
+ if(single){cast.style.left='0';cast.style.width='100%'}else{cast.style.left=side?'50%':'0';if(!side)cast.classList.add('izq')}
+ const time=single?720:980,ease='cubic-bezier(.42,.02,.3,1)',parts=[];
+ const finish=()=>{parts.forEach(a=>a.cancel());[sheet,cast,rest,old].forEach(el=>el?.remove());turning=null};
+ if(single){
+  // En móvil (una sola página): la hoja vieja se levanta y se va por el lomo (prev: la nueva entra).
+  sheet.style.transformOrigin='0 50%';
+  if(d>0){
+   sheet.append(front);
+   book.append(cast,sheet);
+  }else{
+   sheet.append(face(pages[0],0,true));
+   book.append(old,cast,sheet);
+  }
+  const out=[{transform:'rotateY(0)'},{transform:'rotateY(-62deg) skewY(-2deg)',offset:.45},{transform:'rotateY(-178deg)'}];
+  parts.push(sheet.animate(d>0?out:[...out].reverse(),{duration:time,easing:ease,fill:'both'}));
+ }else{
+  // Escritorio: la hoja gira 180° alrededor del lomo, llevando la página vieja por delante
+  // y descubriendo la nueva por detrás. La página del otro lado se queda quieta hasta que la hoja cae.
+  back.classList.add('reverso');back.style.transform='rotateY('+(side?180:-180)+'deg)';
+  sheet.append(front,back);
+  book.append(rest,cast,sheet);
+  const sign=side?-1:1;
+  parts.push(sheet.animate([
+   {transform:'rotateY(0) translateZ(0)'},
+   {transform:'rotateY('+sign*55+'deg) translateZ(18px) skewY('+(-sign*1.5)+'deg)',offset:.35},
+   {transform:'rotateY('+sign*125+'deg) translateZ(18px) skewY('+(sign*1.5)+'deg)',offset:.68},
+   {transform:'rotateY('+sign*180+'deg) translateZ(0)'}
+  ],{duration:time,easing:ease,fill:'both'}));
+  parts.push(front.querySelector('.sombra-hoja').animate([{opacity:0},{opacity:.55,offset:.5},{opacity:.55}],{duration:time,easing:ease,fill:'both'}));
+  parts.push(back.querySelector('.sombra-hoja').animate([{opacity:.55},{opacity:.55,offset:.5},{opacity:0}],{duration:time,easing:ease,fill:'both'}));
  }
- book.append(front);
- const frames=(direction)=>[
-  {transform:'rotateY(0)',filter:'brightness(1)'},
-  {transform:'rotateY('+(-direction*37)+'deg) skewY('+direction*3+'deg)',filter:'brightness(1.08) drop-shadow(8px 8px 9px #32190677)'},
-  {transform:'rotateY('+(-direction*90)+'deg) skewY('+direction*5+'deg)',filter:'brightness(.63)'}
- ];
- front.animate(frames(d),{duration:335,easing:'ease-in'}).onfinish=()=>front.remove();
- if(rest){
-  const back=face(pages[1-side],1-side);
-  book.append(back);
-  back.animate(frames(-d).reverse(),{duration:335,delay:335,fill:'backwards',easing:'ease-out'}).onfinish=()=>back.remove();
- }
+ parts.push(cast.animate([{opacity:0},{opacity:.6,offset:.3},{opacity:0}],{duration:time,easing:ease,fill:'both'}));
+ parts[0].onfinish=finish;
+ turning=finish;
 }
 prev.onclick=()=>move(-1);next.onclick=()=>move(1);mobile.onchange=draw;
 onkeydown=e=>{if(!modal.open&&['ArrowLeft','ArrowRight'].includes(e.key))move(e.key==='ArrowLeft'?-1:1)};
 book.ontouchstart=e=>x=e.touches[0].clientX;book.ontouchend=e=>{let delta=x-e.changedTouches[0].clientX;if(Math.abs(delta)>48)move(Math.sign(delta))};
 draw();
-if(!reduce&&!location.search){
+function abrirTomo(){
+ if(reduce||location.search)return;
  let c=document.createElement('div');c.className='cover';c.innerHTML='<svg viewBox="0 0 100 100" fill="currentColor"><path d="M50 8Q24 40 50 40Q72 40 50 8M39 44H61V76H39ZM23 78H77L67 85H33ZM16 33L22 39 16 45 10 39ZM84 33L90 39 84 45 78 39Z"/></svg>' ;c.style.pointerEvents='none';book.append(c);
  if(!mobile.matches)book.animate([{clipPath:'inset(0 0 0 50%)',translate:'-25% 0'},{clipPath:'inset(0 0 0 50%)',offset:.38},{clipPath:'inset(0)',translate:'0 0'}],1150);
  c.animate([{transform:'rotateY(0)'},{transform:'rotateY(0)',offset:.22},{transform:'rotateY(-175deg)',opacity:0}],1150).onfinish=()=>c.remove()
 }
-
+// Pantalla de carga: una vela encendida mientras llegan el fondo y los carteles.
+// Se retira cuando todo cargó (o a los 5 s como mucho) y entonces se abre el tomo.
+(function(){
+ const veil=document.querySelector('#carga');
+ if(!veil){abrirTomo();return}
+ let done=false;
+ const listo=()=>{
+  if(done)return;done=true;
+  veil.classList.add('fuera');
+  setTimeout(()=>{veil.remove();abrirTomo()},reduce?0:650);
+ };
+ if(document.readyState==='complete')setTimeout(listo,reduce?0:500);
+ else addEventListener('load',()=>setTimeout(listo,reduce?0:350),{once:true});
+ setTimeout(listo,5000);
+})();
+// Polvo dorado que flota a la luz de las velas (se detiene si la pestaña no se ve).
+(function(){
+ const canvas=document.querySelector('.ambiente canvas');
+ if(!canvas||reduce)return;
+ const ctx=canvas.getContext('2d');let w,h,motes=[];
+ const size=()=>{const r=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*r;canvas.height=h*r;ctx.setTransform(r,0,0,r,0,0)};
+ const nuevo=y=>({x:Math.random()*w,y:y??h+10,r:.6+Math.random()*1.8,v:.12+Math.random()*.35,s:Math.random()*6.28,a:.25+Math.random()*.5});
+ size();addEventListener('resize',size);
+ for(let i=0;i<Math.round(Math.min(60,w/22));i++)motes.push(nuevo(Math.random()*h));
+ function frame(t){
+  ctx.clearRect(0,0,w,h);
+  for(const m of motes){
+   m.y-=m.v;m.x+=Math.sin(t/2400+m.s)*.25;
+   if(m.y<-10)Object.assign(m,nuevo());
+   const glow=m.a*(.65+.35*Math.sin(t/700+m.s));
+   ctx.beginPath();ctx.fillStyle='rgba(255,206,128,'+glow.toFixed(3)+')';ctx.shadowColor='rgba(255,170,70,.8)';ctx.shadowBlur=6;
+   ctx.arc(m.x,m.y,m.r,0,6.283);ctx.fill();
+  }
+  if(!document.hidden)requestAnimationFrame(frame);
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestAnimationFrame(frame)});
+ requestAnimationFrame(frame);
+})();
