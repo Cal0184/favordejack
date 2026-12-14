@@ -85,3 +85,7 @@ tiendas/emporio/data/huellas-pares.json
 regulaciones/data/regulations.json
 tiendas/emporio/data/catalog.json
 tiendas/emporio/data/huellas.json
+
+# --- Mapa: posiciones de los sellos que guarda el admin (van en el respaldo) ---
+mapa/data/posiciones.json
+mapa/data/*.tmp

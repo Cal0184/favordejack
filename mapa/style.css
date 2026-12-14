@@ -104,7 +104,7 @@ a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inhe
 .map-viewport.dragging{cursor:grabbing}
 .map-viewport:focus-visible{outline:2px solid var(--ink-2);outline-offset:2px}
 .map-stage{position:relative;width:1000px;min-width:280px;margin:0 auto;user-select:none}
-.city-map{width:100%;height:auto;pointer-events:none;user-select:none;mix-blend-mode:multiply;filter:sepia(.12)}
+.city-map{width:100%;height:auto;pointer-events:none;user-select:none}
 
 .map-tools{position:absolute;top:20px;right:20px;z-index:40;display:flex;gap:8px;align-items:center}
 .map-compass{position:absolute;left:22px;top:22px;z-index:30;width:92px;height:92px;fill:none;stroke:#5e4529;stroke-width:1.4;color:#5e4529;opacity:.78;pointer-events:none;filter:drop-shadow(0 1px 0 rgba(255,245,220,.6));animation:compass-in 1.2s ease-out both}
@@ -161,6 +161,13 @@ a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inhe
 .coordinate-panel select{width:100%;height:36px;margin-bottom:8px;padding:0 8px;border:1px solid var(--parch-edge);border-radius:3px;background:#f5ecd6;color:var(--ink)}
 .coordinate-panel code,.coordinate-panel pre{padding:7px;border-radius:3px;background:#2a1d12;color:#f0d79f;font-size:.72rem}
 .coordinate-panel pre{margin:7px 0 0;overflow:auto;white-space:pre-wrap}
+.coordinate-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.coordinate-actions button{min-height:40px;padding:0 14px;border:0;border-radius:3px;background:var(--ink);color:var(--parch);font-weight:700;cursor:pointer}
+.coordinate-actions button:disabled{opacity:.45;cursor:default}
+.coordinate-actions a{color:var(--ink-2);text-decoration:underline}
+.coordinate-panel #editorStatus{margin:8px 0 0;color:var(--ink);font-size:.8rem}
+.edit-link{display:inline-block;margin-top:8px;color:var(--ink-2);text-decoration:underline}
+.editing-map .shop-label{opacity:1!important}
 
 /* ---------- Escritorio: todo cabe en la pantalla, sin desplazar la página ---------- */
 @media(min-width:821px){

@@ -37,6 +37,7 @@ function favor_backup_paths(): array
         'regulaciones/data/regulations.json',
         'cronicas/data/cronicas.json',
         'mapa/tiendas.json',
+        'mapa/data/posiciones.json',
         'admin/data/',
     ];
 }

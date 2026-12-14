@@ -19,7 +19,7 @@ const board=viewport.closest('.map-board');
 // En pantallas estrechas el plano nunca es más angosto que la pantalla (sin franjas grises).
 const isCompact=()=>narrow?.matches??false;
 // En el ordenador se puede alejar hasta ver el plano entero de arriba abajo.
-const fitHeightZoom=()=>{const w=baseWidth||1,ratio=(image.naturalHeight||1722)/(image.naturalWidth||913);return viewport.clientHeight/(w*ratio)};
+const fitHeightZoom=()=>{const w=baseWidth||1,ratio=(image.naturalHeight||3594)/(image.naturalWidth||2400);return viewport.clientHeight/(w*ratio)};
 const minZoom=()=>isCompact()?1:clamp(Math.min(.72,fitHeightZoom()),.3,.72);
 const maxZoom=()=>isCompact()?3:2.2;
 
@@ -211,22 +211,27 @@ tabs.forEach((t,i)=>{
  });
 });
 
-// -------- Edit mode --------
-// /favordejack/mapa/?edit=1
+// -------- Ubicar tiendas (solo admin): /mapa/?edit=1 --------
 const params=new URLSearchParams(location.search);
-const editMode=params.get('edit')==='1';
+const editCfg=window.WATERDEEP_EDIT||null;
 const panel=document.getElementById('coordinatePanel');
+const editMode=params.get('edit')==='1'&&!!editCfg&&!!panel;
 const editorShop=document.getElementById('editorShop');
 const readout=document.getElementById('coordinateReadout');
-const jsonOut=document.getElementById('coordinateJson');
+const saveBtn=document.getElementById('editorSave');
+const editStatus=document.getElementById('editorStatus');
+const moved={};
 
 function refreshEditor(id){
- const s=shopById(id);if(!s||!readout||!jsonOut)return;
+ const s=shopById(id);if(!s||!readout)return;
  readout.textContent=`x: ${Number(s.x).toFixed(2)} · y: ${Number(s.y).toFixed(2)}`;
- jsonOut.textContent=JSON.stringify({id:s.id,x:Number(s.x),y:Number(s.y)},null,2);
 }
-if(editMode&&panel&&editorShop&&readout&&jsonOut){
- panel.hidden=false;stage.style.cursor='crosshair';
+function markDirty(){
+ const n=Object.keys(moved).length;
+ if(saveBtn){saveBtn.disabled=n===0;saveBtn.textContent=n?`Guardar posiciones (${n})`:'Guardar posiciones'}
+}
+if(editMode&&editorShop&&readout){
+ panel.hidden=false;stage.style.cursor='crosshair';document.body.classList.add('editing-map');
  const requested=params.get('shop');
  if(requested&&shopById(requested))editorShop.value=requested;
  setActive(editorShop.value);
@@ -236,6 +241,11 @@ if(editMode&&panel&&editorShop&&readout&&jsonOut){
  editorShop.addEventListener('change',()=>{
    setActive(editorShop.value);refreshEditor(editorShop.value);centerShop(editorShop.value,false);
  });
+ // En el editor, un clic sobre un sello lo elige en vez de entrar a la tienda.
+ markers.forEach(m=>m.addEventListener('click',e=>{
+   e.preventDefault();e.stopPropagation();
+   editorShop.value=m.dataset.shopId||'';setActive(editorShop.value);refreshEditor(editorShop.value);
+ },true));
 
  stage.addEventListener('click',e=>{
    if(e.target.closest('.shop-marker'))return;
@@ -244,15 +254,29 @@ if(editMode&&panel&&editorShop&&readout&&jsonOut){
    const y=clamp(((e.clientY-r.top)/r.height)*100,0,100);
    const s=shopById(editorShop.value),m=markerById(editorShop.value);
    if(!s||!m)return;
-   s.x=x;s.y=y;
-   m.style.setProperty('--x',`${x}%`);m.style.setProperty('--y',`${y}%`);
-   m.dataset.shopX=x.toFixed(2);m.dataset.shopY=y.toFixed(2);
-   m.classList.toggle('open-left',x>=69);m.classList.toggle('open-down',y<=18);
-   readout.textContent=`x: ${x.toFixed(2)} · y: ${y.toFixed(2)}`;
-   jsonOut.textContent=JSON.stringify({id:s.id,x:Number(x.toFixed(2)),y:Number(y.toFixed(2))},null,2);
-   setActive(s.id);
-   m.classList.add('touch-open');
+   s.x=Number(x.toFixed(2));s.y=Number(y.toFixed(2));
+   m.style.setProperty('--x',`${s.x}%`);m.style.setProperty('--y',`${s.y}%`);
+   m.dataset.shopX=String(s.x);m.dataset.shopY=String(s.y);
+   moved[s.id]={x:s.x,y:s.y};markDirty();
+   refreshEditor(s.id);setActive(s.id);
+   if(editStatus)editStatus.textContent='Sin guardar.';
  });
+
+ saveBtn?.addEventListener('click',async()=>{
+   if(!Object.keys(moved).length)return;
+   saveBtn.disabled=true;if(editStatus)editStatus.textContent='Guardando…';
+   try{
+     const res=await fetch(editCfg.api||'api.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+       body:JSON.stringify({action:'guardar_posiciones',csrf:editCfg.csrf||'',posiciones:moved})});
+     const data=await res.json().catch(()=>({ok:false,error:'Respuesta no válida del servidor.'}));
+     if(!data.ok)throw new Error(data.error||'No se pudo guardar.');
+     Object.keys(moved).forEach(k=>delete moved[k]);markDirty();
+     if(editStatus)editStatus.textContent=`Guardado (${data.guardadas}). Ya lo ven todos.`;
+   }catch(err){
+     if(editStatus)editStatus.textContent=err.message||'No se pudo guardar.';markDirty();
+   }
+ });
+ addEventListener('beforeunload',e=>{if(Object.keys(moved).length){e.preventDefault();e.returnValue=''}});
 }
 
 // Arrastrar el plano con el ratón (en el ordenador).

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/auth-widget.php';
+require_once __DIR__ . '/lib.php';
 favor_session_start();
 favor_session_close();
 
@@ -25,6 +26,15 @@ $shops = array_values(array_filter($allShops, static function ($shop): bool {
         && !empty($shop['url'])
         && isset($shop['x'], $shop['y']);
 }));
+
+// Posiciones sobre el plano completo (mapa/data/posiciones.json, las guarda el admin desde el editor).
+$positions = mapa_posiciones();
+foreach ($shops as $i => $shop) {
+    $pos = $positions[(string)($shop['id'] ?? '')] ?? null;
+    if ($pos) { $shops[$i]['x'] = $pos['x']; $shops[$i]['y'] = $pos['y']; }
+}
+$isAdmin = (($GLOBALS['__favor_auth_widget_user'] ?? null)['role'] ?? '') === 'admin';
+$csrf = $isAdmin ? favor_csrf_if_session() : '';
 
 $pendingCount = count(array_filter($allShops, static function ($shop): bool {
     return is_array($shop) && empty($shop['enabled']);
@@ -190,6 +200,7 @@ function guideIcon(string $icon): string {
                 <p class="directory-note">
                     <i class="hint-mouse">Pasa el cursor sobre un sello para ver su ficha y haz clic para entrar. Arrastra el plano para moverte.</i><i class="hint-touch">Toca un sello para ver su ficha y tócalo otra vez para entrar. Pellizca o toca dos veces para acercar.</i><?php if ($pendingCount > 0): ?>
                     <span><?= $pendingCount ?> <?= $pendingCount === 1 ? 'tienda más está' : 'tiendas más están' ?> en camino.</span><?php endif; ?>
+                    <?php if ($isAdmin): ?><a class="edit-link" href="?edit=1">Ubicar tiendas en el plano</a><?php endif; ?>
                 </p>
                 </div>
 
@@ -258,7 +269,7 @@ function guideIcon(string $icon): string {
 
             <div class="map-viewport" id="mapViewport" tabindex="0">
                 <div class="map-stage" id="mapStage">
-                    <img class="city-map" id="mapImage" src="assets/mapa-waterdeep.webp" alt="Mapa de Waterdeep" draggable="false">
+                    <img class="city-map" id="mapImage" src="assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?>" srcset="assets/waterdeep-plano-1600.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-1600.webp') ?> 1600w, assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?> 2400w" sizes="(max-width: 820px) 200vw, 1600px" width="2400" height="3594" alt="Mapa de Waterdeep" draggable="false">
 
                     <?php foreach ($shops as $shop): ?>
                     <?php $sellers = is_array($shop['sellers'] ?? null) ? $shop['sellers'] : []; ?>
@@ -312,20 +323,27 @@ function guideIcon(string $icon): string {
     </div>
 </main>
 
+<?php if ($isAdmin): ?>
 <div class="coordinate-panel" id="coordinatePanel" hidden>
-    <strong>EDITOR DE POSICIONES</strong>
-    <span id="editorHelp">Selecciona una tienda y luego haz clic en el edificio.</span>
+    <strong>UBICAR TIENDAS</strong>
+    <span id="editorHelp">Elige una tienda y haz clic en el plano donde va. Repite con las que quieras y pulsa «Guardar».</span>
     <select id="editorShop">
         <?php foreach ($shops as $shop): ?>
             <option value="<?= h((string)$shop['id']) ?>"><?= h((string)$shop['name']) ?></option>
         <?php endforeach; ?>
     </select>
     <code id="coordinateReadout">x: -- · y: --</code>
-    <pre id="coordinateJson">{}</pre>
+    <div class="coordinate-actions">
+        <button type="button" id="editorSave" disabled>Guardar posiciones</button>
+        <a href="./">Salir</a>
+    </div>
+    <span id="editorStatus" role="status"></span>
 </div>
+<?php endif; ?>
 
 <script>
 window.WATERDEEP_SHOPS = <?= json_encode($shops, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+window.WATERDEEP_EDIT = <?= json_encode($isAdmin ? ['csrf' => $csrf, 'api' => 'api.php'] : null, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>
 <script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>" defer></script>
 </body>
