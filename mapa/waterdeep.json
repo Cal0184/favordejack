@@ -79,7 +79,7 @@
         {"nombre": "1358 DR, Tiempo de Tribulaciones", "icono": "wand", "texto": "Los dioses caminaron por la ciudad. Lo que pasó de verdad no se sabe."},
         {"nombre": "1385 DR, Plaga de Conjuros", "icono": "wand", "texto": "La magia de la ciudad cambia y las Estatuas Andantes despiertan y causan destrozos."},
         {"nombre": "1395 DR, Anatema Pútrido", "icono": "potion", "texto": "Una plaga arrasa la región y el granero de la ciudad; muere mucha gente pobre."},
-        {"nombre": "1492 DR, el tesoro de Neverember", "icono": "anvil", "texto": "Se habla de un tesoro escondido en la ciudad. No se sabe qué es verdad."},
+        {"nombre": "1492 DR, el tesoro perdido", "icono": "anvil", "texto": "Se habla de un gran tesoro escondido en algún lugar de la ciudad. Nunca se supo quién lo escondió."},
         {"nombre": "Rumor del portal", "icono": "tome", "texto": "Los Magos Rojos de Thay quisieron abrir un portal entre Suzail y Waterdeep, pero un gremio de mercaderes lo impidió."}
       ]
     }
