@@ -47,10 +47,10 @@ const BISCOCHOS_MAX_IMAGENES = 6;
 const BISCOCHOS_TITULO_MAX = 150;
 const BISCOCHOS_TEXTO_MAX = 6000;
 
-/** ¿Está aplicada la migración 008? */
+/** ¿Están aplicadas las migraciones 008 y 009 (tabla + posición e imágenes)? */
 function biscochos_lista(mysqli $db): bool
 {
-    return favor_mig_tabla_existe($db, 'BiscochosNota');
+    return favor_mig_tabla_existe($db, 'BiscochosNota') && favor_mig_columna_existe($db, 'BiscochosNota', 'Imagenes');
 }
 
 /**

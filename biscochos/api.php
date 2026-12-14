@@ -36,7 +36,7 @@ try {
     if (!favor_request_writes()) {
         favor_session_close();
         $db = favor_db();
-        if (!biscochos_lista($db)) biscochos_respond(false, ['error' => 'El cuaderno aún no está listo: falta aplicar la migración 008 en el Panel del DM.'], 503);
+        if (!biscochos_lista($db)) biscochos_respond(false, ['error' => 'El cuaderno aún no está listo: faltan migraciones: Panel del DM → Migraciones → Aplicar.'], 503);
         $personajes = biscochos_personajes($db);
         $notas = biscochos_notas($db, $user, $personajes);
         $esEscriba = biscochos_es_escriba($user);
@@ -57,7 +57,7 @@ try {
     favor_session_close();
 
     $db = favor_db();
-    if (!biscochos_lista($db)) throw new RuntimeException('Falta aplicar la migración 008 en el Panel del DM.');
+    if (!biscochos_lista($db)) throw new RuntimeException('Faltan migraciones: Panel del DM → Migraciones → Aplicar.');
     $action = (string)($data['action'] ?? '');
     $autor = (string)($admin['displayName'] ?? $admin['username'] ?? 'DM');
 
