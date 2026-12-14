@@ -113,7 +113,7 @@ function centerShop(id,open=true){
    });
    if(open){
      if(isCompact())setTimeout(()=>openMarker(m),350);
-     else{markers.forEach(x=>{if(x!==m)x.classList.remove('touch-open')});m.classList.add('touch-open')}
+     else{markers.forEach(x=>{if(x!==m)x.classList.remove('touch-open')});m.classList.add('touch-open');setTimeout(()=>placeDesktopCard(m),420)}
      if(!coarse&&!isCompact())setTimeout(()=>m.classList.remove('touch-open'),2400);
    }
  });
@@ -139,9 +139,18 @@ directory.forEach(btn=>btn.addEventListener('click',()=>{
  centerShop(btn.dataset.focusShop||'');
 }));
 
+// Ordenador: la ficha se abre hacia donde haya sitio dentro del plano (arriba/abajo, derecha/izquierda).
+function placeDesktopCard(marker){
+ if(isCompact()||editMode)return;
+ const card=marker.querySelector('.shop-card');if(!card)return;
+ const vr=viewport.getBoundingClientRect(),mr=marker.getBoundingClientRect();
+ const h=card.offsetHeight+12,w=card.offsetWidth+70;
+ marker.classList.toggle('open-down',mr.bottom-vr.top<h&&vr.bottom-mr.top>h);
+ marker.classList.toggle('open-left',vr.right-mr.right<w&&mr.left-vr.left>w);
+}
 markers.forEach(marker=>{
- marker.addEventListener('mouseenter',()=>setActive(marker.dataset.shopId||''));
- marker.addEventListener('focus',()=>setActive(marker.dataset.shopId||''));
+ marker.addEventListener('mouseenter',()=>{placeDesktopCard(marker);setActive(marker.dataset.shopId||'')});
+ marker.addEventListener('focus',()=>{placeDesktopCard(marker);setActive(marker.dataset.shopId||'')});
  if(coarse){
    marker.addEventListener('click',e=>{
      if(!marker.classList.contains('touch-open')){
@@ -182,6 +191,24 @@ search?.addEventListener('keydown',e=>{
  e.preventDefault();
  const first=document.querySelector('.dir-item:not([hidden]) [data-focus-shop]');
  if(first)first.click();
+});
+
+// -------- Pestañas del directorio: Tiendas / La ciudad --------
+const tabs=[...document.querySelectorAll('[data-dir-tab]')];
+function showTab(tab,focus=false){
+ tabs.forEach(t=>{
+   const on=t===tab;
+   t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;
+   const panelEl=document.getElementById(t.getAttribute('aria-controls')||'');if(panelEl)panelEl.hidden=!on;
+ });
+ if(focus)tab.focus();
+}
+tabs.forEach((t,i)=>{
+ t.addEventListener('click',()=>showTab(t));
+ t.addEventListener('keydown',e=>{
+   if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+   e.preventDefault();showTab(tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length],true);
+ });
 });
 
 // -------- Edit mode --------

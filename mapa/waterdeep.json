@@ -1,0 +1,85 @@
+{
+  "_nota": "Guía de la ciudad para la pestaña «La ciudad» del mapa. Texto propio, resumido del saber común de Reinos Olvidados (Waterdeep). No son datos vivos: se edita aquí y va en Git.",
+  "ciudad": {
+    "nombre": "Waterdeep",
+    "apodos": ["Ciudad de los Esplendores", "Corona del Norte"],
+    "resumen": "La mayor ciudad de la Costa de la Espada: un puerto inmenso a los pies del Monte Waterdeep, gobernado por los Señores Enmascarados y dividido en barrios llamados distritos.",
+    "datos": [
+      {"etiqueta": "Región", "valor": "Costa de la Espada, Norte de Faerûn"},
+      {"etiqueta": "Gobierno", "valor": "Señores de Waterdeep (enmascarados) y un Señor Abierto"},
+      {"etiqueta": "Bajo la ciudad", "valor": "Bajomontaña, la gran mazmorra"}
+    ]
+  },
+  "distritos": [
+    {
+      "id": "castillo",
+      "nombre": "Distrito del Castillo",
+      "icono": "guild",
+      "resumen": "El corazón del poder: gobierno, guardia y los grandes edificios de la ciudad, en la ladera del Monte Waterdeep.",
+      "lugares": ["Castillo de Waterdeep", "Palacio de Waterdeep (de Piergeiron)", "Torre del Báculo Negro", "El Portal Bostezante, la taberna que baja a Bajomontaña"]
+    },
+    {
+      "id": "mar",
+      "nombre": "Distrito del Mar",
+      "icono": "tome",
+      "resumen": "Barrio rico junto al mar, de villas, templos y grandes espectáculos.",
+      "lugares": ["Campo del Triunfo, la gran arena", "Casa de las Maravillas", "Villa Cassalanter", "Calles de templos"]
+    },
+    {
+      "id": "norte",
+      "nombre": "Distrito Norte",
+      "icono": "guild",
+      "resumen": "Tranquilo y señorial: el hogar de las familias nobles y de sus mansiones.",
+      "lugares": ["Villas de la nobleza", "Callejón del Trol (Mansión Trollskull)"]
+    },
+    {
+      "id": "comercio",
+      "nombre": "Distrito del Comercio",
+      "icono": "anvil",
+      "resumen": "El barrio de los negocios: gremios, talleres y mercaderes de toda la Costa.",
+      "lugares": ["Salones de los gremios", "Talleres y almacenes", "Mercados de oficios"]
+    },
+    {
+      "id": "muelles",
+      "nombre": "Distrito de los Muelles",
+      "icono": "swords",
+      "resumen": "Muelles, astilleros y almacenes junto al Gran Puerto. Ruidoso, peligroso y lleno de tabernas de marineros.",
+      "lugares": ["Gran Puerto de Aguas Profundas", "Astilleros y almacenes", "El Dragón Ensartado, taberna de mala fama"]
+    },
+    {
+      "id": "sur",
+      "nombre": "Distrito Sur",
+      "icono": "potion",
+      "resumen": "Barrio de caravanas, posadas y gente trabajadora, cerca de la Puerta Sur.",
+      "lugares": ["Puerta Sur", "Patios de caravanas", "Posadas de viajeros"]
+    },
+    {
+      "id": "campo",
+      "nombre": "Distrito del Campo",
+      "icono": "wand",
+      "resumen": "El barrio más pobre, levantado sobre antiguos campos; no siempre se le cuenta como distrito oficial.",
+      "lugares": ["Corrales y establos", "Callejones humildes"]
+    },
+    {
+      "id": "muertos",
+      "nombre": "Ciudad de los Muertos",
+      "icono": "guild",
+      "resumen": "El gran cementerio amurallado. De día es un parque; de noche se cierran sus puertas.",
+      "lugares": ["Mausoleos de las familias nobles", "Jardines del cementerio"]
+    },
+    {
+      "id": "ladera",
+      "nombre": "Ladera de la Montaña",
+      "icono": "anvil",
+      "resumen": "Casas construidas en las laderas norte del Monte Waterdeep.",
+      "lugares": ["Monte Waterdeep"]
+    },
+    {
+      "id": "bajoacantilado",
+      "nombre": "Bajoacantilado",
+      "icono": "potion",
+      "resumen": "Granjas y casas al pie de los acantilados del este, unidas a la ciudad por túneles.",
+      "lugares": ["Túneles del acantilado", "Granjas"]
+    }
+  ]
+}
