@@ -37,6 +37,25 @@ function cmp(bool $c, string $m): void { $c ? ok($m) : mal($m); }
 
 $db = favor_db();
 if (!favor_fusion_disponible($db)) { fwrite(STDERR, "Falta la migración 004.\n"); exit(1); }
+// Desde la migración 006 las fusiones están en solo lectura (protegen las versiones
+// históricas). Se comprueba ese bloqueo y, para ensayar la lógica, la prueba se hace
+// como en la versión 5 (solo en la base de pruebas) y al final se devuelve la versión.
+$versionReal = favor_esquema_version($db, true);
+if ($versionReal >= 6) {
+    echo "0. Bloqueo de la versión 6\n";
+    $imp = favor_fusion_impedimentos($db, $origen, $destino);
+    $bloqueado = (bool)array_filter($imp, static fn($m) => str_contains($m, 'solo lectura'));
+    echo ($bloqueado ? '  ✓ ' : '  ✗ ') . "con la versión $versionReal no se puede fusionar\n";
+    if (!$bloqueado) $fallos++;
+    $db->query("UPDATE FavorMeta SET Valor='5' WHERE Clave='schema_version'");
+    favor_esquema_version($db, true);
+}
+register_shutdown_function(static function () use ($versionReal): void {
+    if ($versionReal >= 6) {
+        $db = favor_db();
+        $db->query("UPDATE FavorMeta SET Valor='" . (int)$versionReal . "' WHERE Clave='schema_version'");
+    }
+});
 if (!favor_fusion_personaje($db, $origen) || !favor_fusion_personaje($db, $destino)) { fwrite(STDERR, "No existe $origen o $destino.\n"); exit(1); }
 
 /* --- JSON de prueba: se guardan los que hubiera y se devuelven al final --- */

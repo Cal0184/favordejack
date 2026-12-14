@@ -77,6 +77,117 @@
         return `<img class="${extra}" src="${esc(src)}" alt="${esc(character.name || '')}" loading="lazy" onerror="this.outerHTML='<div class=&quot;placeholder-art&quot; aria-hidden=&quot;true&quot;>✦</div>'">`;
     }
 
+    // El historial usa un diálogo independiente: no modifica las dimensiones del folio.
+    function portraitHistory(c) {
+        const list = Array.isArray(c?.imageHistory) ? c.imageHistory : [];
+        return list.length > 1 ? list : [];
+    }
+    function portraitHistoryButton(c, buttonClass = 'mini-button') {
+        const list = portraitHistory(c);
+        return list.length ? `<button type="button" class="${buttonClass}" data-image-history="${esc(c.id)}" aria-haspopup="dialog">Historial de imágenes (${list.length})</button>` : '';
+    }
+    const historyDialog = $('#portraitHistoryDialog');
+    const historyThumbs = $('#portraitHistoryThumbs');
+    const historyStage = $('#portraitHistoryStage');
+    const historyCompare = $('#portraitHistoryCompare');
+    const historyPrev = $('#portraitHistoryPrev');
+    const historyNext = $('#portraitHistoryNext');
+    let historyItems = [], historyIndex = 0, historyCurrent = -1, historyComparing = false;
+    let historyCharacter = '', historyFocus = null, historyLockedScroll = false;
+
+    function historyFigure(item) {
+        const figure = document.createElement('figure');
+        const img = document.createElement('img');
+        const unavailable = document.createElement('span');
+        const caption = document.createElement('figcaption');
+        img.alt = `${historyCharacter} · ${item.label}`;
+        img.referrerPolicy = 'no-referrer';
+        unavailable.textContent = 'Imagen no disponible';
+        unavailable.className = 'history-image-unavailable';
+        unavailable.hidden = true;
+        img.addEventListener('error', () => { img.hidden = true; unavailable.hidden = false; }, {once:true});
+        caption.textContent = item.label;
+        figure.append(img, unavailable, caption);
+        img.src = item.src;
+        return figure;
+    }
+    function renderHistorySelection(index, scrollThumb = true) {
+        if (!historyItems.length) return;
+        historyIndex = Math.max(0, Math.min(index, historyItems.length - 1));
+        const comparison = historyComparing && historyCurrent >= 0 && historyIndex !== historyCurrent;
+        historyStage.classList.toggle('is-comparing', comparison);
+        historyStage.replaceChildren(...(comparison ? [historyFigure(historyItems[historyCurrent]), historyFigure(historyItems[historyIndex])] : [historyFigure(historyItems[historyIndex])]));
+        historyPrev.disabled = historyIndex === 0;
+        historyNext.disabled = historyIndex === historyItems.length - 1;
+        historyCompare.hidden = historyCurrent < 0;
+        historyCompare.disabled = historyIndex === historyCurrent;
+        historyCompare.setAttribute('aria-pressed', String(comparison));
+        historyCompare.textContent = comparison ? 'Ver una imagen' : 'Comparar con la actual';
+        $('#portraitHistoryCounter').textContent = `${historyIndex + 1} / ${historyItems.length}`;
+        $$('.history-thumb', historyThumbs).forEach((button, i) => {
+            button.setAttribute('aria-pressed', String(i === historyIndex));
+            if (i === historyIndex && scrollThumb) {
+                const offset = button.offsetLeft;
+                if (offset < historyThumbs.scrollLeft) historyThumbs.scrollLeft = offset;
+                else if (offset + button.offsetWidth > historyThumbs.scrollLeft + historyThumbs.clientWidth) historyThumbs.scrollLeft = offset + button.offsetWidth - historyThumbs.clientWidth;
+            }
+        });
+    }
+    function openPortraitHistory(c, trigger = null) {
+        const list = portraitHistory(c);
+        if (!historyDialog || !list.length || historyDialog.open) return;
+        historyCharacter = c.name || 'Personaje';
+        let previous = 0;
+        historyItems = list.map(item => ({src: resolveAssetSrc(item.url), current: !!item.current, label: item.current ? 'Actual' : `Anterior ${++previous}`}));
+        historyCurrent = historyItems.findIndex(item => item.current);
+        historyComparing = false;
+        historyFocus = trigger || document.activeElement;
+        $('#portraitHistoryName').textContent = historyCharacter;
+        historyThumbs.innerHTML = historyItems.map((item,i) => `<button type="button" class="history-thumb" data-history-index="${i}" aria-pressed="false"><img src="${esc(item.src)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(item.label)}</span></button>`).join('');
+        historyLockedScroll = !document.body.classList.contains('modal-open');
+        if (historyLockedScroll) setModalOpen(true);
+        historyDialog.showModal();
+        historyThumbs.scrollLeft = 0;
+        renderHistorySelection(historyCurrent >= 0 ? historyCurrent : 0);
+        $('#portraitHistoryClose').focus({preventScroll:true});
+    }
+    historyThumbs?.addEventListener('click', e => {
+        const button = e.target.closest('[data-history-index]');
+        if (button) renderHistorySelection(Number(button.dataset.historyIndex));
+    });
+    historyPrev?.addEventListener('click', () => renderHistorySelection(historyIndex - 1));
+    historyNext?.addEventListener('click', () => renderHistorySelection(historyIndex + 1));
+    historyCompare?.addEventListener('click', () => {
+        historyComparing = !historyComparing;
+        renderHistorySelection(historyIndex, false);
+    });
+    $('#portraitHistoryClose')?.addEventListener('click', () => historyDialog.close());
+    historyDialog?.addEventListener('click', e => { if (e.target === historyDialog) historyDialog.close(); });
+    historyDialog?.addEventListener('close', () => {
+        historyStage.replaceChildren();
+        historyThumbs.replaceChildren();
+        if (historyLockedScroll) setModalOpen(false);
+        historyLockedScroll = false;
+        if (historyFocus?.isConnected) historyFocus.focus({preventScroll:true});
+        historyFocus = null;
+    });
+    // Capturar Escape antes de los demás modales: cerrar solo la galería.
+    document.addEventListener('keydown', e => {
+        if (!historyDialog?.open) return;
+        if (e.key === 'Escape') {
+            e.preventDefault(); e.stopImmediatePropagation(); historyDialog.close();
+        } else if (['ArrowLeft','ArrowRight'].includes(e.key)) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            renderHistorySelection(historyIndex + (e.key === 'ArrowRight' ? 1 : -1));
+        }
+    }, true);
+    document.addEventListener('click', e => {
+        const button = e.target.closest('[data-image-history]');
+        if (!button) return;
+        const c = characters.find(x => x.id === button.dataset.imageHistory);
+        if (c) openPortraitHistory(c, button);
+    });
+
     // ------------------------------------------------------------
     // Navegación por secciones
     // ------------------------------------------------------------
@@ -106,6 +217,118 @@
     const classFilter = $('#classFilter');
     const playerFilter = $('#playerFilter');
     const categoryFilter = $('#categoryFilter');
+    const stateFilter=document.createElement('select');
+    stateFilter.id='stateFilter';
+    stateFilter.setAttribute('aria-label','Estado del personaje');
+    stateFilter.append(new Option('Estado del personaje',''));
+    for(const value of [...new Set(characters.map(c=>c.state).filter(Boolean))].sort())stateFilter.append(new Option(value,value));
+    categoryFilter.after(stateFilter);
+
+    const archiveLabels={shortName:'Nombre corto',name:'Nombre completo',race:'Raza',raceType:'Tipo de raza',age:'Edad',sex:'Sexo',height:'Altura (m)',class:'Clase',level:'Nivel',feats:'Dotes',threat:'Nivel de amenaza',state:'Estado',str:'Fuerza',dex:'Destreza',con:'Constitución',int:'Inteligencia',wis:'Sabiduría',cha:'Carisma',description:'Descripción corta',biography:'Biografía y notas',portrait:'Retrato'};
+    const archiveDialog=document.createElement('dialog');
+    archiveDialog.id='archivoSolicitud';
+    archiveDialog.setAttribute('aria-labelledby','solicitudTitulo');
+    document.body.append(archiveDialog);
+    archiveDialog.addEventListener('keydown',e=>e.stopPropagation());
+    const style=document.createElement('style');
+    style.textContent=`
+      #archivoSolicitud{position:fixed;margin:auto;inset:0;width:min(94vw,820px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at top,#fff1cd,#ddc493);color:#382111;padding:0;border:5px double #825328;box-shadow:0 20px 65px #10070488;font:18px Georgia,serif}
+      #archivoSolicitud::backdrop{background:#130b06cf;backdrop-filter:blur(3px)}
+      #archivoSolicitud header{position:sticky;top:0;background:#4a1c22;color:#f4dfb4;padding:14px 18px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:2}
+      #archivoSolicitud h2{margin:0;overflow-wrap:anywhere;font:600 21px Cinzel,Georgia,serif}
+      #archivoSolicitud header button{font-size:26px;border:0;background:none;color:inherit;cursor:pointer}
+      #archivoSolicitud section{padding:clamp(14px,3vw,28px)}
+      #archivoSolicitud .grupo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+      #archivoSolicitud label{display:block;font-size:16px}
+      #archivoSolicitud :is(input,select,textarea){display:block;max-width:100%;width:100%;min-width:0;margin-top:5px;padding:9px;border:1px solid #a67d49;background:#fffae7;border-radius:4px;color:#321f16;font:16px Georgia}
+      #archivoSolicitud h3{color:#6c2630;border-bottom:1px solid #aa8250;padding:5px 0;margin:22px 0 12px;font-size:19px}
+      #archivoSolicitud article{overflow-wrap:anywhere;padding:12px;background:#fff4d550;border:1px solid #b38f60;border-radius:6px;margin-bottom:16px}
+      #archivoSolicitud .diff{display:grid;grid-template-columns:1fr 1fr;gap:14px;white-space:pre-wrap;font-size:16px;line-height:1.45}
+      #archivoSolicitud .diff span{min-width:0;padding:9px;background:#fff8e297}
+      #archivoSolicitud .diff b{display:block;font-size:13px;color:#77352c}
+      #archivoSolicitud img{width:100%;max-height:210px;object-fit:contain}
+      #archivoSolicitud footer{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+      #archivoSolicitud [role=alert]{color:#76222c;font-weight:bold}
+      @media(max-width:500px){#archivoSolicitud .grupo{grid-template-columns:repeat(2,minmax(0,1fr))}#archivoSolicitud .diff{grid-template-columns:1fr}}
+    `;
+    document.head.append(style);
+    function archiveOpen(title,html){
+        archiveDialog.innerHTML='<header><h2 id="solicitudTitulo">'+esc(title)+'</h2><button type="button" aria-label="Cerrar">×</button></header><section>'+html+'<p role="alert"></p></section>';
+        $('header button',archiveDialog).onclick=()=>archiveDialog.close();
+        if(!archiveDialog.open)archiveDialog.showModal();
+        archiveDialog.scrollTop=0;
+    }
+    async function archiveApi(action,id='',body=new FormData()){
+        body.set('action',action);body.set('id',id);body.set('csrf',S.csrf);
+        const res=await fetch('caracteristicas.php',{method:'POST',body,credentials:'same-origin'});
+        const data=await res.json();
+        if(!data.ok)throw Error(data.error||'No se pudo procesar el expediente.');
+        return data;
+    }
+    async function proposeFile(c){
+        try{
+            const {values,states,pending,revision,preview}=await archiveApi('read',c.id);
+            if(pending){archiveOpen(c.name,'<p>El DM aún está revisando tu solicitud.</p>');return}
+            const group=(title,keys)=>'<h3>'+title+'</h3><div class="grupo">'+keys.map(k=>{
+                const number=['height','level','feats','str','dex','con','int','wis','cha'].includes(k);
+                const input=k==='state'?'<select name="state">'+states.map(s=>'<option '+(s===values.state?'selected':'')+'>'+esc(s)+'</option>').join('')+'</select>':
+                    '<input name="'+k+'" value="'+esc(values[k])+'" '+(number?'type="number" min="0" step="'+(k==='height'?'0.01':'1')+'"':'')+(['name','shortName'].includes(k)?' required':'')+'>';
+                return '<label>'+archiveLabels[k]+input+'</label>';
+            }).join('')+'</div>';
+            archiveOpen('Modificar archivo · '+c.name,`<form>
+             <p>Tu expediente conservará los datos actuales hasta que el DM apruebe la propuesta.</p>
+             ${group('Identidad y aspecto',['shortName','name','race','raceType','sex','age','height'])}
+             ${group('Aventurero',['class','level','feats','threat','state'])}
+             ${group('Características',['str','dex','con','int','wis','cha'])}
+             <h3>Historia</h3>
+             <label>Descripción corta<textarea name="description" maxlength="255">${esc(values.description)}</textarea></label>
+             <label>Biografía y notas<textarea name="biography" rows="5">${esc(values.biography)}</textarea></label>
+             <h3>Retrato</h3>${preview?'<img alt="Retrato actual" src="'+esc(preview)+'">':''}
+             <label>Reemplazar imagen (opcional)<input type="file" name="file" accept="image/jpeg,image/png,image/webp"></label>
+             <footer><button class="ink-button" type="submit">Enviar al DM</button></footer></form>`);
+            const form=$('form',archiveDialog);
+            form.onsubmit=async ev=>{
+                ev.preventDefault();const fd=new FormData(form);fd.set('revision',revision);
+                const btn=$('button',form);btn.disabled=true;
+                try{
+                    await archiveApi('send',c.id,fd);
+                    archiveOpen('Solicitud enviada','<p>El DM recibirá los cambios para revisarlos.</p>');
+                    if(isAdmin)refreshInbox();
+                }catch(e){$('[role=alert]',archiveDialog).textContent=e.message;btn.disabled=false;archiveDialog.scrollTop=archiveDialog.scrollHeight}
+            };
+        }catch(e){showToast(e.message,true)}
+    }
+    const inbox=document.createElement('button');
+    async function refreshInbox(open=false){
+        try{
+            const {items}=await archiveApi('list');
+            inbox.textContent='Solicitudes de edición ('+items.length+')';
+            if(!open)return;
+            archiveOpen('Solicitudes de edición',items.length?items.map((p,i)=>`<article><strong>${esc(p.name)}</strong> · ${esc(p.author)}
+              ${Object.entries(p.changes).map(([k,v])=>{
+                const old=k==='portrait'?characters.find(c=>c.id===p.id)?.portrait:p.before[k];
+                const print=x=>!x?'—':k==='portrait'?'<img alt="Retrato" src="'+esc(x)+'">':esc(x);
+                return '<h3>'+esc(archiveLabels[k])+'</h3><div class="diff"><span><b>Actual al enviar</b>'+print(old)+'</span><span><b>Propuesta</b>'+print(k==='portrait'?p.preview:v)+'</span></div>';
+              }).join('')}
+              <footer><button class="ink-button" data-i="${i}" value="approve">Aprobar</button><button class="ink-button subtle" data-i="${i}" value="reject">Rechazar</button></footer>
+              <p role="alert"></p></article>`).join(''):'<p>No hay solicitudes pendientes.</p>');
+            $$('[data-i]',archiveDialog).forEach(btn=>btn.onclick=async()=>{
+                const p=items[btn.dataset.i],article=btn.closest('article');
+                if(!confirm((btn.value==='approve'?'¿Aprobar':'¿Rechazar')+' los cambios de '+p.name+'?'))return;
+                const fd=new FormData();fd.set('request',p.request);
+                $$('button',article).forEach(b=>b.disabled=true);
+                try{
+                    await archiveApi(btn.value,p.id,fd);
+                    if(btn.value==='approve')location.reload();else refreshInbox(true);
+                }catch(e){$('[role=alert]',article).textContent=e.message;$$('button',article).forEach(b=>b.disabled=false)}
+            });
+        }catch(e){showToast(e.message,true)}
+    }
+    if(isAdmin){
+        inbox.className='ink-button';inbox.id='solicitudes';inbox.type='button';inbox.textContent='Solicitudes de edición';
+        $('#resultCount').after(inbox);inbox.onclick=()=>refreshInbox(true);refreshInbox();
+    }
+
     const resultCount = $('#resultCount');
     const emptyState = $('#emptyState');
     const characterPrev = $('#characterPrev');
@@ -148,6 +371,7 @@
         const q = normalize(searchInput?.value || '');
         if (classFilter?.value && c.class !== classFilter.value) return false;
         if (playerFilter?.value && c.player !== playerFilter.value) return false;
+        if (stateFilter.value && c.state!==stateFilter.value) return false;
         if (categoryFilter?.value && (c.category || 'Personaje') !== categoryFilter.value) return false;
         if (!q) return true;
         return normalize([c.name, c.shortName, c.player, c.handle, c.race, c.raceType, c.class, c.threat, c.state, c.category].join(' ')).includes(q);
@@ -211,12 +435,13 @@
         renderCharacterPager(visible.length, pageCount);
     }
 
-    [searchInput, classFilter, playerFilter, categoryFilter].forEach(control => control?.addEventListener(control.tagName === 'INPUT' ? 'input' : 'change', () => renderCharacters(0, true)));
+    [searchInput, classFilter, playerFilter, categoryFilter, stateFilter].forEach(control => control?.addEventListener(control.tagName === 'INPUT' ? 'input' : 'change', () => renderCharacters(0, true)));
     $('#clearFilters')?.addEventListener('click', () => {
         if (searchInput) searchInput.value = '';
         if (classFilter) classFilter.value = '';
         if (playerFilter) playerFilter.value = '';
         if (categoryFilter) categoryFilter.value = '';
+        stateFilter.value='';
         renderCharacters(0, true);
     });
 
@@ -269,6 +494,7 @@
                     <p class="folio-kicker">Archivo de ${esc(c.player || 'miembro desconocido')}</p>
                     <h2 class="folio-name" id="characterModalName">${esc(c.name)}</h2>
                     <p class="folio-subtitle">${esc([raceLine, classLine].filter(Boolean).join(' — ') || 'Información no registrada')}</p>
+                    ${portraitHistoryButton(c, 'folio-action')}
                     <div class="status-line">
                         ${c.category === 'NPC' ? '<span class="wax-label">NPC</span>' : ''}
                         ${c.state ? `<span class="wax-label state">${esc(c.state)}</span>` : ''}
@@ -299,6 +525,12 @@
                     ${c.updated ? `<p class="folio-footer">Última anotación: ${esc(c.updated)}</p>` : ''}
                 </div>
             </div>`;
+        if(isLogged && c.category!=='NPC' && S.user?.playerId && c.playerId===S.user.playerId){
+            const edit=document.createElement('button');
+            edit.className='folio-action primary';edit.type='button';
+            edit.textContent='Modificar archivo';edit.onclick=()=>proposeFile(c);
+            $('.stats-grid',characterModalContent).after(edit);
+        }
         // Si el retrato aún no ha llegado, al cargar no debe agrandar el folio
         // (movía "Ir a su Banca" bajo el cursor y sacaba una barra de scroll).
         const portrait = $('.folio-art img', characterModalContent);
@@ -550,9 +782,9 @@
     }
     function missionEntry(m) {
         const participants = (m.participants || []).map(p => `
-            <button type="button" class="participant-chip" data-participant-id="${esc(p.id)}" title="${esc(p.reward || '')}">
+            <button type="button" class="participant-chip" data-participant-id="${esc(p.id)}" data-participant-version="${esc(p.versionId || '')}" title="${esc(p.reward || '')}">
                 ${p.portrait ? `<img src="${esc(p.portrait)}" alt="">` : ''}
-                <span><strong>${esc(p.name)}</strong>${p.reward ? `<small>${esc(p.reward)}</small>` : ''}</span>
+                <span><strong>${esc(p.name)}</strong>${p.class || p.level ? `<small>${esc([p.class, p.level ? `Nivel ${p.level}` : ''].filter(Boolean).join(' · '))}</small>` : ''}${p.reward ? `<small>${esc(p.reward)}</small>` : ''}</span>
             </button>`).join('');
         return `
             <article class="mission-entry" data-mission-search="${esc(normalize([m.name, m.type, m.state, ...(m.participants || []).map(p => p.name)].join(' ')))}">
@@ -777,6 +1009,7 @@
                 </div>
                 <div class="admin-row-actions">
                     <button class="mini-button admin-edit-button" type="button" data-edit-character="${esc(c.id)}">Editar expediente</button>
+                    ${portraitHistory(c).length ? `<button class="mini-button" type="button" data-image-history="${esc(c.id)}">Historial de imágenes (${portraitHistory(c).length})</button>` : ''}
                 </div>
             </div>`;
     }
@@ -980,8 +1213,11 @@
                     <div>
                         <strong>${isNew ? 'Retrato del personaje' : esc(model.player || 'Jugador no registrado')}</strong>
                         <p>Selecciona o arrastra un JPG, PNG o WebP. La web lo enviará sola al servidor y guardará su ruta.</p>
+                        ${!isNew && model.versionesDisponibles ? '<p class="help-text">Al cambiar el retrato y guardar, la imagen anterior se conservará en el historial.</p>' : ''}
                     </div>
                 </div>
+
+                ${isNew ? '' : portraitHistoryButton(model)}
 
                 <label class="portrait-upload-zone" id="portraitUploadZone" for="adminPortraitFile">
                     <input id="adminPortraitFile" name="portraitFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
@@ -1645,10 +1881,16 @@
         if (returnView === 'admin' && isAdmin) switchView('admin');
     }
 
+    if (isAdmin && new URLSearchParams(location.search).get('view') === 'admin') switchView('admin');
     const requestedCharacter = new URLSearchParams(location.search).get('character');
     if (requestedCharacter) {
         const c = characters.find(x => x.id === requestedCharacter);
-        if (c) openCharacter(c);
+        if (c) {
+            openCharacter(c);
+            if (new URLSearchParams(location.search).get('imagenes') === '1') {
+                openPortraitHistory(c, $('[data-image-history]', characterModalContent));
+            }
+        }
     } else if (location.hash.startsWith('#personaje=')) {
         const id = decodeURIComponent(location.hash.slice('#personaje='.length));
         const c = characters.find(x => x.id === id);

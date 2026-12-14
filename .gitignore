@@ -86,6 +86,10 @@ regulaciones/data/regulations.json
 tiendas/emporio/data/catalog.json
 tiendas/emporio/data/huellas.json
 
+# --- Carteles del Memorial: los pone el DM en el servidor (no se suben en paquetes) ---
+archivosdelgremio/memorial/*.png
+!archivosdelgremio/memorial/mesa.png
+
 # --- Mapa: posiciones de los sellos que guarda el admin (van en el respaldo) ---
 mapa/data/posiciones.json
 mapa/data/*.tmp
