@@ -4,7 +4,8 @@ declare(strict_types=1);
 /*
  * «Las notas de Biscochos»: página oculta (no está en el menú; se llega por un
  * enlace discreto al pie de la portada). Biscochos deja aquí sus comentarios y
- * observaciones sobre los personajes de los jugadores. Escribe solo el DM.
+ * observaciones sobre los personajes de los jugadores. Escriben el DM y los
+ * escribas de Biscochos (BISCOCHOS_ESCRIBAS en includes/biscochos.php).
  */
 
 header('Cache-Control: no-store');
@@ -14,7 +15,7 @@ require_once dirname(__DIR__) . '/includes/biscochos.php';
 
 favor_session_start();
 $user = favor_current_user();
-$isAdmin = $user !== null && ($user['role'] ?? '') === 'admin';
+$isAdmin = biscochos_es_escriba($user); // admin o escriba: ve todo y escribe
 $csrf = $isAdmin ? favor_csrf() : '';
 favor_session_close();
 

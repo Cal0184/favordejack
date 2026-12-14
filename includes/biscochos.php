@@ -5,11 +5,12 @@ declare(strict_types=1);
  * «Las notas de Biscochos»: el personaje Biscochos (lo lleva el DM) deja
  * comentarios y observaciones sobre los personajes de los jugadores.
  *
- * - Escribe solo el admin (quien controla a Biscochos).
+ * - Escriben el admin y los «escribas» de Biscochos (BISCOCHOS_ESCRIBAS):
+ *   ven a todos los personajes y todas las notas, y pueden escribir.
  * - Cada nota tiene una visibilidad:
  *     todos   → la lee cualquier miembro con sesión.
  *     dueno   → solo el dueño real del personaje (y el admin).
- *     secreta → solo el admin (borradores de Biscochos).
+ *     secreta → solo el admin y los escribas (borradores de Biscochos).
  * - Borrar no elimina la fila: marca Borrada (se puede recuperar a mano).
  * - La tabla BiscochosNota la crea la migración 008 (Panel del DM → Migraciones).
  */
@@ -30,8 +31,14 @@ const BISCOCHOS_TIPOS = [
 const BISCOCHOS_VISIBILIDADES = [
     'todos' => 'Todo el gremio',
     'dueno' => 'Solo su jugador',
-    'secreta' => 'Secreta (solo el DM)',
+    'secreta' => 'Secreta (Biscochos y el DM)',
 ];
+/**
+ * Jugadores (Jugador.ID) que, además del admin, llevan el cuaderno de Biscochos:
+ * ven a todos los personajes y todas las notas, y pueden escribir y corregir.
+ * Cal, 14-12-2026: dar acceso a Drive (J008). Para añadir a otro, sumar su ID aquí.
+ */
+const BISCOCHOS_ESCRIBAS = ['J008'];
 const BISCOCHOS_TITULO_MAX = 150;
 const BISCOCHOS_TEXTO_MAX = 6000;
 
@@ -79,11 +86,19 @@ function biscochos_personajes(mysqli $db): array
     return $out;
 }
 
+/** ¿Lleva $user el cuaderno? (admin o jugador en BISCOCHOS_ESCRIBAS) */
+function biscochos_es_escriba(?array $user): bool
+{
+    if (!$user) return false;
+    if (($user['role'] ?? '') === 'admin') return true;
+    return in_array((string)($user['playerId'] ?? ''), BISCOCHOS_ESCRIBAS, true);
+}
+
 /** ¿Puede $user leer esta nota? $personaje es la fila de biscochos_personajes() (o null). */
 function biscochos_puede_leer(?array $user, array $nota, ?array $personaje): bool
 {
     if (!$user) return false;
-    if (($user['role'] ?? '') === 'admin') return true;
+    if (biscochos_es_escriba($user)) return true;
     if ($nota['visibilidad'] === 'todos') return true;
     if ($nota['visibilidad'] !== 'dueno' || !$personaje) return false;
     $jugador = (string)($user['playerId'] ?? '');

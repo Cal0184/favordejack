@@ -4,8 +4,8 @@ declare(strict_types=1);
 /*
  * API de «Las notas de Biscochos».
  *   GET  ?action=notas           → personajes + notas que el usuario puede leer.
- *   POST {action:'guardar', …}   → crear o editar una nota (solo admin).
- *   POST {action:'borrar', id}   → ocultar una nota (solo admin; la fila se conserva).
+ *   POST {action:'guardar', …}   → crear o editar una nota (admin o escriba).
+ *   POST {action:'borrar', id}   → ocultar una nota (admin o escriba; la fila se conserva).
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -38,12 +38,12 @@ try {
         if (!biscochos_lista($db)) biscochos_respond(false, ['error' => 'El cuaderno aún no está listo: falta aplicar la migración 008 en el Panel del DM.'], 503);
         $personajes = biscochos_personajes($db);
         $notas = biscochos_notas($db, $user, $personajes);
-        $esAdmin = ($user['role'] ?? '') === 'admin';
+        $esEscriba = biscochos_es_escriba($user);
         // Un jugador no necesita saber quién es dueño de cada personaje ajeno.
         $lista = array_map(static fn(array $p): array => [
             'id' => $p['id'], 'nombre' => $p['nombre'], 'estado' => $p['estado'], 'imagen' => $p['imagen'],
             'mio' => $p['dueno'] !== '' && $p['dueno'] === (string)($user['playerId'] ?? ''),
-        ] + ($esAdmin ? ['duenoNombre' => $p['duenoNombre']] : []), array_values($personajes));
+        ] + ($esEscriba ? ['duenoNombre' => $p['duenoNombre']] : []), array_values($personajes));
         biscochos_respond(true, ['personajes' => $lista, 'notas' => $notas]);
     }
 
@@ -51,7 +51,8 @@ try {
     if (!is_array($data) && $_POST) $data = $_POST; // también acepta un formulario normal
     if (!is_array($data)) throw new RuntimeException('Pedido no válido.');
     favor_verify_csrf((string)($data['csrf'] ?? ''));
-    $admin = favor_require_admin();
+    $admin = favor_require_login();
+    if (!biscochos_es_escriba($admin)) throw new RuntimeException('Solo Biscochos (y el DM) escribe en este cuaderno.');
     favor_session_close();
 
     $db = favor_db();

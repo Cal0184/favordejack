@@ -166,7 +166,7 @@ prueba('no puede tocar el inventario de otro jugador (403)', $c === 403, "códig
 [$c] = $jug->pedir('inventario/api.php', ['action' => 'save', 'csrf' => 'token-falso', 'characterId' => $propio, 'name' => 'No debería', 'quantity' => 1]);
 prueba('sin CSRF válido se rechaza (403)', $c === 403, "código $c");
 [$c, $b] = $jug->pedir('biscochos/api.php', ['action' => 'guardar', 'csrf' => $csrf, 'personaje' => $propio, 'texto' => 'No debería']);
-prueba('un jugador no escribe en las notas de Biscochos', $c >= 400 && str_contains($b, 'administrador'), "código $c");
+prueba('un jugador no escribe en las notas de Biscochos', $c >= 400 && str_contains($b, 'Solo Biscochos'), "código $c");
 [$c] = $jug->pedir('admin/verificar.php');
 prueba('un jugador no entra al panel de admin (403)', $c === 403, "código $c");
 
