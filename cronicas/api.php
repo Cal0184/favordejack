@@ -59,6 +59,12 @@ try {
             : 'Pedido no válido.');
     }
     favor_verify_csrf((string)($in['csrf'] ?? ''));
+    if(in_array($in['action']??'', ['proposals','propose','approve','reject'],true)){
+        $user=favor_require_login();
+        favor_session_close();
+        require_once __DIR__.'/propuestas.php';
+        cr_propose($in,$user);
+    }
     favor_require_admin();
     favor_session_close();
 
@@ -198,7 +204,7 @@ try {
 
     cr_respond(false, ['error' => 'Acción desconocida.'], 400);
 } catch (Throwable $e) {
-    $msg = $e instanceof RuntimeException ? $e->getMessage() : 'Error interno. Inténtalo otra vez.';
-    if (!$e instanceof RuntimeException) error_log('cronicas/api.php: ' . $e);
+    $msg = $e instanceof RuntimeException && !($e instanceof mysqli_sql_exception) ? $e->getMessage() : 'Error interno. Inténtalo otra vez.';
+    if ($e instanceof mysqli_sql_exception || !$e instanceof RuntimeException) error_log('cronicas/api.php: ' . $e);
     cr_respond(false, ['error' => $msg], 400);
 }

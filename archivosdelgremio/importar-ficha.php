@@ -64,6 +64,7 @@ try {
     $players = ficha_players($db, $user);
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (!$_POST && !$_FILES) throw new RuntimeException('La solicitud excede el límite del servidor. Prueba con un PDF más pequeño.');
         favor_verify_csrf((string)($_POST['csrf'] ?? ''));
         $action = (string)($_POST['step'] ?? '');
         $pending = $_SESSION['ficha_import'] ?? [];
@@ -75,21 +76,25 @@ try {
             if ($code !== UPLOAD_ERR_OK || !is_uploaded_file((string)$file['tmp_name'])) throw new RuntimeException('No se pudo subir el archivo (código ' . $code . ').');
             if ((int)$file['size'] > FICHA_MAX_BYTES) throw new RuntimeException('El PDF debe pesar menos de 15 MB.');
             $bytes = (string)file_get_contents((string)$file['tmp_name']);
-            $parsed = ficha_interpret(FichaPdfReader::fields($bytes));
+            $review = ficha_review($_POST['recognized'] ?? '');
+            if (!preg_match('~%%EOF~', substr($bytes, -4096))) throw new RuntimeException('El documento está incompleto. Vuelve a exportarlo como PDF.');
+            $parsed = ficha_interpret(array_replace(FichaPdfReader::fields($bytes, (bool)$review), $review));
+            if (count($parsed['items']) > 300) throw new RuntimeException('Se detectaron más de 300 objetos. Revisa el texto del equipo.');
             $token = bin2hex(random_bytes(16));
             if (!@move_uploaded_file((string)$file['tmp_name'], ficha_storage_dir() . '/tmp-' . $token . '.pdf')) {
                 throw new RuntimeException('El servidor no pudo guardar el PDF temporalmente.');
             }
-            $entry = ['user' => (int)$user['id'], 'file' => (string)$file['name']];
+            $entry = ['review' => $review, 'user' => (int)$user['id'], 'file' => (string)$file['name']];
             favor_session_write(static function () use ($token, $entry): void {
                 $list = array_slice((array)($_SESSION['ficha_import'] ?? []), -4, null, true);
                 $list[$token] = $entry;
                 $_SESSION['ficha_import'] = $list;
             });
-            $guess = ficha_guess_character($characters, (string)$parsed['name']);
+            $matches = array_filter($characters, static fn($c) => ficha_guess_character([$c], (string)$parsed['name']) !== null);
+            $guess = count($matches) === 1 ? reset($matches)['ID'] : null;
             if ($selectedId === '' || !in_array($selectedId, array_column($characters, 'ID'), true)) $selectedId = (string)($_POST['character'] ?? '');
             if ($selectedId === '' || !in_array($selectedId, array_column($characters, 'ID'), true)) $selectedId = (string)$guess;
-            $target = $selectedId !== '' ? 'existing' : 'new';
+            $target = $selectedId !== '' || $characters ? 'existing' : 'new';
             $step = 'preview';
         } elseif ($action === 'preview' || $action === 'apply') {
             $token = (string)($_POST['token'] ?? '');
@@ -97,9 +102,11 @@ try {
             if (!isset($pending[$token]) || (int)$pending[$token]['user'] !== (int)$user['id'] || !is_file($path)) {
                 throw new RuntimeException('La subida caducó. Vuelve a elegir el PDF.');
             }
-            $parsed = ficha_interpret(FichaPdfReader::fields((string)file_get_contents($path)));
+            $review = $pending[$token]['review'] ?? [];
+            $parsed = ficha_interpret(array_replace(FichaPdfReader::fields((string)file_get_contents($path), (bool)$review), $review));
             $target = ($_POST['target'] ?? '') === 'new' ? 'new' : 'existing';
             $selectedId = (string)($_POST['characterId'] ?? '');
+            if (!in_array($selectedId, array_column($characters, 'ID'), true)) $selectedId = '';
             $selectedPlayer = (string)($_POST['playerId'] ?? $selectedPlayer);
             $step = 'preview';
 
@@ -155,7 +162,7 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#061813">
+    <meta name="theme-color" content="#271621">
     <title>Importar ficha · Favor de Jack</title>
     <link rel="icon" href="<?= h($base) ?>favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -167,15 +174,11 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
 </head>
 <body>
 <?php favor_site_bar(); ?>
-<header class="fx-top">
-    <nav>
-        <a class="fx-btn hide-sm" href="<?= h($base) ?>inventario/">Inventario</a>
-    </nav>
-</header>
+
 
 <main class="fx-wrap">
     <ol class="fx-steps" aria-label="Pasos">
-        <?php foreach ([1 => 'Subir ficha', 2 => 'Revisar cambios', 3 => 'Listo'] as $n => $label): ?>
+        <?php foreach ([1 => 'Leer ficha', 2 => 'Revisar cambios', 3 => 'Listo'] as $n => $label): ?>
             <li class="<?= $n === $stepNo ? 'on' : ($n < $stepNo ? 'done' : '') ?>"<?= $n === $stepNo ? ' aria-current="step"' : '' ?>><i><?= $n < $stepNo ? '✓' : $n ?></i><span><?= h($label) ?></span></li>
         <?php endforeach; ?>
     </ol>
@@ -184,38 +187,53 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
 
 <?php if ($step === 'upload'): ?>
     <form class="fx-card" method="post" enctype="multipart/form-data" id="uploadForm">
-        <div class="fx-head"><span class="ico" aria-hidden="true">📜</span><h2>Sube la ficha del personaje</h2></div>
-        <p class="fx-lead">La web lee la ficha y te muestra qué cambiaría en el Archivo y el Inventario. No se guarda nada hasta que lo confirmes.</p>
         <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
         <input type="hidden" name="step" value="preview">
         <input type="hidden" name="character" value="<?= h($selectedId) ?>">
-        <label class="fx-drop" id="drop">
-            <span class="seal" aria-hidden="true">📜</span>
-            <strong>Arrastra aquí el PDF o pulsa para elegirlo</strong>
-            <span class="fx-muted">Ficha oficial de D&amp;D 5e rellenable · hasta 15 MB</span>
-            <span class="file" id="fileName"></span>
-            <input type="file" name="ficha" id="fileInput" accept="application/pdf,.pdf" required>
-        </label>
-        <div class="fx-tips">
-            <div class="fx-tip"><b>Archivo</b>Clase, nivel, raza, características e historia.</div>
-            <div class="fx-tip"><b>Inventario</b>Armas, armadura y equipo. Los conjuros y el dinero no se cuentan como objetos.</div>
-            <div class="fx-tip"><b>Hoja</b>CA, PG, habilidades, rasgos y conjuros, para verlos en el Archivo.</div>
-        </div>
-        <div class="fx-actionbar">
-            <p>Las fichas escaneadas o escritas a mano no se pueden leer.</p>
-            <div class="btns"><button class="fx-btn fx-btn--primary" type="submit">Leer ficha</button></div>
+        <input type="hidden" name="recognized" id="recognized">
+        <div id="reader">
+            <div class="front">
+                <span>✦ &nbsp; Archivos del Gremio &nbsp; ✦</span>
+                <h1>Importar ficha</h1>
+                <p>Lee tu ficha de D&amp;D y revisa los datos antes de guardarlos.</p>
+            </div>
+            <label class="fx-drop" id="drop">
+                <svg width="65" height="65" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <path d="M16 5h22l11 11v40H16z M38 5v12h11 M22 23h20 M22 29h14 M22 35h8 M22 41h7"/>
+                  <circle cx="43" cy="42" r="11" fill="#f6e8c8"/><path d="m51 50 10 10M43 36v12m-6-6h12"/>
+                </svg>
+                <strong>Arrastra aquí tu ficha</strong>
+                <span>PDF rellenable, impreso o escaneado · Hasta 15 MB</span>
+                <span class="fx-btn fx-btn--primary">Elegir PDF</span>
+                <input type="file" name="ficha" id="fileInput" accept="application/pdf,.pdf" required>
+            </label>
+            <div id="reset" hidden><span id="filename"></span><button id="changePDF" type="button">Cambiar PDF</button></div>
+            <progress id="spin" hidden aria-label="Procesando"></progress>
+            <div id="status" role="status"></div>
+            <button id="fallback" class="fx-btn fx-btn--primary">Leer formulario PDF</button>
+            <div id="review" hidden>
+                <div class="spread" id="spread">
+                    <aside>
+                        <div class="tools"><button type="button" id="prev" aria-label="Página anterior">‹</button><span id="pageNo"></span><button type="button" id="following" aria-label="Página siguiente">›</button><button type="button" id="zoom">Ampliar</button></div>
+                        <div id="view"></div>
+                        <button type="button" id="scan">Buscar datos faltantes con OCR</button>
+                        <details><summary>Ver o pegar texto</summary>
+                        <textarea id="transcript" aria-label="Texto de la ficha" rows="7" placeholder="Nombre: Elara&#10;Clase: Barda 5&#10;Fuerza: 12"></textarea>
+                        <button type="button" id="parse">Completar campos vacíos</button></details>
+                    </aside>
+                    <section><h2 id="total" tabindex="-1"></h2>
+                        <p>Comprueba las cifras y los datos marcados con «posición». Deja en blanco lo que desconozcas.</p>
+                        <div id="editor"></div>
+                    </section>
+                </div>
+                <div class="fx-actionbar"><p id="hint">Indica el nombre para seguir.</p>
+                <button class="fx-btn fx-btn--primary" id="next" disabled>Comparar cambios →</button></div>
+            </div>
+            <p class="foot">El reconocimiento se realiza en tu dispositivo. El PDF se envía al gremio al comparar cambios.</p>
+            <p class="foot">Español e inglés · Hasta 10 páginas de texto u OCR · La escritura a mano puede fallar.</p>
         </div>
     </form>
-    <script>
-        (function () {
-            var drop = document.getElementById('drop'), input = document.getElementById('fileInput'), out = document.getElementById('fileName');
-            function show() { out.textContent = input.files && input.files[0] ? '✓ ' + input.files[0].name : ''; }
-            input.addEventListener('change', show);
-            ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('drag'); }); });
-            ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove('drag'); }); });
-            drop.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(); } });
-        })();
-    </script>
+    <script type="module" src="lector/lectura.js?v=<?= (int)filemtime(__DIR__.'/lector/lectura.js') ?>"></script>
 
 <?php elseif ($step === 'done' && $result): ?>
     <div class="fx-card">
@@ -234,6 +252,7 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
 
 <?php elseif ($step === 'preview' && $plan): ?>
     <form method="post" id="importForm">
+        <p class="fx-note">Al confirmar se reemplazarán la hoja y el PDF anteriores. Marca solo los objetos que quieras añadir.</p>
         <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
         <input type="hidden" name="token" value="<?= h($token) ?>">
         <input type="hidden" name="step" value="apply" id="stepField">
@@ -264,7 +283,7 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
 
         <section class="fx-card">
             <div class="fx-head"><span class="ico" aria-hidden="true">⚑</span><h2>¿De quién es esta ficha?</h2></div>
-            <p class="fx-lead">Elige si la ficha actualiza a un personaje que ya está en la web o si crea uno nuevo.</p>
+            <p class="fx-lead"><?= $selectedId === '' && $characters ? 'No hay una coincidencia única. Elige tu personaje o marca Crear si todavía no está en el gremio.' : 'Comprueba el destino antes de confirmar.' ?></p>
             <div class="fx-choices">
                 <label class="fx-choice">
                     <span class="t"><input type="radio" name="target" value="existing" <?= $target === 'existing' ? 'checked' : '' ?> <?= $characters ? '' : 'disabled' ?>> Actualizar un personaje</span>
@@ -301,7 +320,7 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
             <?php elseif (!$plan['fields']): ?>
                 <p class="fx-lead">Todo coincide: el expediente ya tiene los mismos datos que la ficha. No se cambiará nada.</p>
             <?php else: ?>
-                <p class="fx-lead">Nada se pisa sin que lo elijas. En cada dato marca qué versión quieres conservar; los datos que no aparecen aquí ya coinciden y no se tocan.</p>
+                <p class="fx-lead"><?php if (!$isAdmin): ?>El DM debe aprobar los cambios al expediente. La hoja y los objetos elegidos se guardan al confirmar.<?php endif; ?> En cada dato marca qué versión quieres conservar; los datos que no aparecen aquí ya coinciden y no se tocan.</p>
                 <div class="fx-summary">
                     <?php if ($fieldsNew): ?><span class="fx-pill"><?= count($fieldsNew) ?> dato(s) que faltan en el Archivo</span><?php endif; ?>
                     <?php if ($fieldsDiff): ?><span class="fx-pill warn"><?= count($fieldsDiff) ?> dato(s) distintos</span><?php endif; ?>
@@ -331,15 +350,15 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
 
         <section class="fx-card">
             <div class="fx-head"><span class="ico" aria-hidden="true">▣</span><h2>Inventario</h2></div>
-            <p class="fx-lead">Nunca se borra nada del inventario. Revisa lo que se añadirá; lo que no es un objeto queda aparte.</p>
+            <p class="fx-lead">Elige los objetos que quieres añadir. El dinero permanece en la Banca.</p>
 
             <?php if ($groups['nuevo']): ?>
                 <div class="fx-group">
-                    <h3>Se añadirán <span class="n"><?= count($groups['nuevo']) ?></span></h3>
+                    <h3>Objetos disponibles <span class="n"><?= count($groups['nuevo']) ?></span></h3>
                     <div class="fx-items">
                         <?php foreach ($groups['nuevo'] as $it): ?>
                             <label class="fx-item">
-                                <input type="checkbox" name="items[]" value="<?= (int)$it['index'] ?>" checked aria-label="Añadir <?= h($it['name']) ?>">
+                                <input type="checkbox" name="items[]" value="<?= (int)$it['index'] ?>" aria-label="Añadir <?= h($it['name']) ?>">
                                 <img src="<?= h(category_image($it['category'])) ?>" alt="" loading="lazy">
                                 <span><span class="nm"><?= h($it['name']) ?></span><?php if ($it['description'] !== ''): ?><span class="ds"><?= h($it['description']) ?></span><?php endif; ?></span>
                                 <span class="meta"><span class="fx-qty">×<?= (int)$it['quantity'] ?></span><span class="fx-pill mute"><?= h($it['category']) ?></span><?php if ($it['equipped']): ?><span class="fx-pill">Equipado</span><?php endif; ?></span>
@@ -443,7 +462,7 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
                 var f = form.querySelectorAll('input[name^="field["][value=sheet]:checked').length;
                 var parts = [];
                 if (form.querySelector('input[name=target][value=new]:checked')) parts.push('el personaje nuevo con su expediente');
-                if (f) parts.push(f + ' dato(s) del expediente');
+                if (f) parts.push(f + ' dato(s) del expediente<?= $isAdmin ? '' : ' para revisión del DM' ?>');
                 if (n) parts.push(n + ' objeto(s) nuevos');
                 document.getElementById('actionSummary').textContent = parts.length ? 'Se guardarán ' + parts.join(' y ') + ', más la Hoja.' : 'Solo se guardará la Hoja del personaje.';
             }

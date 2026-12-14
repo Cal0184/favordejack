@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/includes/versiones.php';
 require_once __DIR__ . '/session.php';
 require_once dirname(__DIR__) . '/includes/assets.php';
 require_once dirname(__DIR__) . '/includes/imagenes.php';
@@ -566,6 +567,8 @@ try {
                 }
             }
 
+            if (favor_estado_v5($db) && (!$oldRow || (int)$oldRow['Activo'] !== $active)) favor_estado_desde_banca($db, $id);
+            favor_version_registrar($db,$id,'banca',(string)($user['username'] ?? ''),'Actualización desde Banca');
             $db->commit();
         } catch (Throwable $e) {
             $db->rollback();
@@ -573,7 +576,7 @@ try {
         }
 
         // Archivar o reactivar en la Banca se anota también en Archivos.
-        if ($oldRow) favor_estado_desde_banca($db, $id);
+        if ($oldRow && !favor_estado_v5($db)) favor_estado_desde_banca($db, $id);
         respond([
             'ok' => true,
             'character' => fetch_character($db, $id),
@@ -633,13 +636,14 @@ try {
             $stmt->execute();
             $stmt->close();
 
+            if (favor_estado_v5($db)) favor_estado_desde_banca($db, $characterId);
             $db->commit();
         } catch (Throwable $e) {
             $db->rollback();
             throw $e;
         }
 
-        favor_estado_desde_banca($db, $characterId);
+        if (!favor_estado_v5($db)) favor_estado_desde_banca($db, $characterId);
         respond(['ok' => true, 'character' => fetch_character($db, $characterId)]);
     }
 
@@ -791,6 +795,8 @@ try {
                 }
                 $stmt->execute();
                 $stmt->close();
+                if (favor_estado_v5($db) && (!$oldRow || (int)$oldRow['Activo'] !== $active)) favor_estado_desde_banca($db, $id);
+                favor_version_registrar($db,$id,'banca',(string)($user['username'] ?? ''),'Actualización desde Banca');
             }
             $db->commit();
         } catch (Throwable $e) {
@@ -798,7 +804,7 @@ try {
             throw $e;
         }
 
-        foreach ($statusChanged as $changedId) favor_estado_desde_banca($db, $changedId);
+        if (!favor_estado_v5($db)) foreach ($statusChanged as $changedId) favor_estado_desde_banca($db, $changedId);
         respond(['ok' => true, 'characters' => fetch_characters($db, $user)]);
     }
 
