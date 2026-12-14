@@ -101,8 +101,6 @@ function guideIcon(string $icon): string {
     return '<svg class="ico" aria-hidden="true" focusable="false"><use href="#ico-' . $icon . '"/></svg>';
 }
 
-$isAdmin = (($GLOBALS['__favor_auth_widget_user'] ?? null)['role'] ?? '') === 'admin';
-$roll20 = 'https://app.roll20.net/campaigns/details/20586133/-';
 ?>
 <!doctype html>
 <html lang="es">
@@ -134,11 +132,6 @@ $roll20 = 'https://app.roll20.net/campaigns/details/20586133/-';
             <p class="map-kicker"><?= h((string)(($city['apodos'] ?? [])[0] ?? 'Ciudad de los Esplendores')) ?></p>
             <h1>Waterdeep</h1>
             <p>Mapa comercial del gremio</p>
-        </div>
-        <div class="header-actions">
-            <span class="header-count"><b><?= count($shops) ?></b> de <?= count($allShops) ?> tiendas abiertas</span>
-            <?php if ($isAdmin): ?><a class="head-link" href="<?= favor_base_path() ?>tiendas/descuentos.php">Descuentos</a><?php endif; ?>
-            <a class="head-link" href="<?= h($roll20) ?>" target="_blank" rel="noopener noreferrer" title="Sede del Gremio: abrir la campaña en Roll20">Roll20 <span aria-hidden="true">↗</span></a>
         </div>
     </header>
 
