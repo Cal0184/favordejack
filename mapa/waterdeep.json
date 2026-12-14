@@ -1,85 +1,101 @@
 {
-  "_nota": "Guía de la ciudad para la pestaña «La ciudad» del mapa. Texto propio, resumido del saber común de Reinos Olvidados (Waterdeep). No son datos vivos: se edita aquí y va en Git.",
+  "_nota": "Guía de la pestaña «La ciudad» del mapa. Solo lo que el DM marcó como canon de la campaña (documento «Waterdeep: qué es canon en mi campaña», 2026-12-14). No son datos vivos: se edita aquí y va en Git.",
   "ciudad": {
     "nombre": "Waterdeep",
     "apodos": ["Ciudad de los Esplendores", "Corona del Norte"],
-    "resumen": "La mayor ciudad de la Costa de la Espada: un puerto inmenso a los pies del Monte Waterdeep, gobernado por los Señores Enmascarados y dividido en barrios llamados distritos.",
+    "resumen": "La ciudad más importante del Norte: un gran puerto a los pies del Monte Waterdeep, gobernado por los Señores Enmascarados y dividido en distritos.",
     "datos": [
-      {"etiqueta": "Región", "valor": "Costa de la Espada, Norte de Faerûn"},
-      {"etiqueta": "Gobierno", "valor": "Señores de Waterdeep (enmascarados) y un Señor Abierto"},
-      {"etiqueta": "Bajo la ciudad", "valor": "Bajomontaña, la gran mazmorra"}
+      {"etiqueta": "Año actual", "valor": "1495 DR (últimos meses)"},
+      {"etiqueta": "Región", "valor": "Costa de la Espada Norte; sus tierras llegan a unos 160 km de las murallas"},
+      {"etiqueta": "Población", "valor": "Más de 100.000 en la ciudad; con los alrededores, más de un millón"},
+      {"etiqueta": "Pueblos", "valor": "Humanos 64 %, enanos 10 %, elfos 10 %, medianos 5 %, semielfos 5 %, gnomos 3 %, semiorcos 2 %"},
+      {"etiqueta": "Moneda", "valor": "Sol (ppt) = 10 dragones (po) = 20 sambars (pe) = 100 fragmentos (pp) = 1000 nibs (pc)"},
+      {"etiqueta": "Importa", "valor": "Grano, ganado, cuero, mineral y madera"},
+      {"etiqueta": "Exporta", "valor": "Cerveza, armas, telas, pescado, muebles, cerámica y metales"}
     ]
   },
-  "distritos": [
+  "secciones": [
     {
-      "id": "castillo",
-      "nombre": "Distrito del Castillo",
-      "icono": "guild",
-      "resumen": "El corazón del poder: gobierno, guardia y los grandes edificios de la ciudad, en la ladera del Monte Waterdeep.",
-      "lugares": ["Castillo de Waterdeep", "Palacio de Waterdeep (de Piergeiron)", "Torre del Báculo Negro", "El Portal Bostezante, la taberna que baja a Bajomontaña"]
+      "id": "gobierno",
+      "titulo": "Gobierno y defensa",
+      "entradas": [
+        {"nombre": "Señores Enmascarados", "icono": "guild", "texto": "Un consejo de 16 señores secretos que gobierna oculto tras yelmos mágicos. Nadie sabe quiénes son."},
+        {"nombre": "Los Gobernadores", "icono": "guild", "texto": "Laeral Silverhand, la antigua Señora Abierta, desapareció hace unos años. Desde entonces la cara pública de la ciudad es un «Gobernador».", "lista": ["Anterior: Jonathan", "Actual: Richard Dickson"]},
+        {"nombre": "Magistrados («Togas Negras»)", "icono": "tome", "texto": "Juzgan y dictan sentencia, escoltados por la Guardia. Se puede apelar a la Corte de los Señores, pero una apelación frívola se castiga."},
+        {"nombre": "Guardia, Vigilancia y gremios", "icono": "swords", "texto": "La Guardia es el ejército de la ciudad (murallas, puertas y caminos) y la Vigilancia, la policía de las calles. Hoy los gremios oficiales también pueden hacer arrestos."},
+        {"nombre": "Fuerza Gris", "icono": "wand", "texto": "Unos doce lanzadores de conjuros y guerreros de élite para las misiones más delicadas."},
+        {"nombre": "Caballería de Grifos", "icono": "swords", "texto": "Muy pocos jinetes de grifo: son las fuerzas superespeciales de la ciudad."},
+        {"nombre": "Estatuas Andantes", "icono": "anvil", "texto": "Ocho estatuas gigantes que pueden despertar para defender la ciudad. Las controlaba el Báculo Negro, que desapareció junto a Laeral."},
+        {"nombre": "Salvaguarda de Ahghairon", "icono": "wand", "texto": "Un escudo mágico que protege la ciudad de los dragones."},
+        {"nombre": "Aventureros", "icono": "guild", "texto": "Hay muchos grupos de aventureros en la ciudad, pero ninguno es muy famoso."},
+        {"nombre": "El puerto", "icono": "anvil", "texto": "Atracar cuesta 1 pc por cada 3 m de quilla a la semana. Las máquinas voladoras casi no existen: son muy raras."}
+      ]
     },
     {
-      "id": "mar",
-      "nombre": "Distrito del Mar",
-      "icono": "tome",
-      "resumen": "Barrio rico junto al mar, de villas, templos y grandes espectáculos.",
-      "lugares": ["Campo del Triunfo, la gran arena", "Casa de las Maravillas", "Villa Cassalanter", "Calles de templos"]
+      "id": "gremios",
+      "titulo": "Gremios y facciones",
+      "entradas": [
+        {"nombre": "Orden del Guantelete", "icono": "swords", "texto": "Gremio oficial, sobre todo de paladines. Conocida por su poder militar, su riqueza y su defensa de la justicia."},
+        {"nombre": "Alianza de los Lores", "icono": "guild", "texto": "Gremio oficial político y militar que preserva el orden, la seguridad y la estabilidad. Waterdeep es el miembro más fuerte de esta coalición de ciudades de la Costa."},
+        {"nombre": "Enclave Esmeralda", "icono": "potion", "texto": "Gremio oficial que protege la naturaleza, cuida su equilibrio y combate lo que lo amenaza."},
+        {"nombre": "Guardia del Eclipse", "icono": "swords", "texto": "Gremio oficial prestigioso y selectivo, especializado en cazar grandes monstruos y criaturas peligrosas."},
+        {"nombre": "Per-Favore", "icono": "guild", "texto": "Gremio oficial de reciente creación, de aventureros muy distintos entre sí que destacan por su ferocidad ante las grandes amenazas."},
+        {"nombre": "Arpistas y Fajas Rojas", "icono": "tome", "texto": "Sociedades secretas que reúnen a aventureros de la ciudad."},
+        {"nombre": "Gremio de Xanathar", "icono": "wand", "texto": "Banda criminal de un contemplador. El primer Xanathar cayó, pero su gremio sigue siendo la organización criminal más poderosa."},
+        {"nombre": "Zhentarim", "icono": "swords", "texto": "Red de mercenarios y contrabandistas, rival de Xanathar."},
+        {"nombre": "Shard Shunners", "icono": "potion", "texto": "Banda de medianos hombres-rata."},
+        {"nombre": "Crimen en las calles", "icono": "wand", "texto": "No hay gremio de ladrones oficial y, como los Señores son secretos, ningún criminal se fía de su socio. Hubo un gremio de asesinos, pero ya desapareció."},
+        {"nombre": "Comerciantes libres", "icono": "anvil", "texto": "Caravaneros y tiendas que trabajan fuera de los gremios."}
+      ]
     },
     {
-      "id": "norte",
-      "nombre": "Distrito Norte",
-      "icono": "guild",
-      "resumen": "Tranquilo y señorial: el hogar de las familias nobles y de sus mansiones.",
-      "lugares": ["Villas de la nobleza", "Callejón del Trol (Mansión Trollskull)"]
+      "id": "nobleza",
+      "titulo": "Nobleza",
+      "entradas": [
+        {"nombre": "Las casas nobles", "icono": "guild", "texto": "76 familias nobles, muchas más antiguas que la propia ciudad: los Amcathra, los Cassalanter (prestamistas), los Wands (magos) y otras."},
+        {"nombre": "Casa Sehkeltafk", "icono": "tome", "texto": "Nobleza menor, especializada en matemáticas, economía y contabilidad para familias nobles más importantes. Su posición la levantaron generaciones de trabajo, desde el abuelo de Allon, y la afianzaron el ascenso de su padre y los matrimonios políticos. Son ambiciosos, desprecian a las clases bajas, tienen tradición de estudio y magia, arreglan matrimonios para ganar influencia y protegen el prestigio del apellido.", "lista": ["Brardelm Sehkeltafk, padre, mago", "Kalise Saintille, madre (fallecida), hechicera", "Bheisad Sehkeltafk, hermano mayor, hechicero", "Arden Sehkeltafk, hermano mayor, brujo", "Carami Sehkeltafk, hermana mayor, clériga", "Allon Sehkeltafk, hijo menor, duelista"]}
+      ]
     },
     {
-      "id": "comercio",
-      "nombre": "Distrito del Comercio",
-      "icono": "anvil",
-      "resumen": "El barrio de los negocios: gremios, talleres y mercaderes de toda la Costa.",
-      "lugares": ["Salones de los gremios", "Talleres y almacenes", "Mercados de oficios"]
+      "id": "vida",
+      "titulo": "Vida en la ciudad",
+      "entradas": [
+        {"nombre": "Transporte", "icono": "anvil", "texto": "Carros de dos pisos con rutas fijas (2 a 4 nibs), coches de alquiler de dos plazas (hasta 6 fragmentos) y carruajes de lujo que se alquilan por día."},
+        {"nombre": "Calles", "icono": "tome", "texto": "Calles anchas con tráfico de día y de noche, vigiladas por la Vigilancia. El gremio de escribas pone carteles en cada esquina."},
+        {"nombre": "Templos", "icono": "guild", "texto": "Oghma, Tyr, Tempus, Gond, Selûne, Mystra, Silvanus, Mielikki, Lathander, Sune y Tymora, entre otros; y el Plinto, un templo abierto a todas las fes."},
+        {"nombre": "Cultos oscuros", "icono": "wand", "texto": "Cyric, Shar, Auril, Umberlee, el Culto del Dragón y otros se reúnen en secreto."},
+        {"nombre": "La gente", "icono": "guild", "texto": "Sociables, firmes y francos, siempre atentos al próximo gran negocio. Las mujeres visten con mucha elegancia: sedas, pieles y joyas según la estación."},
+        {"nombre": "Bajomontaña y el Portal Bostezante", "icono": "swords", "texto": "La gran mazmorra bajo la ciudad. Se baja desde la taberna del Portal Bostezante."},
+        {"nombre": "Fiestas de la ciudad", "icono": "potion", "texto": "Además de las fiestas del calendario de Harptos:", "lista": ["Martillo 1: Escudo de Invierno (año nuevo, se queda en casa)", "Alturiak 14: Gran Juerga (música, baile y dulces)", "Ches 1: Rhyestertide (Lathander)", "Ches 19: Día Feérico", "Ches 21–30: Fleetswake, la fiesta del mar (regatas y bailes)", "Tarsakh 1–10: Waukeentide", "Mirtul 6–9: el Arado y la Carrera (carreras en la ciudad)", "Kythorn 1: Trolltide (niños disfrazados de trol piden dulces)", "Kythorn 14: Día de los Gremios", "Kythorn 20: Caída del Dragón (desfiles y hogueras)", "Flamerule 1: Día de los Fundadores (concursos de disfraces)", "Flamerule 3–5: Sornyn", "Flamerule 7: Noche de Lliira (bailes)", "Eleasias 1: Día de Ahghairon (violetas en su torre)", "Eleint 21: Espadas Brillantes (torneos y reclutamiento de la Guardia)", "Primera helada: Bendición de Auril (todos de blanco)", "Marpenoth 3: Día de las Maravillas (inventos de Gond)", "Marpenoth 7: Stoneshar", "Marpenoth 10: Reinado del Desgobierno (Beshaba)", "Marpenoth 15: Día de los Dioses (oraciones)", "Marpenoth 30: Noche de los Mentirosos (disfraces)", "Uktar 20: Última Gavilla (banquetes en casa)", "Luna llena de Uktar: Consagración de Selûne", "Nightal 11: Howldown (Malar)", "Nightal 20: Simril"]}
+      ]
     },
     {
-      "id": "muelles",
-      "nombre": "Distrito de los Muelles",
-      "icono": "swords",
-      "resumen": "Muelles, astilleros y almacenes junto al Gran Puerto. Ruidoso, peligroso y lleno de tabernas de marineros.",
-      "lugares": ["Gran Puerto de Aguas Profundas", "Astilleros y almacenes", "El Dragón Ensartado, taberna de mala fama"]
-    },
-    {
-      "id": "sur",
-      "nombre": "Distrito Sur",
-      "icono": "potion",
-      "resumen": "Barrio de caravanas, posadas y gente trabajadora, cerca de la Puerta Sur.",
-      "lugares": ["Puerta Sur", "Patios de caravanas", "Posadas de viajeros"]
-    },
-    {
-      "id": "campo",
-      "nombre": "Distrito del Campo",
-      "icono": "wand",
-      "resumen": "El barrio más pobre, levantado sobre antiguos campos; no siempre se le cuenta como distrito oficial.",
-      "lugares": ["Corrales y establos", "Callejones humildes"]
-    },
-    {
-      "id": "muertos",
-      "nombre": "Ciudad de los Muertos",
-      "icono": "guild",
-      "resumen": "El gran cementerio amurallado. De día es un parque; de noche se cierran sus puertas.",
-      "lugares": ["Mausoleos de las familias nobles", "Jardines del cementerio"]
-    },
-    {
-      "id": "ladera",
-      "nombre": "Ladera de la Montaña",
-      "icono": "anvil",
-      "resumen": "Casas construidas en las laderas norte del Monte Waterdeep.",
-      "lugares": ["Monte Waterdeep"]
-    },
-    {
-      "id": "bajoacantilado",
-      "nombre": "Bajoacantilado",
-      "icono": "potion",
-      "resumen": "Granjas y casas al pie de los acantilados del este, unidas a la ciudad por túneles.",
-      "lugares": ["Túneles del acantilado", "Granjas"]
+      "id": "historia",
+      "titulo": "Historia",
+      "entradas": [
+        {"nombre": "Fundación", "icono": "tome", "texto": "Waterdeep se levantó sobre la antigua ciudad élfica de Aelinthaldaar. Fue granjas, luego la Fortaleza Manosangrienta y después la Fortaleza de Nimoar; el nombre viene de su puerto profundo. El Monte Waterdeep está lleno de túneles de los enanos Melairkyn."},
+        {"nombre": "1032 DR, el primer Señor", "icono": "guild", "texto": "El mago Ahghairon toma el poder y Waterdeep se convierte en una ciudad de verdad."},
+        {"nombre": "1248–1273 DR, Guerras de los Gremios", "icono": "swords", "texto": "Los gremios toman la ciudad y casi la destruyen; tras el caos llegan los Señores Enmascarados."},
+        {"nombre": "1358 DR, Tiempo de Tribulaciones", "icono": "wand", "texto": "Los dioses caminaron por la ciudad. Lo que pasó de verdad no se sabe."},
+        {"nombre": "1385 DR, Plaga de Conjuros", "icono": "wand", "texto": "La magia de la ciudad cambia y las Estatuas Andantes despiertan y causan destrozos."},
+        {"nombre": "1395 DR, Anatema Pútrido", "icono": "potion", "texto": "Una plaga arrasa la región y el granero de la ciudad; muere mucha gente pobre."},
+        {"nombre": "1492 DR, el tesoro de Neverember", "icono": "anvil", "texto": "Se habla de un tesoro escondido en la ciudad. No se sabe qué es verdad."},
+        {"nombre": "Rumor del portal", "icono": "tome", "texto": "Los Magos Rojos de Thay quisieron abrir un portal entre Suzail y Waterdeep, pero un gremio de mercaderes lo impidió."}
+      ]
     }
+  ],
+  "distritos": [
+    {"id": "castillo", "nombre": "Distrito del Castillo", "icono": "guild", "resumen": "El centro del gobierno, en el Monte Waterdeep. Aquí viven muchos aventureros retirados, como Mirt el Prestamista.", "lugares": ["Castillo de Waterdeep", "Palacio de Piergeiron", "Torre del Báculo Negro"]},
+    {"id": "mar", "nombre": "Distrito del Mar", "icono": "tome", "resumen": "El distrito más rico: templos, nobles nuevos y villas de aventureros.", "lugares": ["Campo del Triunfo, la gran arena", "Templos de la ciudad"]},
+    {"id": "norte", "nombre": "Distrito Norte", "icono": "guild", "resumen": "El barrio de la nobleza y sus villas, lejos del ruido del puerto.", "lugares": ["Villas de las familias nobles"]},
+    {"id": "comercio", "nombre": "Distrito del Comercio", "icono": "anvil", "resumen": "El barrio comercial de la ciudad.", "lugares": ["Tiendas y talleres", "Salones de los gremios"]},
+    {"id": "muelles", "nombre": "Distrito de los Muelles", "icono": "swords", "resumen": "Muelles, astilleros y almacenes del Gran Puerto. Bajo el agua del puerto vive una ciudad de sirénidos.", "lugares": ["Gran Puerto de Waterdeep", "Astilleros y almacenes"]},
+    {"id": "sur", "nombre": "Distrito Sur", "icono": "potion", "resumen": "Caravaneros y comerciantes junto a la Puerta Sur.", "lugares": ["Puerta Sur", "Patios de caravanas"]},
+    {"id": "campo", "nombre": "Distrito del Campo", "icono": "wand", "resumen": "El más pobre, entre dos murallas del norte, con mucho crimen. No es un distrito oficial.", "lugares": []},
+    {"id": "muertos", "nombre": "Ciudad de los Muertos", "icono": "guild", "resumen": "El cementerio amurallado: parque de día, cerrado de noche. La guardia está para que los muertos inquietos no salgan. Hace unos cuatro meses hubo un gran levantamiento de muertos y los gremios lo solucionaron.", "lugares": ["Mausoleos de las familias nobles"]},
+    {"id": "ladera", "nombre": "Ladera de la Montaña", "icono": "anvil", "resumen": "Casas de gente rica en las laderas norte del Monte Waterdeep, construidas para huir de las pestes.", "lugares": ["Monte Waterdeep"]},
+    {"id": "bajoacantilado", "nombre": "Bajoacantilado", "icono": "potion", "resumen": "El barrio más nuevo, al pie de los acantilados del este, unido a la ciudad por túneles.", "lugares": []},
+    {"id": "orilla-brumosa", "nombre": "Orilla Brumosa", "icono": "wand", "resumen": "El viejo puerto naval en ruinas: proscritos que viven en barcos medio hundidos.", "lugares": []},
+    {"id": "bajasombra", "nombre": "Bajasombra", "icono": "swords", "resumen": "El primer nivel de Bajomontaña, convertido en una ciudad bajo tierra.", "lugares": []}
   ]
 }

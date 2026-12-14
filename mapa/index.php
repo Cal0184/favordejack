@@ -87,6 +87,7 @@ if (is_file(__DIR__ . '/waterdeep.json')) {
 }
 $city = is_array($guide['ciudad'] ?? null) ? $guide['ciudad'] : [];
 $wards = array_values(array_filter((array)($guide['distritos'] ?? []), static fn($w): bool => is_array($w) && !empty($w['id']) && !empty($w['nombre'])));
+$sections = array_values(array_filter((array)($guide['secciones'] ?? []), static fn($sec): bool => is_array($sec) && !empty($sec['titulo']) && !empty($sec['entradas'])));
 $wardNames = [];
 foreach ($wards as $ward) $wardNames[(string)$ward['id']] = (string)$ward['nombre'];
 
@@ -220,6 +221,25 @@ function guideIcon(string $icon): string {
                         </li>
                         <?php endforeach; ?>
                     </ul>
+
+                    <?php foreach ($sections as $section): ?>
+                    <h3 class="city-title"><?= h((string)$section['titulo']) ?></h3>
+                    <ul class="ward-list">
+                        <?php foreach ((array)($section['entradas'] ?? []) as $entry): if (!is_array($entry) || empty($entry['nombre'])) continue; ?>
+                        <li>
+                            <details class="ward">
+                                <summary><span class="ward-icon"><?= guideIcon((string)($entry['icono'] ?? '')) ?></span><strong><?= h((string)$entry['nombre']) ?></strong></summary>
+                                <?php if (!empty($entry['texto'])): ?><p><?= h((string)$entry['texto']) ?></p><?php endif; ?>
+                                <?php if (!empty($entry['lista']) && is_array($entry['lista'])): ?>
+                                <ul class="ward-places">
+                                    <?php foreach ($entry['lista'] as $item): ?><li><?= h((string)$item) ?></li><?php endforeach; ?>
+                                </ul>
+                                <?php endif; ?>
+                            </details>
+                        </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <?php endforeach; ?>
                 </div>
                 <?php endif; ?>
             </div>
