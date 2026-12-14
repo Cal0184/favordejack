@@ -1442,3 +1442,33 @@ html.keep-gutter{scrollbar-gutter:stable}
 /* Recompensa en monedas de la misión */
 .reward-coins{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
 @media (max-width:520px){.reward-coins{grid-template-columns:1fr 1fr}.reward-coins input{grid-column:1/-1}}
+
+/* ============================================================
+   V4.1 · Retratos estables
+   Los retratos se muestran enteros y con su proporción real: ni el
+   tamaño de la ventana ni la cantidad de texto del expediente los
+   recortan, agrandan o deforman.
+   ============================================================ */
+.card-art img{object-fit:contain;object-position:center bottom}
+.folio-art img{object-fit:contain;object-position:center bottom}
+/* Fondo de estudio detrás del retrato (para los huecos laterales). */
+.card-art,.folio-art{background:radial-gradient(ellipse at 50% 38%,#6a503a 0%,#4a3728 58%,#33251a 100%)}
+@media(min-width:901px){
+    /* El retrato tiene alto fijo y acompaña la lectura: aunque el
+       expediente sea muy largo, la imagen no crece. */
+    .folio-grid{align-items:start}
+    .folio-art{
+        position:sticky;
+        top:0;
+        height:max(520px,calc(90vh - 24px));
+        min-height:0;
+        overflow:hidden;
+    }
+    .folio-grid,.folio-content{min-height:max(520px,calc(90vh - 24px))}
+}
+@media(max-width:900px){
+    .folio-art{height:min(54vh,430px);min-height:0;max-height:none}
+}
+@media(max-width:680px){
+    .folio-art{height:43vh;min-height:300px}
+}

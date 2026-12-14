@@ -180,6 +180,8 @@ try {
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Memorial de los Caídos</title>
 <link rel="stylesheet" href="memorial/libro.css<?= favor_v(__DIR__.'/memorial/libro.css') ?>">
+<div class="ambiente" aria-hidden="true"><i class="vela"></i><i class="vela"></i><canvas></canvas></div>
+<div id="carga" role="status"><svg viewBox="0 0 100 150" aria-hidden="true"><circle class="halo" cx="50" cy="40" r="38" fill="#ffb24f" opacity=".7" style="filter:blur(14px)"/><path class="llama" d="M50 6C40 24 36 34 40 42C43 49 57 49 60 42C64 34 60 24 50 6Z" fill="#ffcf73"/><path class="llama" d="M50 22C45 32 44 37 46 41C48 45 52 45 54 41C56 37 55 32 50 22Z" fill="#fff4cf"/><rect x="48.5" y="40" width="3" height="10" fill="#2a170c"/><path d="M33 52H67V136H33Z" fill="#e9d6ae"/><path d="M33 52H67V60C60 58 58 66 53 60C49 56 45 64 40 58C37 55 35 60 33 58Z" fill="#f7ead0"/><path d="M20 136H80L74 146H26Z" fill="#8a5a24"/></svg><p>Abriendo el memorial…</p></div>
 <nav><a href="index.php" aria-label="Volver a Archivos">‹ Archivos</a><?php if($choices): ?><button id="add" title="Inscribir o editar un personaje" aria-label="Inscribir o editar un personaje">✒ Inscribir o editar</button><?php endif ?></nav>
 <h1>Memorial de los Caídos</h1>
 <main class="b"><section></section><section></section><button class="turn" id="prev" aria-label="Anterior"></button><button class="turn" id="next" aria-label="Siguiente"></button></main>

@@ -3,7 +3,7 @@
 h1{font-size:min(4.9vw,5.3dvh);font-weight:400;font-variant:small-caps;letter-spacing:.055em;margin:0 0 2.6dvh;text-shadow:0 2px 6px black}
 h1:before,h1:after{content:'⟡';font-size:.65em;vertical-align:middle;margin:0 1em;color:#dcab61}
 main{width:min(78vw,119dvh);aspect-ratio:1.46;position:relative;perspective:1600px;touch-action:pan-y;filter:drop-shadow(0 18px 14px #090200df)}
-main:before,.leaf{content:'';position:absolute;inset:0;background:url(tomo.svg) center/100% 100%}
+main:before,.leaf{content:'';position:absolute;inset:0;background:url(tomo.svg?v=4.2) center/100% 100%}
 section{position:absolute;top:5%;bottom:16%;width:43%;left:6.8%}section+section{left:50.2%}
 button{color:inherit;cursor:pointer;background:none;border:0;font:inherit;padding:0}
 .poster,img{width:100%;height:100%;display:block;object-fit:contain}.poster{cursor:zoom-in;filter:drop-shadow(2px 5px 3px #411b0877)}
@@ -22,7 +22,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 h1{display:flex;align-items:center;gap:.6em;color:#f1dfb8;font-family:Cinzel,Georgia,serif;font-weight:600;font-size:min(4vw,4.5dvh);letter-spacing:.05em}
 h1:before,h1:after{content:'❦';color:#d3b15e;margin:0;font-size:.7em}h1:after{transform:scaleX(-1)}
 main{width:min(81vw,121dvh)}
-main.b:before,main.b .leaf{background-image:url(tomo.svg);filter:none}
+main.b:before,main.b .leaf{background-image:url(tomo.svg?v=4.2);filter:none}
 section{top:7.8%;bottom:23%;width:44%;left:3.7%}section+section{left:52.3%}
 .b .poster{rotate:-1.6deg;filter:drop-shadow(2px 4px 2px #45281065)}.b section+section .poster{rotate:1.6deg}
 .b aside{top:102%;gap:1%;color:#532e1b;height:9%}
@@ -104,3 +104,67 @@ dialog .leyenda{grid-template-columns:43% minmax(0,1fr);gap:0;padding:0}
 @media(max-width:720px){.estampa{padding:16px}.leyenda .ampliar img{max-height:34dvh}.relato{padding:22px}.poster strong{font-size:clamp(16px,5vw,24px)}}
 @media(max-width:1100px){nav #add{font-size:14px}}
 @media(max-width:500px){.escriba .par{grid-template-columns:1fr;gap:4px}}
+
+/* ============================================================
+   V4 · Fondo vivo, pantalla de carga, retratos y paso de página
+   ============================================================ */
+/* Fondo más liviano (WebP, ~150 KB en vez de 2,4 MB) y más cálido. */
+body:before{background:radial-gradient(ellipse 70% 60% at 50% 55%,#00000000 40%,#0a0402cc 100%),linear-gradient(#150b08a6,#23120b33 50%,#180b08b0),url(mesa.webp) center/cover;filter:saturate(.8)}
+.ambiente{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.ambiente canvas{position:absolute;inset:0;width:100%;height:100%}
+/* Luz de las velas de la mesa: parpadea suave, nunca a destellos. */
+.ambiente .vela{position:absolute;left:-12vw;top:-18vh;width:58vw;height:85vh;background:radial-gradient(closest-side,#ffb14e40,#ff8a2a1c 45%,transparent 75%);mix-blend-mode:screen;animation:vela 3.7s ease-in-out infinite alternate}
+.ambiente .vela+.vela{left:auto;right:-20vw;top:auto;bottom:-25vh;width:48vw;height:70vh;opacity:.45;animation-duration:5.3s;animation-delay:-2s}
+@keyframes vela{0%{opacity:.75;transform:scale(1)}23%{opacity:.95}41%{opacity:.8;transform:scale(1.03) translate(.4%,.3%)}67%{opacity:1}100%{opacity:.85;transform:scale(.99)}}
+
+/* Pantalla de carga: una vela encendida sobre la mesa oscura. */
+#carga{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 45%,#2b170c,#0d0604 70%);color:#e8cf9a;font:italic clamp(17px,2.2vw,24px) 'EB Garamond',Georgia,serif;letter-spacing:.04em;transition:opacity .6s ease,visibility .6s}
+#carga.fuera{opacity:0;visibility:hidden}
+#carga svg{width:clamp(70px,9vw,110px);overflow:visible}
+#carga .llama{transform-origin:50px 46px;animation:llama 1.1s ease-in-out infinite alternate}
+#carga .halo{transform-origin:50px 40px;animation:halo 2.3s ease-in-out infinite alternate}
+#carga p{margin:0;animation:respira 2.4s ease-in-out infinite}
+@keyframes llama{0%{transform:scale(1,1) skewX(0)}30%{transform:scale(.94,1.06) skewX(3deg)}60%{transform:scale(1.04,.96) skewX(-2deg)}100%{transform:scale(.97,1.08) skewX(1deg)}}
+@keyframes halo{from{opacity:.55;transform:scale(.92)}to{opacity:.9;transform:scale(1.08)}}
+@keyframes respira{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* Retratos con vida: la luz de la vela respira sobre ellos y al pasar el ratón se acercan. */
+.poster img{transition:transform .45s cubic-bezier(.3,.7,.3,1),filter .45s}
+main .cartel img{animation:luz-vela 4.6s ease-in-out infinite alternate}
+section+section .cartel img{animation-duration:5.4s;animation-delay:-1.7s}
+@keyframes luz-vela{0%{filter:drop-shadow(1px 3px 2px #46271455) brightness(.97) sepia(.02)}45%{filter:drop-shadow(1px 3px 2px #46271455) brightness(1.04) sepia(.07)}100%{filter:drop-shadow(1px 3px 2px #46271455) brightness(1) sepia(.04)}}
+main.b .poster:hover img,main.b .poster:focus-visible img{transform:translateY(-1.5%) scale(1.035);animation-play-state:paused;filter:drop-shadow(2px 8px 6px #46271477) brightness(1.06) sepia(.05)}
+main .grabado:hover img{transform:scale(1.04);opacity:.8}
+.poster strong{transition:color .3s,letter-spacing .4s}
+main.b .poster:hover strong{color:#7a2b2f;letter-spacing:.06em}
+
+/* Paso de página: hoja con anverso y reverso que gira sobre el lomo. */
+.hoja{position:absolute;inset:0;z-index:3;transform-style:preserve-3d;transform-origin:50% 50%;pointer-events:none}
+.hoja .leaf{z-index:auto;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.hoja .leaf.reverso{backface-visibility:hidden}
+/* Solo gira el papel de la hoja, no la tapa ni el canto del libro. */
+.hoja .leaf{clip-path:polygon(0 7.2%,17% 2.5%,46% 4.9%,91.6% 4.8%,91.6% 88.7%,44% 88.5%,0 90.3%)}
+.hoja .leaf.lomo-der{clip-path:polygon(100% 7.2%,83% 2.5%,54% 4.9%,8.4% 4.8%,8.4% 88.7%,56% 88.5%,100% 90.3%)}
+.sombra-hoja{position:absolute;inset:0;opacity:0;pointer-events:none;background:linear-gradient(90deg,#2a1206 0%,#2a120600 55%)}
+.leaf.lomo-der .sombra-hoja{background:linear-gradient(270deg,#2a1206 0%,#2a120600 55%)}
+.sombra-mesa{position:absolute;top:2%;bottom:8%;width:50%;z-index:2;opacity:0;pointer-events:none;background:linear-gradient(90deg,#1d0b0388,#1d0b0300 70%)}
+.sombra-mesa.izq{background:linear-gradient(270deg,#1d0b0388,#1d0b0300 70%)}
+@media(prefers-reduced-motion:reduce){.ambiente .vela,main .cartel img,#carga *{animation:none!important}}
+
+/* ============================================================
+   V4.2 · Estética de libro viejo + botón «Archivos» más grande
+   ============================================================ */
+.b aside button{background:#5b3a22;outline-color:#a88a52;color:#efdcb4;box-shadow:0 2px 0 #2e1a0d,0 3px 4px #2b170a77}
+.b aside button:hover{background:#3d2614}
+.cover{background:radial-gradient(ellipse at 50% 45%,#6b4527,#3a2212 75%,#22130a);color:#b89a5c;outline-color:#a88a52;box-shadow:inset 0 0 30px #0d0603,inset 0 0 4px #a88a5277}
+.poster strong{color:#4a2c18}
+main.b .poster:hover strong{color:#6b3a1f}
+.turn:before{background:linear-gradient(135deg,#6e4a2a 48%,#e2cc9c 51%,#b3965f 78%,#6b4a2c)}
+.manuscrito{border-color:#3d2614;background:radial-gradient(ellipse at 42% 35%,#f2e2bb,#dcc391 67%,#b7955f)}
+.manuscrito h2,.leyenda h3{color:#5a3018}
+article button{background:#5b3a22}article a{color:#6b3a1f}
+.estampa{background:radial-gradient(ellipse,#5a3a22,#2e1b0e 82%);outline-color:#a88a52}
+dialog>button{background:#3d2614}
+/* Botón para volver a Archivos: un poco más grande. */
+nav a{font-size:19px;padding:9px 15px;border-radius:6px}
+@media(max-height:550px),(max-width:750px){nav a{font-size:15px;padding:6px 10px}}
