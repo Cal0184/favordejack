@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/includes/assets.php';
 require_once dirname(__DIR__) . '/includes/imagenes.php';
 require_once dirname(__DIR__) . '/includes/migrations.php';
 require_once dirname(__DIR__) . '/includes/estado.php';
+require_once dirname(__DIR__) . '/includes/diarios.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
@@ -363,6 +364,82 @@ try {
             inv_fail('Ese objeto ya no existe.', 404);
         }
         inv_json(['ok' => true, 'message' => 'Objeto eliminado.', 'data' => ['id' => $id]]);
+    }
+
+    /* ---------------- Diarios del personaje ---------------- */
+    $diaryActions = ['diaries', 'diary', 'diary_save', 'diary_delete', 'entry_save', 'entry_delete', 'entry_order', 'diary_image'];
+    if (in_array($action, $diaryActions, true)) {
+        $src = $method === 'POST' ? $_POST : $_GET;
+        $characterId = favor_personaje_resolver($db, (string)($src['characterId'] ?? ''));
+        if ($characterId === '') {
+            inv_fail('Falta el personaje.', 422);
+        }
+        $character = inv_character_row($db, $characterId);
+        if (!$character) {
+            inv_fail('El personaje no existe.', 404);
+        }
+        if (!favor_diarios_listos($db)) {
+            inv_json(['ok' => true, 'data' => ['ready' => false, 'canEdit' => false, 'diaries' => []]]);
+        }
+        $canEdit = inv_can_edit($user, $character);
+        if ($method === 'POST' && !$canEdit) {
+            inv_fail('Solo el dueño del personaje o el DM pueden escribir en sus diarios.', 403);
+        }
+        $author = (string)($user['username'] ?? '');
+        $diaryId = max(0, (int)($src['diaryId'] ?? 0));
+
+        try {
+            if ($method === 'GET' && $action === 'diaries') {
+                inv_json(['ok' => true, 'data' => ['ready' => true, 'canEdit' => $canEdit, 'diaries' => favor_diarios_lista($db, $characterId, $canEdit)]]);
+            }
+            if ($method === 'GET' && $action === 'diary') {
+                $row = favor_diario_fila($db, $characterId, $diaryId, $canEdit);
+                if (!$row) {
+                    inv_fail('Ese diario no existe o es privado.', 404);
+                }
+                $entries = favor_diario_entradas($db, $diaryId);
+                inv_json(['ok' => true, 'data' => ['canEdit' => $canEdit, 'diary' => favor_diario_payload($row, count($entries)), 'entries' => $entries]]);
+            }
+            if ($method === 'POST' && $action === 'diary_save') {
+                $id = favor_diario_guardar($db, $characterId, $diaryId, [
+                    'title' => (string)($_POST['title'] ?? ''),
+                    'color' => (string)($_POST['color'] ?? ''),
+                    'visibility' => (string)($_POST['visibility'] ?? ''),
+                ], $author);
+                inv_json(['ok' => true, 'message' => $diaryId ? 'Diario actualizado.' : 'Diario creado.', 'data' => ['id' => $id, 'diaries' => favor_diarios_lista($db, $characterId, true)]]);
+            }
+            if ($method === 'POST' && $action === 'diary_delete') {
+                favor_diario_borrar($db, $characterId, $diaryId);
+                inv_json(['ok' => true, 'message' => 'Diario retirado de la estantería.', 'data' => ['diaries' => favor_diarios_lista($db, $characterId, true)]]);
+            }
+            if ($method === 'POST' && $action === 'diary_image') {
+                $rel = favor_diario_guardar_imagen($characterId, $_FILES['image'] ?? []);
+                inv_json(['ok' => true, 'data' => ['url' => favor_url($rel)]]);
+            }
+            // Acciones sobre páginas: el diario debe ser de este personaje.
+            if (!favor_diario_fila($db, $characterId, $diaryId, true)) {
+                inv_fail('Ese diario ya no existe.', 404);
+            }
+            if ($method === 'POST' && $action === 'entry_save') {
+                $entry = favor_diario_entrada_guardar($db, $diaryId, max(0, (int)($_POST['entryId'] ?? 0)), [
+                    'title' => (string)($_POST['title'] ?? ''),
+                    'date' => (string)($_POST['date'] ?? ''),
+                    'html' => (string)($_POST['html'] ?? ''),
+                ], $author);
+                inv_json(['ok' => true, 'message' => 'Página guardada.', 'data' => ['entry' => $entry]]);
+            }
+            if ($method === 'POST' && $action === 'entry_delete') {
+                favor_diario_entrada_borrar($db, $diaryId, max(0, (int)($_POST['entryId'] ?? 0)));
+                inv_json(['ok' => true, 'message' => 'Página arrancada del diario.', 'data' => ['entries' => favor_diario_entradas($db, $diaryId)]]);
+            }
+            if ($method === 'POST' && $action === 'entry_order') {
+                $ids = array_map('intval', explode(',', (string)($_POST['order'] ?? '')));
+                favor_diario_entradas_ordenar($db, $diaryId, $ids);
+                inv_json(['ok' => true, 'message' => 'Orden guardado.', 'data' => ['entries' => favor_diario_entradas($db, $diaryId)]]);
+            }
+        } catch (InvalidArgumentException | DomainException $e) {
+            inv_fail($e->getMessage(), 422);
+        }
     }
 
     inv_fail('Acción no válida.', 404);

@@ -51,6 +51,10 @@ $config = [
     <title>Inventario · Favor de Jack</title>
     <link rel="stylesheet" href="assets/inventory.css<?= favor_v(__DIR__ . '/assets/inventory.css') ?>">
     <link rel="stylesheet" href="assets/movil.css<?= favor_v(__DIR__ . '/assets/movil.css') ?>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English:ital@0;1&display=swap">
+    <link rel="stylesheet" href="assets/diarios.css<?= favor_v(__DIR__ . '/assets/diarios.css') ?>">
     <style>
         :root{
             --inventory-bg-image:url(<?= json_encode($visualAssets['background'], JSON_UNESCAPED_SLASHES) ?>);
@@ -144,7 +148,12 @@ $config = [
                 </section>
             </section>
 
-            <section class="inventory-panel">
+            <nav class="workspace-tabs" id="workspaceTabs" role="tablist" aria-label="Secciones del personaje">
+                <button type="button" role="tab" id="tabInventario" data-tab="inventario" aria-selected="true" aria-controls="inventoryPanel"><span aria-hidden="true">🎒</span> Inventario</button>
+                <button type="button" role="tab" id="tabDiarios" data-tab="diarios" aria-selected="false" aria-controls="diaryPanel"><span aria-hidden="true">📖</span> Diarios <b class="workspace-tabs__count" id="diaryCount" hidden></b></button>
+            </nav>
+
+            <section class="inventory-panel" id="inventoryPanel" role="tabpanel" aria-labelledby="tabInventario">
                 <div class="inventory-filters" id="inventoryFilters" hidden>
                     <label class="search-box" for="itemSearch">
                         <span aria-hidden="true">⌕</span>
@@ -203,9 +212,150 @@ $config = [
                     <nav class="pager" id="itemPager" aria-label="Páginas del inventario"></nav>
                 </footer>
             </section>
+
+            <section class="diary-panel" id="diaryPanel" role="tabpanel" aria-labelledby="tabDiarios" hidden>
+                <div class="diary-shelf-view" id="diaryShelfView">
+                    <header class="diary-shelf__head">
+                        <div>
+                            <span class="eyebrow">Biblioteca personal</span>
+                            <h3>Diarios de <span id="diaryOwnerName">—</span></h3>
+                        </div>
+                        <button class="hero-button hero-button--primary" id="newDiaryBtn" type="button" hidden><span aria-hidden="true">＋</span> Nuevo diario</button>
+                    </header>
+                    <div class="diary-state" id="diaryState" role="status" aria-live="polite"></div>
+                    <div class="diary-shelf" id="diaryShelf"></div>
+                </div>
+
+                <div class="diary-book-view" id="diaryBookView" hidden>
+                    <div class="diary-book-bar">
+                        <button class="hero-button" id="diaryBackBtn" type="button"><span aria-hidden="true">←</span> Estantería</button>
+                        <div class="diary-book-bar__tools" id="diaryBookTools">
+                            <button class="hero-button" id="diaryEditCoverBtn" type="button" hidden><span aria-hidden="true">✎</span> Tapa</button>
+                            <button class="hero-button hero-button--primary" id="newEntryBtn" type="button" hidden><span aria-hidden="true">＋</span> Nueva página</button>
+                        </div>
+                    </div>
+                    <div class="diary-book" id="diaryBook">
+                        <section class="diary-page diary-page--left" aria-label="Índice del diario">
+                            <div class="diary-page__inner">
+                                <span class="diary-page__eyebrow" id="diaryBookVisibility">Diario</span>
+                                <h3 class="diary-page__title" id="diaryBookTitle">—</h3>
+                                <div class="diary-ornament" aria-hidden="true">❦</div>
+                                <ol class="diary-index" id="diaryIndex"></ol>
+                                <p class="diary-index__empty" id="diaryIndexEmpty" hidden>Este diario aún no tiene páginas.</p>
+                            </div>
+                        </section>
+                        <section class="diary-page diary-page--right" id="diaryRightPage" aria-live="polite">
+                            <div class="diary-page__inner" id="diaryEntryView">
+                                <header class="diary-entry__head">
+                                    <span class="diary-entry__date" id="diaryEntryDate"></span>
+                                    <h4 class="diary-entry__title" id="diaryEntryTitle"></h4>
+                                </header>
+                                <article class="diary-content" id="diaryEntryContent"></article>
+                                <footer class="diary-entry__foot">
+                                    <button class="diary-nav" id="diaryPrevBtn" type="button" aria-label="Página anterior">‹</button>
+                                    <span id="diaryPageNumber"></span>
+                                    <button class="diary-nav" id="diaryNextBtn" type="button" aria-label="Página siguiente">›</button>
+                                </footer>
+                                <div class="diary-entry__actions" id="diaryEntryActions" hidden>
+                                    <button class="diary-chip" id="diaryEditEntryBtn" type="button">✎ Escribir</button>
+                                    <button class="diary-chip" id="diaryMoveUpBtn" type="button" title="Mover antes">↑</button>
+                                    <button class="diary-chip" id="diaryMoveDownBtn" type="button" title="Mover después">↓</button>
+                                    <button class="diary-chip diary-chip--danger" id="diaryDeleteEntryBtn" type="button">Arrancar página</button>
+                                </div>
+                            </div>
+                            <form class="diary-page__inner diary-editor" id="diaryEditor" hidden>
+                                <div class="diary-editor__fields">
+                                    <input id="diaryEditorTitle" maxlength="200" placeholder="Título de la página" aria-label="Título de la página">
+                                    <input id="diaryEditorDate" maxlength="80" placeholder="Fecha (p. ej. 3 de Mirtul, Año 2)" aria-label="Fecha dentro del juego">
+                                </div>
+                                <div class="diary-toolbar" id="diaryToolbar" role="toolbar" aria-label="Formato">
+                                    <button type="button" data-cmd="h2" title="Título">T</button>
+                                    <button type="button" data-cmd="h3" title="Subtítulo">t</button>
+                                    <button type="button" data-cmd="p" title="Texto normal">¶</button>
+                                    <span class="diary-toolbar__sep"></span>
+                                    <button type="button" data-cmd="bold" title="Negrita (Ctrl+B)"><b>N</b></button>
+                                    <button type="button" data-cmd="italic" title="Cursiva (Ctrl+I)"><i>K</i></button>
+                                    <button type="button" data-cmd="underline" title="Subrayado (Ctrl+U)"><u>S</u></button>
+                                    <button type="button" data-cmd="strikeThrough" title="Tachado"><s>T</s></button>
+                                    <span class="diary-toolbar__sep"></span>
+                                    <button type="button" data-cmd="insertUnorderedList" title="Lista">•</button>
+                                    <button type="button" data-cmd="insertOrderedList" title="Lista numerada">1.</button>
+                                    <button type="button" data-cmd="blockquote" title="Cita">❝</button>
+                                    <button type="button" data-cmd="center" title="Centrar">≡</button>
+                                    <button type="button" data-cmd="hr" title="Separador">❦</button>
+                                    <span class="diary-toolbar__sep"></span>
+                                    <span class="diary-inks" aria-label="Color de tinta">
+                                        <button type="button" data-ink="" class="ink ink--negra" title="Tinta negra"></button>
+                                        <button type="button" data-ink="tinta-roja" class="ink ink--roja" title="Tinta roja"></button>
+                                        <button type="button" data-ink="tinta-azul" class="ink ink--azul" title="Tinta azul"></button>
+                                        <button type="button" data-ink="tinta-dorada" class="ink ink--dorada" title="Tinta dorada"></button>
+                                        <button type="button" data-ink="tinta-sepia" class="ink ink--sepia" title="Tinta sepia"></button>
+                                    </span>
+                                    <span class="diary-toolbar__sep"></span>
+                                    <button type="button" data-cmd="image" title="Añadir imagen">🖼</button>
+                                    <button type="button" data-cmd="undo" title="Deshacer (Ctrl+Z)">↶</button>
+                                    <button type="button" data-cmd="redo" title="Rehacer">↷</button>
+                                    <input type="file" id="diaryImageInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                                </div>
+                                <div class="diary-content diary-content--editing" id="diaryEditorBody" contenteditable="true" spellcheck="true" aria-label="Contenido de la página" data-placeholder="Querido diario…"></div>
+                                <div class="diary-image-menu" id="diaryImageMenu" hidden>
+                                    <button type="button" data-size="img-pequena">Pequeña</button>
+                                    <button type="button" data-size="img-media">Mediana</button>
+                                    <button type="button" data-size="img-completa">Completa</button>
+                                    <button type="button" data-size="quitar" class="is-danger">Quitar</button>
+                                </div>
+                                <div class="diary-editor__actions">
+                                    <small id="diaryEditorStatus">Ctrl+S guarda.</small>
+                                    <button class="button button--secondary" type="button" id="diaryEditorCancel">Cancelar</button>
+                                    <button class="button button--primary" type="submit" id="diaryEditorSave">Guardar página</button>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                </div>
+            </section>
         </div>
     </section>
 </main>
+
+<div class="modal" id="diaryModal" hidden>
+    <div class="modal__backdrop" data-close-diary></div>
+    <section class="modal__card" role="dialog" aria-modal="true" aria-labelledby="diaryModalTitle">
+        <div class="modal__heading">
+            <div>
+                <span class="eyebrow">Diarios</span>
+                <h2 id="diaryModalTitle">Nuevo diario</h2>
+            </div>
+            <button class="icon-button" type="button" data-close-diary aria-label="Cerrar">×</button>
+        </div>
+        <form class="edit-form" id="diaryForm">
+            <label class="field field--full">
+                <span>Título</span>
+                <input id="diaryTitleInput" maxlength="160" required placeholder="Diario de viaje, Cuaderno de hechizos…">
+            </label>
+            <fieldset class="field field--full diary-colors">
+                <legend>Tapa</legend>
+                <label><input type="radio" name="diaryColor" value="cuero" checked><span class="diary-swatch diary-swatch--cuero"></span>Cuero</label>
+                <label><input type="radio" name="diaryColor" value="vino"><span class="diary-swatch diary-swatch--vino"></span>Vino</label>
+                <label><input type="radio" name="diaryColor" value="noche"><span class="diary-swatch diary-swatch--noche"></span>Noche</label>
+                <label><input type="radio" name="diaryColor" value="bosque"><span class="diary-swatch diary-swatch--bosque"></span>Musgo</label>
+                <label><input type="radio" name="diaryColor" value="ceniza"><span class="diary-swatch diary-swatch--ceniza"></span>Ceniza</label>
+                <label><input type="radio" name="diaryColor" value="oro"><span class="diary-swatch diary-swatch--oro"></span>Oro</label>
+            </fieldset>
+            <fieldset class="field field--full diary-visibility">
+                <legend>¿Quién puede leerlo?</legend>
+                <label><input type="radio" name="diaryVisibility" value="privado" checked> 🔒 Privado: solo el dueño del personaje y el DM</label>
+                <label><input type="radio" name="diaryVisibility" value="publico"> 📜 Público: cualquiera que vea el inventario</label>
+            </fieldset>
+            <div class="form-error field--full" id="diaryFormError" hidden></div>
+            <div class="modal__actions field--full">
+                <button class="button button--secondary diary-delete-btn" type="button" id="diaryDeleteBtn" hidden>Retirar diario</button>
+                <button class="button button--secondary" type="button" data-close-diary>Cancelar</button>
+                <button class="button button--primary" type="submit" id="diarySaveBtn">Guardar</button>
+            </div>
+        </form>
+    </section>
+</div>
 
 <div class="modal" id="itemModal" hidden>
     <div class="modal__backdrop" data-close-modal></div>
@@ -276,5 +426,6 @@ $config = [
 <script id="inventoryConfig" type="application/json"><?= json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="assets/inventory.js<?= favor_v(__DIR__ . '/assets/inventory.js') ?>" defer></script>
 <script src="assets/movil.js<?= favor_v(__DIR__ . '/assets/movil.js') ?>" defer></script>
+<script src="assets/diarios.js<?= favor_v(__DIR__ . '/assets/diarios.js') ?>" defer></script>
 </body>
 </html>

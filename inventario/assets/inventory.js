@@ -409,6 +409,10 @@
             dom.importSheetLink.href = `${FAVOR_BASE}archivosdelgremio/importar-ficha.php?character=${encodeURIComponent(character.id)}`;
             dom.importSheetLink.hidden = !payload.canEdit;
         }
+        // Avisa a los diarios (assets/diarios.js) de qué personaje está abierto.
+        document.dispatchEvent(new CustomEvent('inventario:personaje', {
+            detail: { character, canEdit: !!payload.canEdit },
+        }));
     }
 
     function updateSummary(items) {
