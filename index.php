@@ -110,7 +110,8 @@ button,summary{font:inherit}
 .header::after{
     content:"";
     position:absolute;
-    top:46px;
+    /* Por encima del título: las líneas no deben cruzar las letras. */
+    top:14px;
     width:min(31vw,480px);
     height:1px;
     background:linear-gradient(90deg,transparent,var(--bronze),transparent);
@@ -418,6 +419,17 @@ button,summary{font:inherit}
 
 .guild-music { margin: .65rem auto 0; padding: .45rem .9rem; border: 1px solid #907247; border-radius: 1rem; background: #231b16; color: #eedcba; font: inherit; font-size: .85rem; cursor: pointer; display: block; }
 .guild-music:focus-visible { outline: 2px solid #f4d491; outline-offset: 3px; }
+/* Música: botón + volumen en una sola fila */
+.guild-audio { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .55rem .7rem; margin-top: .65rem; }
+.guild-audio .guild-music { margin: 0; }
+.guild-volume { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .75rem; border: 1px solid rgba(144,114,71,.55); border-radius: 1rem; background: rgba(35,27,22,.75); color: #c4ac86; font-size: .8rem; }
+.guild-volume-icon { width: 1.1rem; text-align: center; cursor: pointer; user-select: none; background: none; border: 0; color: inherit; font: inherit; padding: 0; }
+.guild-volume input[type=range] { -webkit-appearance: none; appearance: none; width: 110px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #b68d55 var(--vol, 22%), #3b2e22 var(--vol, 22%)); cursor: pointer; }
+.guild-volume input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #e8c47a; border: 1px solid #6b5233; box-shadow: 0 0 6px rgba(232,196,122,.35); }
+.guild-volume input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #e8c47a; border: 1px solid #6b5233; }
+.guild-volume input[type=range]:focus-visible { outline: 2px solid #f4d491; outline-offset: 4px; }
+.guild-volume output { min-width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width:520px) { .guild-volume input[type=range] { width: 90px; } }
 </style>
 <?php favor_head('Favor de Jack · Gremio de Aventureros'); ?>
 </head>
@@ -429,7 +441,14 @@ button,summary{font:inherit}
             <h1 class="brand">Favor de Jack</h1>
             <div class="subtitle">Gremio de Aventureros</div>
             <audio id="guild-track" src="./audio/wings-of-kynareth.mp3" preload="none" loop></audio>
-            <button class="guild-music" id="guild-music" type="button">♫ Activar música</button>
+            <div class="guild-audio">
+                <button class="guild-music" id="guild-music" type="button">♫ Activar música</button>
+                <div class="guild-volume" role="group" aria-label="Volumen">
+                    <button class="guild-volume-icon" id="guild-mute" type="button" aria-label="Silenciar">🔉</button>
+                    <input type="range" id="guild-volume" min="0" max="100" step="1" value="22" aria-label="Volumen de la música">
+                    <output id="guild-volume-n" for="guild-volume">22%</output>
+                </div>
+            </div>
             <span id="guild-audio-status" role="status"></span>
         </div>
     </header>
@@ -523,7 +542,26 @@ button,summary{font:inherit}
     const track = document.getElementById('guild-track');
     const button = document.getElementById('guild-music');
     const status = document.getElementById('guild-audio-status');
-    track.volume = 0.22;
+    const slider = document.getElementById('guild-volume');
+    const mute = document.getElementById('guild-mute');
+    const salida = document.getElementById('guild-volume-n');
+    let guardado = 22;
+    try { const v = Number(localStorage.getItem('bonfyr.musica.volumen')); if (localStorage.getItem('bonfyr.musica.volumen') !== null && v >= 0 && v <= 100) guardado = v; } catch {}
+    let previo = guardado || 22;
+    const aplicar = (v, guardar = true) => {
+        v = Math.max(0, Math.min(100, Math.round(v)));
+        track.volume = v / 100;
+        slider.value = String(v);
+        slider.style.setProperty('--vol', v + '%');
+        salida.textContent = v + '%';
+        mute.textContent = v === 0 ? '🔇' : (v < 50 ? '🔉' : '🔊');
+        mute.setAttribute('aria-label', v === 0 ? 'Quitar silencio' : 'Silenciar');
+        if (v > 0) previo = v;
+        if (guardar) { try { localStorage.setItem('bonfyr.musica.volumen', String(v)); } catch {} }
+    };
+    aplicar(guardado, false);
+    slider.addEventListener('input', () => aplicar(Number(slider.value)));
+    mute.addEventListener('click', (e) => { e.preventDefault(); aplicar(track.volume > 0 ? 0 : previo); });
     track.addEventListener('playing', () => { button.textContent = '♫ Pausar música'; });
     track.addEventListener('pause', () => { button.textContent = '♫ Activar música'; });
     button.addEventListener('click', async () => {
