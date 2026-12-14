@@ -141,7 +141,7 @@
     };
 
     // ───────────── Línea de tiempo ─────────────
-    const CONFIG = { MIN_PPY: 0.5, MAX_PPY: 30, DEFAULT_PPY: 3, PADDING: 200 };
+    const CONFIG = { MIN_PPY: 0.5, MAX_PPY: 30, DEFAULT_PPY: 3, PADDING: 200, SAME_YEAR_GAP: 26 };
     const viewport = $('#timeline-viewport');
     const timeline = {
         ppy: clamp(Number(store.get('zoom', CONFIG.DEFAULT_PPY)) || CONFIG.DEFAULT_PPY, CONFIG.MIN_PPY, CONFIG.MAX_PPY),
@@ -240,14 +240,19 @@
                 label.addEventListener('click', e => { e.stopPropagation(); openParallelModal(t.id); });
             }
             el.appendChild(label);
-            events().filter(e => e.timelineId === t.id).forEach(e => el.appendChild(this.node(e)));
+            // Los eventos del mismo año se reparten un poco a lo ancho (en su orden)
+            // para que no queden uno encima del otro y se pueda pulsar cada uno.
+            const list = events().filter(e => e.timelineId === t.id);
+            const sameYear = new Map();
+            list.forEach(e => sameYear.set(e.year, [...(sameYear.get(e.year) || []), e.id]));
+            list.forEach(e => { const g = sameYear.get(e.year); el.appendChild(this.node(e, g.indexOf(e.id), g.length)); });
             return el;
         },
-        node(ev) {
+        node(ev, slot = 0, slots = 1) {
             const node = document.createElement('button');
             node.type = 'button';
             node.className = 'event-node' + (this.selected === ev.id ? ' active' : '') + (ev.draft ? ' draft' : '');
-            node.style.left = `${this.x(ev.year)}px`;
+            node.style.left = `${this.x(ev.year) + (slot - (slots - 1) / 2) * CONFIG.SAME_YEAR_GAP}px`;
             node.dataset.eventId = ev.id;
             node.dataset.search = norm(ev.name + ' ' + (ev.summary || '') + ' ' + (ev.characters || []).map(c => charInfo(c)?.name || '').join(' '));
             node.setAttribute('aria-label', `${ev.name}, ${formatYear(ev.year)}`);
@@ -819,13 +824,16 @@
         }
         // Los personajes con el mismo nombre que uno de la web se enlazan a él.
         const byName = new Map(Object.entries(S.characters).filter(([, c]) => !c.dup).map(([id, c]) => [norm(c.name), id]));
-        const oldChars = new Map((data.characters || []).map(c => [c.id, c.name]));
+        // «webId» (opcional) enlaza directo con un personaje de Archivos, aunque el nombre cambie.
+        const oldChars = new Map((data.characters || []).map(c => [c.id, c]));
         const evs = data.events.map(e => ({
             name: e.name, year: e.year, summary: e.summary || '', timelineId: e.timelineId || 'main',
             image: imagePath.get(e.backgroundImageId) || '',
             music: musicId.get(e.musicId) || '',
-            characters: (e.characters || []).map(cid => oldChars.get(cid)).filter(Boolean)
-                .map(name => (byName.has(norm(name)) ? { id: byName.get(norm(name)) } : { name })),
+            draft: !!e.draft,
+            characters: (e.characters || []).map(cid => oldChars.get(cid)).filter(c => c && c.name)
+                .map(c => (c.webId && S.characters[c.webId] ? { id: c.webId }
+                    : byName.has(norm(c.name)) ? { id: byName.get(norm(c.name)) } : { name: c.name })),
         }));
         try {
             const res = await api({ action: 'import', events: evs, timelines: data.timelines || [], campaignName: data.config?.campaignName || '' });
