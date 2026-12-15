@@ -1,0 +1,51 @@
+<!-- Generador del fondo del mapa (mapa/assets/fondo-mapa.webp): carta náutica antigua dibujada con canvas.
+     Abrir en el navegador, captura del canvas a 2400×1500 y convertir a WebP (calidad ~72). No se sube al servidor. -->
+<!doctype html><html><body style="margin:0;background:#000"><canvas id="c" width="2400" height="1500"></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=c.width,H=c.height;
+let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+// base: mar nocturno sobre pergamino oscuro
+let g=x.createRadialGradient(W*.5,H*.45,100,W*.5,H*.5,W*.75);
+g.addColorStop(0,'#2a2117');g.addColorStop(.55,'#1a140e');g.addColorStop(1,'#0c0906');x.fillStyle=g;x.fillRect(0,0,W,H);
+// manchas de envejecimiento
+for(let i=0;i<70;i++){const px=r()*W,py=r()*H,rad=80+r()*380;const gg=x.createRadialGradient(px,py,0,px,py,rad);
+const a=.035+r()*.05;gg.addColorStop(0,r()<.5?`rgba(120,90,50,${a})`:`rgba(0,0,0,${a*1.6})`);gg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gg;x.fillRect(px-rad,py-rad,rad*2,rad*2);}
+// costa: tierra a la derecha (como la Costa de la Espada), mar a la izquierda
+x.save();x.beginPath();let pts=[];const coast=y=>W*.70+Math.sin(y/170)*70+Math.sin(y/53)*22+Math.sin(y/23)*8;
+x.moveTo(W,0);for(let y=0;y<=H;y+=6)x.lineTo(coast(y),y);x.lineTo(W,H);x.closePath();
+x.fillStyle='rgba(70,52,30,.35)';x.fill();x.restore();
+// líneas de costa repetidas (estilo grabado)
+for(let k=0;k<7;k++){x.beginPath();for(let y=0;y<=H;y+=6){const xx=coast(y)-k*14-k*k*1.5;y?x.lineTo(xx,y):x.moveTo(xx,y)}
+x.strokeStyle=`rgba(201,163,92,${.32-k*.04})`;x.lineWidth=k?1:2.2;x.stroke();}
+// sombreado de colinas en tierra
+for(let i=0;i<120;i++){const y=r()*H,cx=coast(y)+60+r()*W*.25,w=18+r()*26;x.beginPath();x.moveTo(cx-w,y);x.quadraticCurveTo(cx,y-w*.9,cx+w,y);
+x.strokeStyle='rgba(201,163,92,.16)';x.lineWidth=1.3;x.stroke();for(let h=1;h<4;h++){x.beginPath();x.moveTo(cx+w*.15*h,y-w*.6+h*4);x.lineTo(cx+w*.25*h,y);x.strokeStyle='rgba(201,163,92,.09)';x.stroke();}}
+// olas en el mar
+for(let i=0;i<420;i++){const px=r()*W*.66,py=r()*H,w=10+r()*16;x.beginPath();x.moveTo(px,py);x.quadraticCurveTo(px+w/2,py-5,px+w,py);x.quadraticCurveTo(px+w*1.5,py+5,px+w*2,py);
+x.strokeStyle='rgba(180,145,90,.2)';x.lineWidth=1.1;x.stroke();}
+// rosas de los vientos y rumbos (carta portulana)
+function rumbos(cx,cy,len,a){for(let i=0;i<32;i++){const ang=i*Math.PI/16;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(ang)*len,cy+Math.sin(ang)*len);
+x.strokeStyle=i%4===0?`rgba(201,163,92,${a})`:`rgba(160,120,70,${a*.6})`;x.lineWidth=i%4===0?1.2:.7;x.stroke();}}
+rumbos(W*.32,H*.55,2600,.16);rumbos(W*.86,H*.18,2600,.08);
+function rosa(cx,cy,R){x.save();x.translate(cx,cy);
+x.strokeStyle='rgba(201,163,92,.55)';x.lineWidth=2;for(const rr of [R*1.08,R*1.0,R*.36]){x.beginPath();x.arc(0,0,rr,0,7);x.stroke();}
+for(let i=0;i<64;i++){const a=i*Math.PI/32;x.beginPath();x.moveTo(Math.cos(a)*R,Math.sin(a)*R);x.lineTo(Math.cos(a)*R*(i%8?1.04:1.08),Math.sin(a)*R*(i%8?1.04:1.08));x.stroke();}
+const star=(n,len,w,rot,f1,f2)=>{for(let i=0;i<n;i++){const a=rot+i*2*Math.PI/n;x.save();x.rotate(a);
+x.beginPath();x.moveTo(0,-len);x.lineTo(w,0);x.lineTo(0,0);x.closePath();x.fillStyle=f1;x.fill();
+x.beginPath();x.moveTo(0,-len);x.lineTo(-w,0);x.lineTo(0,0);x.closePath();x.fillStyle=f2;x.fill();x.restore();}};
+star(16,R*.62,R*.05,Math.PI/16,'rgba(150,110,60,.55)','rgba(70,50,28,.7)');
+star(8,R*.8,R*.08,Math.PI/8,'rgba(185,145,80,.75)','rgba(90,64,34,.8)');
+star(4,R*1.02,R*.12,0,'rgba(214,176,108,.9)','rgba(110,78,40,.9)');
+x.fillStyle='rgba(214,176,108,.9)';x.font=`bold ${R*.2}px Georgia`;x.textAlign='center';x.fillText('N',0,-R*1.15);
+x.beginPath();x.arc(0,0,R*.06,0,7);x.fillStyle='#d6b06c';x.fill();x.restore();}
+rosa(W*.32,H*.55,210);
+// pequeños barcos (siluetas)
+function barco(px,py,sc){x.save();x.translate(px,py);x.scale(sc,sc);x.strokeStyle='rgba(201,163,92,.35)';x.lineWidth=1.6;
+x.beginPath();x.moveTo(-30,0);x.quadraticCurveTo(0,14,30,0);x.lineTo(-30,0);x.stroke();x.beginPath();x.moveTo(0,0);x.lineTo(0,-44);x.stroke();
+x.beginPath();x.moveTo(2,-40);x.quadraticCurveTo(22,-24,2,-6);x.closePath();x.stroke();x.beginPath();x.moveTo(-2,-34);x.quadraticCurveTo(-18,-22,-2,-8);x.closePath();x.stroke();x.restore();}
+barco(W*.12,H*.22,1.3);barco(W*.55,H*.83,1);barco(W*.08,H*.78,.9);
+// grano
+const id=x.getImageData(0,0,W,H),d=id.data;for(let i=0;i<d.length;i+=4){const n=(r()-.5)*18;d[i]+=n;d[i+1]+=n;d[i+2]+=n*.8;}x.putImageData(id,0,0);
+// viñeta
+g=x.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.75)');x.fillStyle=g;x.fillRect(0,0,W,H);
+document.title='ok';
+</script></body></html>

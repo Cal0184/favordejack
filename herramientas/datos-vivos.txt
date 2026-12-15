@@ -14,11 +14,13 @@ media/profiles/
 media/mini/
 media/cronicas/
 media/cazas/
+media/tiendas/
 archivosdelgremio/fichas/
 bancadigital/data/
 bancadigital/icons/
 bancadigital/characters/
 cronicas/data/cronicas.json
+mapa/data/posiciones.json
 regulaciones/data/regulations.json
 tiendas/compras.json
 tiendas/descuentos.json

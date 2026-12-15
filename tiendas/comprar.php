@@ -3,8 +3,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/tiendas.php';
 
 /*
- * Comprar al instante en una tienda temática (JSON). Cobra en la Banca y mete
- * el objeto al Inventario. Precio y nombre salen del servidor, nunca de lo que
+ * Comprar al instante en una tienda temática (JSON): una pieza o todo el
+ * carrito de una vez. Cobra en la Banca y mete los objetos al Inventario. Precio y nombre salen del servidor, nunca de lo que
  * mande el navegador.
  */
 
@@ -39,13 +39,16 @@ if (!is_array($input)) out(['ok' => false, 'error' => 'Datos no válidos.'], 400
 
 try {
     $shop = (string)($input['shop'] ?? '');
-    $record = favor_tienda_buy($user, $shop, (string)($input['item'] ?? ''), (int)($input['qty'] ?? 1), (string)($input['character'] ?? ''), !empty($input['discount']));
+    // Carrito: «items» = [{item, qty}, …] se cobra todo junto; si no, una sola pieza.
+    $lines = is_array($input['items'] ?? null) ? array_slice($input['items'], 0, 40) : [['item' => (string)($input['item'] ?? ''), 'qty' => (int)($input['qty'] ?? 1)]];
+    $record = favor_tienda_buy_lines($user, $shop, $lines, (string)($input['character'] ?? ''), !empty($input['discount']));
     out([
         'ok' => true,
         'id' => $record['id'],
         'character' => $record['characterName'],
         'item' => $record['item'],
         'qty' => $record['qty'],
+        'lines' => count($record['items'] ?? []) ?: 1,
         'paid' => favor_copper_label($record['copper']),
         'discount' => $record['discount']['percent'] ?? 0,
         'buyers' => favor_tienda_buyers($user, $shop),

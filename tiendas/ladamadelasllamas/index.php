@@ -13,7 +13,7 @@ $dataError = null;
 if (is_file($productsPath)) {
     $decoded = json_decode((string)file_get_contents($productsPath), true);
     if (is_array($decoded)) {
-        $products = favor_shop_drop_missing_images($decoded, __DIR__);
+        $products = favor_tienda_con_fotos(favor_shop_drop_missing_images($decoded, __DIR__), 'dama-de-las-llamas');
     } else {
         $dataError = 'No fue posible leer productos.json.';
     }
@@ -21,7 +21,16 @@ if (is_file($productsPath)) {
     $dataError = 'No se encontró productos.json.';
 }
 
-$counts = ['Objetos mágicos' => 0, 'Mejoras mágicas' => 0];
+// Armas, armaduras y escudos del compendio Armas y Armaduras: mismo precio e ilustración.
+foreach (favor_tienda_armeria() as $arma) {
+    $arma['image'] = isset($arma['siteImage']) ? '../../' . $arma['siteImage'] : '';
+    $arma['thumb'] = isset($arma['siteThumb']) ? '../../' . $arma['siteThumb'] : $arma['image'];
+    $arma['fallback'] = 'assets/placeholders/servicio-herreria.svg';
+    unset($arma['siteImage'], $arma['siteThumb'], $arma['inventoryCategory']);
+    $products[] = $arma;
+}
+
+$counts = ['Objetos mágicos' => 0, 'Mejoras mágicas' => 0, 'Armas' => 0, 'Armaduras y escudos' => 0];
 foreach ($products as $product) {
     $category = (string)($product['category'] ?? '');
     if (isset($counts[$category])) $counts[$category]++;
@@ -64,6 +73,7 @@ $shopData = [
     <nav class="topnav" aria-label="Navegación de la herrería">
         <a href="#forja">La Forja</a>
         <a href="#catalogo">Catálogo</a>
+        <a href="#catalogo" data-jump-shelf="armas">Armas</a>
         <a href="#maestros">Maestros</a>
         <a href="#proyecto-axe">En desarrollo</a>
         <button class="favorites-button" id="favoritesButton" type="button" aria-pressed="false">
@@ -97,6 +107,7 @@ $shopData = [
             <div><small>Catálogo</small><strong><?= count($products) ?></strong><span>entradas</span></div>
             <div><small>Objetos</small><strong><?= $counts['Objetos mágicos'] ?></strong><span>mágicos</span></div>
             <div><small>Banco arcano</small><strong><?= $counts['Mejoras mágicas'] ?></strong><span>mejoras</span></div>
+            <?php if ($counts['Armas'] + $counts['Armaduras y escudos']): ?><div><small>Armería</small><strong><?= $counts['Armas'] + $counts['Armaduras y escudos'] ?></strong><span>armas y armaduras</span></div><?php endif; ?>
         </div>
     </div>
 
@@ -167,44 +178,61 @@ $shopData = [
             <p class="eyebrow">Piezas listas · Encargos arcanos</p>
             <h2>Catálogo de la herrería</h2>
         </div>
-        <p>Por ahora esta página funciona como catálogo. No descuenta dinero de la Banca Digital ni modifica stock compartido.</p>
+        <p>Elige con qué personaje compras: se cobra en la Banca Digital y la pieza va directo a su Inventario. Las armas y armaduras son las del compendio Armas y Armaduras, al mismo precio.</p>
     </div>
 
     <div class="catalog-console">
         <div class="console-head">
-            <span>Registro de encargos y piezas</span>
+            <span>Mostrador de Gaston</span>
             <i></i>
         </div>
 
         <div class="catalog-toolbar">
             <label class="search-box">
                 <span aria-hidden="true">⌕</span>
-                <input id="searchInput" type="search" placeholder="Buscar objeto o mejora…" autocomplete="off">
+                <input id="searchInput" type="search" placeholder="Buscar arma, armadura, objeto o mejora…" autocomplete="off" aria-label="Buscar en el catálogo">
             </label>
             <select id="sortSelect" aria-label="Ordenar catálogo">
                 <option value="default">Orden del catálogo</option>
                 <option value="name-asc">Nombre A–Z</option>
                 <option value="price-asc">Precio menor primero</option>
                 <option value="price-desc">Precio mayor primero</option>
+                <option value="damage-desc">Más daño primero</option>
+                <option value="ca-desc">Más CA primero</option>
             </select>
+            <div class="view-switch" role="group" aria-label="Cómo ver el catálogo">
+                <button type="button" data-view="list" aria-pressed="true" title="Lista"><span aria-hidden="true">☰</span><span class="vs-label"> Lista</span></button>
+                <button type="button" data-view="grid" aria-pressed="false" title="Vitrina"><span aria-hidden="true">▦</span><span class="vs-label"> Vitrina</span></button>
+            </div>
         </div>
 
-        <div class="category-tabs" id="categoryTabs">
-            <button class="category-tab active" type="button" data-category="Todos">Todo <span><?= count($products) ?></span></button>
-            <button class="category-tab" type="button" data-category="Objetos mágicos">Objetos mágicos <span><?= $counts['Objetos mágicos'] ?></span></button>
-            <button class="category-tab arcane-tab" type="button" data-category="Mejoras mágicas">Mejoras de Axe <span><?= $counts['Mejoras mágicas'] ?></span></button>
+        <div class="buyer-line" id="buyerLine" hidden></div>
+        <nav class="shelf-chips" id="shelfChips" aria-label="Estantes"></nav>
+    </div>
+
+    <div class="catalog-layout">
+        <div class="sheet-backdrop" data-sheet-close></div>
+        <aside class="shelf-panel" id="shelfPanel" tabindex="-1" aria-label="Estantes y filtros">
+            <div class="sheet-head"><strong>Estantes y filtros</strong><button type="button" class="sheet-close" data-sheet-close aria-label="Cerrar filtros">×</button></div>
+            <div id="shelfTree"></div>
+            <div id="facetBox"></div>
+            <div class="sheet-foot"><button type="button" class="sheet-apply" id="sheetApply" data-sheet-close>Ver piezas</button></div>
+        </aside>
+
+        <div class="catalog-main">
+            <div class="results-line">
+                <button type="button" class="filters-open" id="filtersOpen" aria-expanded="false" aria-controls="shelfPanel">⚙ Filtros <b id="filtersCount" hidden></b></button>
+                <span id="resultsCount"><?= count($products) ?> piezas</span>
+                <div class="active-chips" id="activeChips"></div>
+                <button id="clearFilters" class="clear-filters" type="button" hidden>Limpiar filtros</button>
+            </div>
+
+            <div class="product-grid" id="productGrid"></div>
+            <div class="empty-state" id="emptyState" hidden>
+                <strong>No hay ninguna pieza con esa descripción.</strong>
+                <span>Quita algún filtro o prueba con otro estante.</span>
+            </div>
         </div>
-    </div>
-
-    <div class="results-line">
-        <span id="resultsCount"><?= count($products) ?> entradas</span>
-        <button id="clearFilters" class="clear-filters" type="button" hidden>Limpiar filtros</button>
-    </div>
-
-    <div class="product-grid" id="productGrid"></div>
-    <div class="empty-state" id="emptyState" hidden>
-        <strong>No hay ninguna pieza con esa descripción.</strong>
-        <span>Prueba con otro término o cambia de banco.</span>
     </div>
 </section>
 
@@ -263,6 +291,8 @@ $shopData = [
     <a href="<?= favor_base_path() ?>mapa/">Volver al mapa de Waterdeep</a>
 </footer>
 
+<div class="compare-tray" id="compareTray" role="region" aria-label="Piezas para comparar" hidden></div>
+
 <div class="modal" id="productModal" aria-hidden="true">
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -277,5 +307,6 @@ $shopData = [
 <script src="../compra.js<?= favor_v(dirname(__DIR__) . '/compra.js') ?>" defer></script>
 <script src="../tienda.js<?= favor_v(dirname(__DIR__) . '/tienda.js') ?>" defer></script>
 <script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>" defer></script>
+<script src="../arriba.js<?= favor_v(dirname(__DIR__) . '/arriba.js') ?>" defer></script>
 </body>
 </html>
