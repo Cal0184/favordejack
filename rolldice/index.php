@@ -108,7 +108,6 @@ function asset(string $path): string
 </div>
 </div>
 <div class="dice_attribute_container_element responsive mesa-mano">
-<div class="mesa-fichas" id="mesa_fichas" aria-live="polite" aria-label="Tu mano de dados"></div>
 <div class="dice_attribute_button responsive mesa-cantidad-antigua" data-label="Cantidad de dados" hidden>
 <div class="left_right_dice_attribute_button" onclick="addDiceAmount(-1)" aria-label="Un dado menos">
 <p class="left_right_dice_attribute_button_text">-</p>

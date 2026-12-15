@@ -2,7 +2,7 @@
 [hidden],#fast_dice_roller_block .dice_attribute_button.mesa-cantidad-antigua{display:none!important}
 
 /* ---------- Foco con teclado ---------- */
-.mesa-ficha:focus-visible,.mesa-acciones button:focus-visible,.mesa-color select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mesa-acciones button:focus-visible,.mesa-color select:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* ---------- Contador sobre cada dado del selector ---------- */
 .dice_roll_button_container .dice_roll_button.mesa-en-mano{border-color:#e0b75f!important;box-shadow:0 0 16px rgba(241,187,72,.22),inset 0 0 0 1px rgba(255,223,150,.3)!important}
@@ -17,23 +17,8 @@
 @keyframes mesaPop{from{transform:scale(.4)}to{transform:none}}
 
 /* ---------- La mano y el modificador ---------- */
-.dice_attribute_container_element.mesa-mano{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(190px,.62fr);gap:10px;align-items:end;width:100%}
+.dice_attribute_container_element.mesa-mano{display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px;align-items:end;width:100%}
 .mesa-mano .dice_attribute_button{max-width:none!important;width:100%!important}
-.mesa-fichas{
-  display:flex;flex-wrap:wrap;gap:6px;align-items:center;align-content:center;
-  min-height:58px;padding:7px 9px;
-  border:1px dashed rgba(226,190,109,.28);border-radius:10px;background:#050505;
-}
-.mesa-ficha{
-  display:inline-flex;align-items:center;gap:7px;
-  height:32px;padding:0 7px 0 12px;
-  border:1px solid rgba(237,195,120,.5);border-radius:16px;
-  background:linear-gradient(145deg,#3a2716,#1a120b);
-  color:#f2dfad;font:700 .9rem 'Courier New',monospace;cursor:pointer;
-  animation:mesaPop .2s ease-out;
-}
-.mesa-ficha:hover{border-color:#f0d782}
-.mesa-ficha-x{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.45);color:#df8f91;font:700 .9rem/1 Inter,sans-serif}
 
 .mesa-acciones{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .mesa-lanzar{
@@ -91,14 +76,12 @@
 
 @media (max-width:819px){
   .dice_attribute_container_element.mesa-mano{grid-template-columns:1fr!important}
-  .mesa-fichas{min-height:48px}
-  .mesa-fichas:empty{display:none}
   .mesa-lanzar,.mesa-vaciar{min-height:48px}
   .dice_roll_button_container .dice_roll_button.mesa-en-mano::after{top:auto;bottom:3px;right:3px;min-width:20px;height:20px;font-size:.7rem;line-height:18px}
   .dice_log_container.con-mesa3d .dice_animation_scene{height:min(320px,44dvh)!important}
   .mesa3d{inset:6px;gap:6px}
 }
 @media (prefers-reduced-motion:reduce){
-  .mesa-ficha,.dice_roll_button_container .dice_roll_button.mesa-en-mano::after{animation:none}
+  .dice_roll_button_container .dice_roll_button.mesa-en-mano::after{animation:none}
   .mesa3d-bandeja{transition:none}
 }

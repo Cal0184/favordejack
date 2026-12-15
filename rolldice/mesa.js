@@ -104,26 +104,6 @@ function formulaMano() {
 }
 
 function pintarMano() {
-    const fichas = $('mesa_fichas');
-    if (fichas) {
-        fichas.replaceChildren();
-        mano.forEach((g) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'mesa-ficha';
-            b.dataset.caras = String(g.caras);
-            b.title = `Quitar un d${g.caras}`;
-            b.setAttribute('aria-label', `${g.cantidad} d${g.caras}. Quitar uno`);
-            const t = document.createElement('span');
-            t.textContent = `${g.cantidad}d${g.caras}`;
-            const x = document.createElement('span');
-            x.className = 'mesa-ficha-x';
-            x.setAttribute('aria-hidden', 'true');
-            x.textContent = '×';
-            b.append(t, x);
-            fichas.append(b);
-        });
-    }
     const n = dadosEnMano();
     const lanzar = $('mesa_lanzar');
     if (lanzar) {
@@ -802,11 +782,6 @@ function pintarTitulos() {
         if (caras) btn.title = `Añadir un d${caras} (clic derecho: quitar uno)`;
     });
 }
-
-$('mesa_fichas')?.addEventListener('click', (ev) => {
-    const f = ev.target.closest('.mesa-ficha');
-    if (f) quitar(Number(f.dataset.caras));
-});
 
 document.querySelectorAll('.dice_roll_button_container .dice_roll_button').forEach((btn) => {
     btn.addEventListener('contextmenu', (ev) => {
