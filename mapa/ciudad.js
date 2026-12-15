@@ -19,7 +19,7 @@ const placeById=id=>places.find(p=>p.id===id);
 const shopById=id=>shops.find(s=>s.id===id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold=v=>String(v??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-const icon={puerta:'gate',estatua:'statue',edificio:'tower',puerto:'anchor'};
+const icon=city.icons||{puerta:'gate',estatua:'statue',edificio:'tower',puerto:'anchor'};
 
 const info=document.getElementById('mapInfo');
 const infoKicker=document.getElementById('mapInfoKicker');
@@ -136,7 +136,7 @@ infoLink?.addEventListener('click',async()=>{
 // La ficha tapa un lado del plano: el punto queda en la parte que se ve.
 function flyShift(){
  if(map.compact())return[0,info&&!info.hidden?-Math.round(Math.min(info.offsetHeight,map.viewport.clientHeight*.6)/2):0];
- return[info?Math.round((info.offsetWidth||340)/2):0,0];
+ return[info?-Math.round((info.offsetWidth||340)/2):0,0]; // la ficha va a la derecha
 }
 function bringBoard(){
  if(!map.compact())return;
@@ -147,7 +147,7 @@ function goWard(id,{fly=true}={}){
  const w=wardById(id);if(!w)return;
  showInfo('ward',id);
  if(w.punto){
-   if(fly){bringBoard();map.flyTo(w.punto.x,w.punto.y,map.compact()?1.6:Math.max(.9,Math.min(map.zoom(),1.1)),...flyShift())}
+   if(fly){bringBoard();map.flyTo(w.punto.x,w.punto.y,map.compact()?1.6:Math.max(1.3,Math.min(map.zoom(),1.6)),...flyShift())}
    highlight('ward',id);
  }
 }

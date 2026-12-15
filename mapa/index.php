@@ -111,7 +111,7 @@ foreach ((array)($guide['lugares'] ?? []) as $place) {
     $places[] = [
         'id' => (string)$place['id'],
         'nombre' => (string)$place['nombre'],
-        'tipo' => in_array($place['tipo'] ?? '', ['puerta', 'estatua', 'edificio', 'puerto'], true) ? (string)$place['tipo'] : 'edificio',
+        'tipo' => in_array($place['tipo'] ?? '', ['puerta', 'estatua', 'edificio', 'templo', 'villa', 'posada', 'puerto'], true) ? (string)$place['tipo'] : 'edificio',
         'distrito' => (string)($place['distrito'] ?? ''),
         'texto' => (string)($place['texto'] ?? ''),
         'x' => $pos['x'] ?? mapa_pct($place['x']),
@@ -119,7 +119,16 @@ foreach ((array)($guide['lugares'] ?? []) as $place) {
         'secreto' => !empty($place['secreto']),
     ];
 }
-$placeTypes = ['puerta' => ['Puertas de la ciudad', 'gate'], 'estatua' => ['Estatuas Andantes', 'statue'], 'edificio' => ['Edificios y lugares', 'tower'], 'puerto' => ['Puerto e islas', 'anchor']];
+// tipo => [nombre en el directorio, icono, nombre corto de la capa]
+$placeTypes = [
+    'puerta' => ['Puertas de la ciudad', 'gate', 'Puertas'],
+    'estatua' => ['Estatuas Andantes', 'statue', 'Estatuas'],
+    'edificio' => ['Edificios y lugares', 'tower', 'Lugares'],
+    'templo' => ['Templos', 'temple', 'Templos'],
+    'villa' => ['Villas nobles', 'villa', 'Villas'],
+    'posada' => ['Posadas y tabernas', 'mug', 'Posadas'],
+    'puerto' => ['Puerto e islas', 'anchor', 'Puerto'],
+];
 
 /** Distrito de cada tienda: la clave «barrio» de tiendas.json o, si no está, la zona del plano donde cae su sello. */
 $shopWardIds = [];
@@ -138,7 +147,7 @@ function shopWard(array $shop, array $wardNames): string {
 }
 
 /** Datos para el JavaScript del directorio de la ciudad (todo se escapa al pintarlo). */
-$cityData = ['wards' => [], 'places' => $places, 'types' => array_map(static fn($t) => $t[0], $placeTypes)];
+$cityData = ['wards' => [], 'places' => $places, 'types' => array_map(static fn($t) => $t[0], $placeTypes), 'icons' => array_map(static fn($t) => $t[1], $placeTypes)];
 foreach ($wards as $ward) {
     $wid = (string)$ward['id'];
     $cityData['wards'][] = [
@@ -183,6 +192,9 @@ function guideIcon(string $icon): string {
     <symbol id="ico-statue" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><path d="M9.5 21l.8-7-2.3-3.5L10 8h4l2 2.5-2.3 3.5.8 7M7 21h10M12 8v5"/></symbol>
     <symbol id="ico-tower" viewBox="0 0 24 24"><path d="M7 21V9h10v12M6 9V5h2v2h2V5h4v2h2V5h2v4M5 21h14M10.5 21v-4h3v4M11 12h2"/></symbol>
     <symbol id="ico-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4 14c1 4 4.5 7 8 7s7-3 8-7M4 14l-1.5 2M20 14l1.5 2"/></symbol>
+    <symbol id="ico-temple" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5M4 9h16M6.5 9v9M10.5 9v9M13.5 9v9M17.5 9v9M4 18h16M3 21h18"/></symbol>
+    <symbol id="ico-villa" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V21h14V9.5M10 21v-5h4v5M8 12.5h2M14 12.5h2"/></symbol>
+    <symbol id="ico-mug" viewBox="0 0 24 24"><path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM15 11h2a3 3 0 0 1 0 6h-2M5 12h10M8 3.5c0 1.2 1 1.3 1 2.5M12 3.5c0 1.2 1 1.3 1 2.5"/></symbol>
     <symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
     <symbol id="ico-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
     <symbol id="ico-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></symbol>
@@ -363,8 +375,8 @@ function guideIcon(string $icon): string {
             <div class="map-layers" role="group" aria-label="Qué mostrar en el plano">
                 <button type="button" class="layer-btn" data-layer="shops" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-guild"/></svg>Tiendas</button>
                 <button type="button" class="layer-btn" data-layer="wards" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-target"/></svg>Distritos</button>
-                <?php foreach ($placeTypes as $tipo => [$tipoNombre, $tipoIcono]): if (!array_filter($places, static fn($pl) => $pl['tipo'] === $tipo)) continue; ?>
-                <button type="button" class="layer-btn" data-layer="<?= h($tipo) ?>" aria-pressed="<?= $tipo === 'estatua' ? 'false' : 'true' ?>"><svg class="ico" aria-hidden="true"><use href="#ico-<?= h($tipoIcono) ?>"/></svg><?= h(['puerta' => 'Puertas', 'estatua' => 'Estatuas', 'edificio' => 'Lugares', 'puerto' => 'Puerto'][$tipo]) ?></button>
+                <?php foreach ($placeTypes as $tipo => [$tipoNombre, $tipoIcono, $tipoCapa]): if (!array_filter($places, static fn($pl) => $pl['tipo'] === $tipo)) continue; ?>
+                <button type="button" class="layer-btn" data-layer="<?= h($tipo) ?>" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-<?= h($tipoIcono) ?>"/></svg><?= h($tipoCapa) ?></button>
                 <?php endforeach; ?>
             </div>
 

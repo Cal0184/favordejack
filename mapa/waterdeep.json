@@ -317,11 +317,11 @@
       "zona": [
         [
           36,
-          36.7
+          38.2
         ],
         [
           50,
-          36.7
+          38.2
         ],
         [
           53,
@@ -354,10 +354,6 @@
       "nombre": "Distrito del Mar",
       "icono": "tome",
       "resumen": "El distrito más rico: templos, nobles nuevos y villas de aventureros.",
-      "lugares": [
-        "Campo del Triunfo, la gran arena",
-        "Templos de la ciudad"
-      ],
       "punto": {
         "x": 31.9,
         "y": 32.1
@@ -377,11 +373,11 @@
         ],
         [
           50,
-          36.7
+          38.2
         ],
         [
           36,
-          36.7
+          38.2
         ],
         [
           31,
@@ -414,9 +410,6 @@
       "nombre": "Distrito Norte",
       "icono": "guild",
       "resumen": "El barrio de la nobleza y sus villas, lejos del ruido del puerto.",
-      "lugares": [
-        "Villas de las familias nobles"
-      ],
       "punto": {
         "x": 51.3,
         "y": 33
@@ -444,7 +437,7 @@
         ],
         [
           50,
-          36.7
+          38.2
         ]
       ]
     },
@@ -935,6 +928,195 @@
       "texto": "Una de las ocho Estatuas Andantes. Desde que desapareció el Báculo Negro, nadie sabe despertarla.",
       "x": 29.4,
       "y": 46.7
+    },
+    {
+      "id": "campo-triunfo",
+      "nombre": "Campo del Triunfo",
+      "tipo": "edificio",
+      "distrito": "mar",
+      "x": 23.9,
+      "y": 35.4,
+      "texto": "El gran estadio al aire libre de la ciudad: carreras de caballos, torneos y espectáculos de magia."
+    },
+    {
+      "id": "jardin-heroes",
+      "nombre": "Jardín de los Héroes",
+      "tipo": "edificio",
+      "distrito": "mar",
+      "x": 37.6,
+      "y": 19.4,
+      "texto": "Parque público con césped, árboles y estanques, adornado con estatuas de mármol de antiguos Señores de la ciudad."
+    },
+    {
+      "id": "torre-suerte",
+      "nombre": "Torre de la Suerte",
+      "tipo": "templo",
+      "distrito": "mar",
+      "x": 27.1,
+      "y": 23.2,
+      "texto": "Templo de Tymora, la diosa de la buena fortuna. Muchos aventureros dejan una ofrenda antes de partir."
+    },
+    {
+      "id": "casa-luna",
+      "nombre": "Casa de la Luna",
+      "tipo": "templo",
+      "distrito": "mar",
+      "x": 29.3,
+      "y": 25.4,
+      "texto": "Templo de Selûne, la diosa de la luna. Sus fieles se reúnen de noche, bajo la luna llena."
+    },
+    {
+      "id": "templo-belleza",
+      "nombre": "Templo de la Belleza",
+      "tipo": "templo",
+      "distrito": "mar",
+      "x": 33.2,
+      "y": 25.9,
+      "texto": "Templo de Sune, diosa de la belleza y el amor, famoso por sus fiestas y su elegancia."
+    },
+    {
+      "id": "santuarios-naturaleza",
+      "nombre": "Santuarios de la Naturaleza",
+      "tipo": "templo",
+      "distrito": "mar",
+      "x": 40.1,
+      "y": 23.7,
+      "texto": "Templo al aire libre de Mielikki y Silvanus, entre árboles, estanques y jardines."
+    },
+    {
+      "id": "casa-heroes",
+      "nombre": "Casa de los Héroes",
+      "tipo": "templo",
+      "distrito": "mar",
+      "x": 39.3,
+      "y": 28.1,
+      "texto": "Templo de Tempus, dios de la guerra. Rezan aquí soldados, guardias y aventureros antes de una batalla."
+    },
+    {
+      "id": "casa-maravillas",
+      "nombre": "Casa de las Maravillas",
+      "tipo": "templo",
+      "distrito": "mar",
+      "x": 27.1,
+      "y": 37.0,
+      "texto": "Templo de Mystra, diosa de la magia. Lo visitan magos de toda la ciudad."
+    },
+    {
+      "id": "casa-manos",
+      "nombre": "Casa de las Manos Inspiradas",
+      "tipo": "templo",
+      "distrito": "mar",
+      "x": 32.1,
+      "y": 39.8,
+      "texto": "Templo de Gond, dios de los inventos. Sus fieles preparan el Día de las Maravillas."
+    },
+    {
+      "id": "villa-cassalanter",
+      "nombre": "Villa Cassalanter",
+      "tipo": "villa",
+      "distrito": "mar",
+      "x": 43.0,
+      "y": 26.2,
+      "texto": "Casa de los Cassalanter, la familia noble de prestamistas."
+    },
+    {
+      "id": "arpa-dorada",
+      "nombre": "El Arpa Dorada",
+      "tipo": "posada",
+      "distrito": "mar",
+      "x": 25.4,
+      "y": 27.1,
+      "texto": "Posada elegante para viajeros con buena bolsa."
+    },
+    {
+      "id": "satiro-saciado",
+      "nombre": "El Sátiro Saciado",
+      "tipo": "posada",
+      "distrito": "mar",
+      "x": 32.1,
+      "y": 21.3,
+      "texto": "Taberna animada, con buena comida y buen vino."
+    },
+    {
+      "id": "villa-brossfeather",
+      "nombre": "Villa Brossfeather",
+      "tipo": "villa",
+      "distrito": "norte",
+      "x": 51.0,
+      "y": 22.1,
+      "texto": "Villa de la familia noble Brossfeather, junto al callejón que lleva su nombre."
+    },
+    {
+      "id": "villa-thunderstaff",
+      "nombre": "Villa Thunderstaff",
+      "tipo": "villa",
+      "distrito": "norte",
+      "x": 53.4,
+      "y": 25.0,
+      "texto": "Villa de la familia noble Thunderstaff, en la calle que lleva su nombre."
+    },
+    {
+      "id": "villa-phull",
+      "nombre": "Villa Phull",
+      "tipo": "villa",
+      "distrito": "norte",
+      "x": 57.0,
+      "y": 23.4,
+      "texto": "Villa de la familia noble Phull, cerca de la muralla norte."
+    },
+    {
+      "id": "villa-amcathra",
+      "nombre": "Villa Amcathra",
+      "tipo": "villa",
+      "distrito": "norte",
+      "x": 54.5,
+      "y": 33.6,
+      "texto": "Casa de los Amcathra, una de las familias nobles más antiguas de la ciudad."
+    },
+    {
+      "id": "villa-wands",
+      "nombre": "Villa de los Wands",
+      "tipo": "villa",
+      "distrito": "norte",
+      "x": 60.9,
+      "y": 36.0,
+      "texto": "Casa de los Wands, la familia noble de magos."
+    },
+    {
+      "id": "hospicio-laupsenn",
+      "nombre": "Hospicio de San Laupsenn",
+      "tipo": "templo",
+      "distrito": "norte",
+      "x": 59.2,
+      "y": 27.1,
+      "texto": "Templo de Ilmater, el dios que soporta el sufrimiento. Cuida gratis a enfermos y heridos."
+    },
+    {
+      "id": "cuartel-guardia-norte",
+      "nombre": "Cuartel de la Guardia",
+      "tipo": "edificio",
+      "distrito": "norte",
+      "x": 55.1,
+      "y": 39.2,
+      "texto": "Cuartel de la Guardia que vigila el norte de la ciudad."
+    },
+    {
+      "id": "leon-rugiente",
+      "nombre": "El León Rugiente",
+      "tipo": "posada",
+      "distrito": "norte",
+      "x": 51.9,
+      "y": 38.1,
+      "texto": "Posada tranquila, la eligen mercaderes y nobles menores."
+    },
+    {
+      "id": "lagrimas-doncella",
+      "nombre": "Las Lágrimas de la Doncella",
+      "tipo": "posada",
+      "distrito": "norte",
+      "x": 59.2,
+      "y": 38.4,
+      "texto": "Taberna pequeña y discreta del barrio noble."
     }
   ]
 }
