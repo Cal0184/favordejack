@@ -24,6 +24,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/personaje.php';
+require_once __DIR__ . '/estado.php';
 require_once __DIR__ . '/esquema.php';
 require_once __DIR__ . '/respaldo.php';
 require_once __DIR__ . '/compras.php';
@@ -162,6 +163,7 @@ function favor_fusion_impedimentos(mysqli $db, string $origen, string $destino):
 {
     $p = [];
     if (!favor_fusion_disponible($db)) return ['Falta aplicar la migración 004 (Panel del DM → Migraciones).'];
+    if (favor_esquema_version($db) >= 6) return ['Las fusiones están temporalmente en solo lectura para proteger las versiones históricas y sus misiones.'];
     if ($origen === '' || $destino === '' || $origen === $destino) return ['Elige dos personajes distintos.'];
     $o = favor_fusion_personaje($db, $origen);
     $d = favor_fusion_personaje($db, $destino);
@@ -651,6 +653,12 @@ function favor_fusion_paso_sql(mysqli $db, int $id, string $origen, string $dest
         favor_fusion_q($db, "INSERT INTO PersonajeAlias (AliasID, PersonajeID, Origen) VALUES (?, ?, 'fusion')", [$origen, $destino])->close();
         favor_fusion_q($db, 'UPDATE Personaje SET FusionadoEn=NOW() WHERE ID=?', [$origen])->close();
 
+        if (favor_estado_v5($db)) {
+            favor_estado_refrescar_identidad($db, $destino, true);
+            $nuevo = favor_fusion_personaje($db, $destino);
+            $campos = array_flip(['Estado','Tipo','DuenoReal']);
+            $cambios['identidad5'] = ['antes' => array_intersect_key($d, $campos), 'despues' => array_intersect_key($nuevo, $campos)];
+        }
         $cambios['despues'] = [
             'destino' => favor_fusion_huella(favor_fusion_personaje($db, $destino), ['ID', 'Creado', 'Actualizado']),
             'perfilOrigen' => favor_fusion_huella(favor_fusion_perfil($db, $origen)),
@@ -758,6 +766,7 @@ function favor_fusion_informe(array $c): array
  */
 function favor_fusion_deshacer(mysqli $db, int $id, string $autor): array
 {
+    if (favor_esquema_version($db) >= 6) throw new RuntimeException('Deshacer está temporalmente bloqueado para proteger las versiones históricas.');
     $lock = favor_fusion_una($db, 'SELECT GET_LOCK(?, 5) AS ok', [FAVOR_FUSION_LOCK]);
     if ((int)($lock['ok'] ?? 0) !== 1) throw new RuntimeException('Hay otra fusión en curso. Espera un momento.');
     try {
@@ -784,6 +793,15 @@ function favor_fusion_deshacer(mysqli $db, int $id, string $autor): array
         try {
             $d = favor_fusion_personaje($db, $destino, true);
             favor_fusion_personaje($db, $origen, true);
+            $identidadCambiada = false;
+            $restauroPerfil = false;
+            $restauroBanca = false;
+            if (favor_estado_v5($db) && isset($c['identidad5']['despues'])) {
+                foreach ($c['identidad5']['despues'] as $col => $valor) {
+                    if ((string)($d[$col] ?? '') !== (string)$valor) $identidadCambiada = true;
+                }
+                if ($identidadCambiada) $conflictos[] = 'Estado, tipo o propietario cambiaron después de la fusión; se conservaron.';
+            }
             foreach ((array)($c['tablas'] ?? []) as $t => $ids) {
                 if (!isset(FAVOR_FUSION_TABLAS[$t]) && $t !== 'MisionPago') continue;
                 [$pk, $col] = FAVOR_FUSION_TABLAS[$t] ?? ['ID', 'PersonajeID'];
@@ -822,11 +840,12 @@ function favor_fusion_deshacer(mysqli $db, int $id, string $autor): array
                 $ho = $k === 'perfil' ? favor_fusion_perfil($db, $origen) : favor_fusion_ficha($db, $origen);
                 $igualD = favor_fusion_huella($hd) === ($c['despues'][$k . 'Destino'] ?? '');
                 $igualO = favor_fusion_huella($ho) === ($c['despues'][$k . 'Origen'] ?? '');
+                if ($k === 'perfil' && $identidadCambiada) continue;
                 if (($c[$k] ?? '') === 'movida') {
-                    if ($igualD && $ho === null) favor_fusion_q($db, "UPDATE `$t` SET `$pk`=? WHERE `$pk`=?", [$origen, $destino])->close();
+                    if ($igualD && $ho === null) { favor_fusion_q($db, "UPDATE `$t` SET `$pk`=? WHERE `$pk`=?", [$origen, $destino])->close(); if ($k === 'perfil') $restauroPerfil = true; }
                     else $conflictos[] = "$nombre: cambió después de la fusión; se dejó en el destino.";
                 } elseif (($c[$k] ?? '') === 'intercambiada') {
-                    if ($igualD && $igualO && $hd && $ho) favor_fusion_intercambiar($db, $t, $pk, $origen, $destino, $ho, $hd);
+                    if ($igualD && $igualO && $hd && $ho) { favor_fusion_intercambiar($db, $t, $pk, $origen, $destino, $ho, $hd); if ($k === 'perfil') $restauroPerfil = true; }
                     else $conflictos[] = "$nombre: cambió después de la fusión; no se intercambió de vuelta.";
                 }
             }
@@ -839,9 +858,10 @@ function favor_fusion_deshacer(mysqli $db, int $id, string $autor): array
                 else { $sets[] = "`$col`=?"; $vals[] = (string)$r['antes']; }
             }
             if (!empty($c['banca'])) {
-                $igual = true;
+                $igual = !$identidadCambiada;
                 foreach (FAVOR_FUSION_BANCA as $col) if ((string)($d[$col] ?? '') !== (string)($c['banca']['despues'][$col] ?? '')) $igual = false;
                 if ($igual) {
+                    $restauroBanca = true;
                     foreach (FAVOR_FUSION_BANCA as $col) {
                         $v = $c['banca']['antes'][$col];
                         if ($v === null) $sets[] = "`$col`=NULL";
@@ -866,6 +886,24 @@ function favor_fusion_deshacer(mysqli $db, int $id, string $autor): array
 
             favor_fusion_q($db, 'DELETE FROM PersonajeAlias WHERE AliasID=? AND PersonajeID=?', [$origen, $destino])->close();
             favor_fusion_q($db, 'UPDATE Personaje SET FusionadoEn=NULL WHERE ID=?', [$origen])->close();
+            if (favor_estado_v5($db)) {
+                // El origen mantenía sus datos canónicos ocultos; solo se recalcula
+                // si volvió un expediente o si se trata de una fusión anterior a 005.
+                if ($restauroPerfil || !isset($c['identidad5'])) favor_estado_refrescar_identidad($db, $origen, true);
+                if (!$identidadCambiada) {
+                    $puedeRestaurar = isset($c['identidad5']['antes'])
+                        && (empty($c['banca']) || $restauroBanca)
+                        && (empty($c['perfil']) || $restauroPerfil);
+                    if ($puedeRestaurar) {
+                        $v = $c['identidad5']['antes'];
+                        $st = $db->prepare('UPDATE Personaje SET Estado=?,Tipo=?,DuenoReal=? WHERE ID=?');
+                        $st->bind_param('ssss', $v['Estado'], $v['Tipo'], $v['DuenoReal'], $destino);
+                        $st->execute(); $st->close();
+                    } elseif ($restauroBanca || $restauroPerfil) {
+                        favor_estado_refrescar_identidad($db, $destino, true);
+                    }
+                }
+            }
             $informe = $f['Informe'];
             $informe[] = 'Deshecha por ' . $autor . ' el ' . date('Y-m-d H:i') . ($conflictos ? ' con avisos:' : ' sin avisos.');
             foreach ($conflictos as $x) $informe[] = '⚠ ' . $x;

@@ -388,9 +388,9 @@
                 eager: true,
             }));
         }
-        dom.heroPlayer.textContent = character.playerName || 'Personaje';
+        dom.heroPlayer.textContent = character.ownerName || character.playerName || 'Personaje';
         dom.heroName.textContent = character.name;
-        if (dom.heroMeta) dom.heroMeta.textContent = `${character.playerName || 'Aventurero'} · Inventario del personaje`;
+        if (dom.heroMeta) dom.heroMeta.textContent = `${character.ownerName || character.playerName || 'Aventurero'} · Inventario del personaje`;
         if (dom.heroQuote) dom.heroQuote.textContent = '“Un buen equipo abre más puertas.”';
         dom.heroStatus.replaceChildren();
 

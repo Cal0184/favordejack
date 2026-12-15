@@ -20,14 +20,14 @@ final class FichaPdfReader
     private array $objects = [];
 
     /** @return array<string, string> nombre completo del campo => valor */
-    public static function fields(string $bytes): array
+    public static function fields(string $bytes, bool $allowFlat = false): array
     {
         if (!str_starts_with(ltrim(substr($bytes, 0, 1024)), '%PDF-')) {
             throw new RuntimeException('El archivo no es un PDF.');
         }
         $reader = new self();
         $reader->loadObjects($bytes);
-        return $reader->collectFields();
+        return $reader->collectFields($allowFlat);
     }
 
     private function loadObjects(string $bytes): void
@@ -257,7 +257,7 @@ final class FichaPdfReader
         return null;
     }
 
-    private function collectFields(): array
+    private function collectFields(bool $allowFlat): array
     {
         $fields = [];
         $roots = [];
@@ -269,8 +269,9 @@ final class FichaPdfReader
                 if (is_array($list) && $list['t'] === 'array') $roots = $list['v'];
             }
         }
+        if (!$roots && $allowFlat) return [];
         if (!$roots) {
-            throw new RuntimeException('Este PDF no tiene campos rellenables. Solo se pueden leer fichas rellenables (no escaneadas ni impresas a PDF).');
+            throw new RuntimeException('Este PDF no tiene campos rellenables. Activa JavaScript para reconocer el texto o usar OCR.');
         }
         $seen = [];
         $walk = function (mixed $ref, string $prefix, mixed $inheritedV, mixed $inheritedOpt, int $depth) use (&$walk, &$fields, &$seen): void {

@@ -8,7 +8,10 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/ficha-pdf.php';
+require_once __DIR__ . '/ficha-revision.php';
 require_once __DIR__ . '/personaje.php';
+require_once __DIR__ . '/estado.php';
+require_once __DIR__ . '/versiones.php';
 
 const FICHA_MAX_BYTES = 15 * 1024 * 1024;
 
@@ -315,15 +318,25 @@ function ficha_apply(mysqli $db, array $user, array $parsed, array $choice, stri
             $stmt->close();
             if (!$character) throw new RuntimeException('Ese personaje ya no existe.');
             if (!ficha_can_edit($user, $character)) throw new RuntimeException('No puedes modificar ese personaje.');
+            favor_version_preparar($db, $characterId, $author);
         }
 
         // Archivo (PersonajePerfil)
         $stmt = ficha_q($db, 'SELECT ID FROM PersonajePerfil WHERE ID=?', [$characterId]);
         $hasProfile = (bool)$stmt->get_result()->fetch_assoc();
         $stmt->close();
-        if (!$hasProfile) {
-            ficha_q($db, "INSERT INTO PersonajePerfil (ID,NombreCompleto,Estado,Categoria) VALUES (?,?,'Activo','Personaje')",
-                [$characterId, mb_substr((string)$parsed['name'], 0, 150, 'UTF-8')])->close();
+        $propose = !$isAdmin && $choice['target'] !== 'new';
+        if ($propose && ($character['DuenoReal']??null)!==$user['playerId']) throw new RuntimeException('Solo el dueño puede importar la ficha.');
+        if (!$hasProfile && !$propose) {
+            $estadoPerfil = 'Activo'; $categoriaPerfil = 'Personaje';
+            if (favor_estado_v5($db)) {
+                favor_estado_refrescar_identidad($db, $characterId);
+                $ident = favor_estado_fila_v5($db, $characterId);
+                $estadoPerfil = (string)$ident['Estado'];
+                $categoriaPerfil = $ident['Tipo'] === 'NPC' ? 'NPC' : 'Personaje';
+            }
+            ficha_q($db, 'INSERT INTO PersonajePerfil (ID,NombreCompleto,Estado,Categoria) VALUES (?,?,?,?)',
+                [$characterId, mb_substr((string)$parsed['name'], 0, 150, 'UTF-8'), $estadoPerfil, $categoriaPerfil])->close();
             $summary[] = 'Expediente creado en el Archivo.';
         }
         $allowed = ficha_profile_labels();
@@ -336,7 +349,9 @@ function ficha_apply(mysqli $db, array $user, array $parsed, array $choice, stri
             $sets[] = "`$col`=?";
             $params[] = is_float($value) ? number_format($value, 2, '.', '') : (string)$value;
         }
-        if ($sets) {
+        if ($sets && $propose) {
+            if (ficha_propose($db,$user,$characterId,$parsed['profile'],$choice['fields'])) $summary[]='Propuesta enviada al DM. El expediente se conserva hasta su aprobación.';
+        } elseif ($sets) {
             $params[] = $characterId;
             ficha_q($db, 'UPDATE PersonajePerfil SET ' . implode(',', $sets) . ' WHERE ID=?', $params)->close();
             $summary[] = count($sets) . ' dato(s) del Archivo actualizados.';
@@ -381,13 +396,17 @@ function ficha_apply(mysqli $db, array $user, array $parsed, array $choice, stri
             'hoja' => $parsed['sheet'],
             'objetos' => $parsed['items'],
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $previous = ficha_pdf_find($characterId);
+        // El histórico guarda una copia independiente; para eliminar el anterior, usar el PDF actual inequívoco.
+        $oldFile = favor_version_fila($db, 'SELECT Archivo FROM PersonajeFicha WHERE PersonajeID=?', [$characterId]);
+        $previous = favor_version_pdf_actual($characterId, $oldFile['Archivo'] ?? null);
         $target = ficha_pdf_new_path($characterId);
         ficha_q($db, 'INSERT INTO PersonajeFicha (PersonajeID,Datos,Archivo,ImportadoPor,Importado) VALUES (?,?,?,?,UTC_TIMESTAMP()) '
             . 'ON DUPLICATE KEY UPDATE Datos=VALUES(Datos),Archivo=VALUES(Archivo),ImportadoPor=VALUES(ImportadoPor),Importado=VALUES(Importado)',
             [$characterId, $data, basename($target), $author])->close();
         if (!@copy($pdfTmpPath, $target)) throw new RuntimeException('No se pudo guardar la copia del PDF.');
         $summary[] = 'Hoja completa guardada en el Archivo.';
+        $vid = favor_version_registrar($db, $characterId, 'ficha_pdf', $author, 'Ficha importada', $choice['target'] !== 'new');
+        if ($vid !== null) $summary[] = 'Versión histórica guardada.';
 
         $db->commit();
     } catch (Throwable $e) {

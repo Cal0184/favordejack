@@ -1,0 +1,38 @@
+#sugerencias{width:min(94vw,570px);max-height:88dvh;overflow:auto;margin:auto;background:#12121e;color:#f3e8cb;border:1px solid #99723c;border-radius:12px;padding:clamp(15px,4vw,30px);font:18px Georgia,serif;color-scheme:dark;overscroll-behavior:contain}
+#sugerencias::backdrop{background:#03040bd9}
+#sugerencias>button{float:right}
+#sugerencias h2{color:#dab670;font:600 1.25rem Cinzel,Georgia,serif;margin:0 40px 18px 0}
+#sugerencias article,#sugerencias label{display:block;margin:15px 0;overflow-wrap:anywhere}
+#sugerencias article{border-top:1px solid #67512f;padding-top:12px}
+#sugerencias :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;min-width:0;padding:8px;margin-top:6px;font:16px Georgia,serif;background:#080810;color:#eee;border:1px solid #766447;border-radius:5px}
+#sugerencias img{max-width:100%;max-height:200px}
+#sugerencias [role=alert]{color:#ffc49d;margin-top:10px}
+#sugerencias .btn{margin:4px 0}
+#proponer{font-size:.82rem}
+
+#sugerencias,#sugerencias *{box-sizing:border-box}
+#sugerencias form,#sugerencias label,#sugerencias input,#sugerencias textarea,#sugerencias select{min-width:0;max-width:100%;height:auto}
+#sugerencias input{min-height:0}
+#sugerencias textarea{resize:vertical}
+#sugerencias .btn{white-space:normal}
+#splash-screen .splash-content{max-height:100%;overflow:auto;padding:14px;max-width:100%}
+#splash-screen .advertencia{margin:1.4rem auto 1.7rem;padding:1.1em .4em;width:min(620px,87vw);border-block:1px solid #d4a84366;color:#f0dfbd;font:italic clamp(1rem,2vw,1.28rem)/1.48 "EB Garamond",Georgia,serif;text-wrap:pretty;animation:tinta 1.25s ease-out both}
+@keyframes tinta{from{opacity:0;transform:translateY(10px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@media(prefers-reduced-motion:reduce){#splash-screen .advertencia{animation:none}}
+#proponer.btn{font-size:1rem;min-height:42px;padding:.6rem 1rem}
+#sugerencias{width:min(94vw,730px);font-size:19px}
+#sugerencias h2{font-size:1.5rem}
+#sugerencias .btn{font-size:1rem;min-height:42px}
+#sugerencias :is(input:not([type=checkbox]),textarea,select){font-size:17px;line-height:1.35}
+#sugerencias .fecha,#sugerencias .filtros{display:grid;grid-template-columns:minmax(85px,1fr) minmax(0,2fr);gap:12px}
+#sugerencias .fecha label{margin:0}
+#sugerencias .filtros{grid-template-columns:minmax(0,1fr) minmax(110px,32%)}
+#sugerencias fieldset{min-width:0;padding:10px;border:1px solid #96744799;border-radius:8px}
+#sugerencias legend,#sugerencias summary{color:#f5d98a}
+#sugerencias details{margin:16px 0}
+#sugerencias summary{cursor:pointer}
+#sugerencias #resultados-pj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:4px;max-height:140px;overflow:auto;margin-top:10px}
+#sugerencias #resultados-pj label{margin:0;padding:7px;background:#ffffff08;font-size:17px;cursor:pointer}
+#sugerencias #resultados-pj input{accent-color:#e2bd62;width:17px;height:17px;vertical-align:middle}
+#sugerencias #elegidos button{padding:6px 10px;background:#3c2c18;color:#f5d98a;border:1px solid #987039;border-radius:16px;margin:6px 5px 0 0;cursor:pointer}
+@media(max-width:520px){#sugerencias{font-size:17px}#sugerencias h2{font-size:1.18rem}#sugerencias .filtros{gap:5px}#splash-screen h1{font-size:1.8rem;overflow-wrap:anywhere}}

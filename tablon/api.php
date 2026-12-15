@@ -8,6 +8,7 @@ require_once dirname(__DIR__) . '/includes/auth.php';
 require_once dirname(__DIR__) . '/includes/migrations.php';
 require_once dirname(__DIR__) . '/includes/tablon.php';
 require_once dirname(__DIR__) . '/includes/biblioteca.php';
+require_once dirname(__DIR__) . '/includes/versiones.php';
 // Los avisos de Discord llegan con el Panel del DM; sin él, el tablón funciona igual.
 if (is_file(dirname(__DIR__) . '/includes/discord.php')) require_once dirname(__DIR__) . '/includes/discord.php';
 
@@ -178,8 +179,9 @@ try {
 
         $db->begin_transaction();
         try {
+            $ids = array_values(array_unique(array_map(static fn($cid) => favor_personaje_resolver($db,$cid), $ids)));
             $marks = implode(',', array_fill(0, count($ids), '?'));
-            $stmt = tablon_exec($db, "SELECT p.ID,COALESCE(NULLIF(pp.NombreCompleto,''),p.Nombre) AS Nombre,pp.Clase,pp.Nivel FROM Personaje p LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID WHERE p.ID IN ($marks)", $ids);
+            $stmt = tablon_exec($db, "SELECT p.ID,COALESCE(NULLIF(pp.NombreCompleto,''),p.Nombre) AS Nombre,pp.Clase,pp.Nivel FROM Personaje p LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID WHERE p.ID IN ($marks) AND " . favor_personaje_sql_vigente($db, 'p'), $ids);
             $chars = [];
             foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $c) $chars[(string)$c['ID']] = $c;
             $stmt->close();
@@ -190,8 +192,13 @@ try {
             $marks = implode(',', array_fill(0, count($keep), '?'));
             tablon_exec($db, "DELETE FROM MisionPersonaje WHERE MisionID=? AND PersonajeID NOT IN ($marks)", array_merge([$id], $keep))->close();
             foreach ($chars as $cid => $c) {
-                tablon_exec($db, 'INSERT IGNORE INTO MisionPersonaje (MisionID,PersonajeID,NombreSnapshot,ClaseSnapshot,NivelSnapshot) VALUES (?,?,?,?,?)',
-                    [$id, $cid, (string)$c['Nombre'], (string)($c['Clase'] ?? ''), $c['Nivel'] !== null ? (string)$c['Nivel'] : null])->close();
+                $values = [$id, $cid, (string)$c['Nombre'], (string)($c['Clase'] ?? ''), $c['Nivel'] !== null ? (string)$c['Nivel'] : null];
+                if (favor_versiones_disponibles($db)) {
+                    $prior = favor_version_fila($db, 'SELECT PersonajeID FROM MisionPersonaje WHERE MisionID=? AND PersonajeID=?', [(string)$id,$cid]);
+                    if ($prior) continue;
+                    $values[] = favor_version_para_mision($db,$cid,(string)$admin['username']);
+                    tablon_exec($db, 'INSERT IGNORE INTO MisionPersonaje (MisionID,PersonajeID,NombreSnapshot,ClaseSnapshot,NivelSnapshot,VersionID) VALUES (?,?,?,?,?,?)',$values)->close();
+                } else tablon_exec($db, 'INSERT IGNORE INTO MisionPersonaje (MisionID,PersonajeID,NombreSnapshot,ClaseSnapshot,NivelSnapshot) VALUES (?,?,?,?,?)',$values)->close();
             }
             tablon_exec($db, "UPDATE Mision SET Estado='En curso',Fecha=COALESCE(Fecha,CURDATE()) WHERE ID=?", [$id])->close();
             $db->commit();

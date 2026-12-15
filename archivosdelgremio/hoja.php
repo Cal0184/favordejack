@@ -20,23 +20,44 @@ function h(mixed $value): string
 $row = null;
 $data = [];
 $canEdit = false;
+$historical = array_key_exists('version', $_GET);
+$versionId = (string)($_GET['version'] ?? '');
+$historyAvailable = false;
+$historicalPdf = null;
 try {
     $db = favor_db();
     ficha_ensure_schema($db);
     $id = favor_personaje_resolver($db, $id); // fase 3: alias → ID que vale
-    $stmt = ficha_q($db, 'SELECT f.*, p.Nombre, p.Jugador, p.PortraitUrl, j.Nombre AS JugadorNombre FROM PersonajeFicha f '
-        . 'JOIN Personaje p ON p.ID=f.PersonajeID LEFT JOIN Jugador j ON j.ID=p.Jugador WHERE f.PersonajeID=?', [$id]);
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    $historyAvailable = favor_versiones_disponibles($db);
+    if ($historical) {
+        if ($historyAvailable && ctype_digit($versionId)) {
+            $row = favor_version_fila($db, 'SELECT v.Ficha AS Datos,v.ArchivoPDF AS Archivo,v.FichaAutor AS ImportadoPor,v.FichaFecha AS Importado,v.Numero,p.ID AS PersonajeID,p.Jugador,p.DuenoReal,v.Nombre,v.Retrato AS PortraitUrl,j.Nombre AS JugadorNombre,pp.ID AS PerfilID FROM PersonajeVersion v JOIN Personaje p ON p.ID=v.PersonajeID LEFT JOIN Jugador j ON j.ID=p.DuenoReal LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID WHERE v.ID=? AND p.ID=? AND p.FusionadoEn IS NULL AND v.Ficha IS NOT NULL',[$versionId,$id]);
+            if ($row) {
+                $canEdit = $user && (($user['role'] ?? '')==='admin' || (($user['playerId'] ?? '')!=='' && ($user['playerId'] ?? '')===($row['DuenoReal'] ?? $row['Jugador'])));
+                if (!$row['PerfilID'] && !$canEdit) $row = null;
+                else $historicalPdf = favor_version_pdf_path((string)$row['Archivo']);
+            }
+        }
+    } else {
+        $stmt = ficha_q($db, 'SELECT f.*, p.Nombre, p.Jugador, p.PortraitUrl, j.Nombre AS JugadorNombre FROM PersonajeFicha f '
+            . 'JOIN Personaje p ON p.ID=f.PersonajeID LEFT JOIN Jugador j ON j.ID=p.Jugador WHERE f.PersonajeID=?', [$id]);
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if ($row && favor_estado_v5($db)) {
+            $owner = ficha_q($db, 'SELECT j.Nombre FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.DuenoReal WHERE p.ID=?', [$id]);
+            $row['JugadorNombre'] = $owner->get_result()->fetch_row()[0] ?? 'Sin propietario registrado';
+            $owner->close();
+        }
+    }
     $db->close();
-    $canEdit = $row && $user && ficha_can_edit($user, $row);
+    if (!$historical) $canEdit = $row && $user && ficha_can_edit($user, $row);
     if ($row) $data = json_decode((string)$row['Datos'], true) ?: [];
 } catch (Throwable $e) {
     error_log('hoja: ' . $e);
 }
 
 if ($row && $canEdit && isset($_GET['pdf'])) {
-    $path = ficha_pdf_find((string)$row['PersonajeID']);
+    $path = $historical ? $historicalPdf : favor_version_pdf_actual((string)$row['PersonajeID'], $row['Archivo'] ?? null);
     if ($path !== null && is_file($path)) {
         header('Content-Type: application/pdf');
         header('Content-Disposition: inline; filename="' . preg_replace('~[^A-Za-z0-9_ -]~', '', (string)$row['Nombre']) . '.pdf"');
@@ -62,7 +83,7 @@ $mod = static fn(?int $v): string => $v === null ? '' : (($m = intdiv($v - 10 + 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#061813">
+    <meta name="theme-color" content="#271621">
     <title><?= h($row ? $row['Nombre'] . ' · Hoja' : 'Hoja no encontrada') ?> · Favor de Jack</title>
     <link rel="icon" href="<?= h($base) ?>favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -86,14 +107,16 @@ $mod = static fn(?int $v): string => $v === null ? '' : (($m = intdiv($v - 10 + 
     <section class="fx-card">
         <div class="fx-hero">
             <div>
+                <?php if ($historical): ?><p class="fx-eyebrow">Versión histórica <?= h($row['Numero']) ?> · Solo lectura</p><?php endif; ?>
                 <span class="fx-eyebrow">Jugador: <?= h($row['JugadorNombre'] ?? $row['Jugador']) ?></span>
                 <h1><?= h($p['NombreCompleto'] ?? $row['Nombre']) ?></h1>
                 <div class="sub"><?= h(implode(' · ', array_filter([$s['claseNivel'] ?? '', $p['Raza'] ?? '', $s['trasfondo'] ?? '', $s['alineamiento'] ?? '']))) ?></div>
             </div>
             <?php if ($canEdit): ?>
                 <div class="fx-links">
-                    <a class="fx-btn" href="?id=<?= h(rawurlencode($id)) ?>&amp;pdf=1" target="_blank" rel="noopener">PDF original</a>
-                    <a class="fx-btn fx-btn--primary" href="importar-ficha.php?character=<?= h(rawurlencode($id)) ?>">Reimportar ficha</a>
+                    <?php if ($canEdit && (!$historical || $historicalPdf)): ?>
+                    <a class="fx-btn" href="?id=<?= h(rawurlencode($id)) ?>&amp;pdf=1<?= $historical ? '&amp;version='.h(rawurlencode($versionId)) : '' ?>" target="_blank" rel="noopener">PDF original</a><?php endif; ?>
+                    <?php if ($canEdit && !$historical): ?><a class="fx-btn fx-btn--primary" href="importar-ficha.php?character=<?= h(rawurlencode($id)) ?>">Reimportar ficha</a><?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>
