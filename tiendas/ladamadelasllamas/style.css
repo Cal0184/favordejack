@@ -105,7 +105,7 @@ body.modal-open{overflow:hidden}a{color:inherit;text-decoration:none}button,inpu
 
 /* Vista Lista (como el inventario de un juego: columnas ordenables) */
 .product-grid.is-list{display:block;border:1px solid #3e2a1b;background:#100b08}
-.row-head,.row{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center}
+.row-head,.row{display:grid;grid-template-columns:minmax(0,1fr) 196px;align-items:center}
 .row-cols{display:grid;grid-template-columns:48px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.4fr) 90px;gap:12px;align-items:center;padding:6px 10px}
 .row-head{position:sticky;top:72px;z-index:5;border-bottom:1px solid #5a3b22;background:#1d130c}
 .row-head .row-cols{padding-top:9px;padding-bottom:9px}
@@ -131,6 +131,7 @@ body.modal-open{overflow:hidden}a{color:inherit;text-decoration:none}button,inpu
 .row.is-short .row-name strong{color:#bfae95}
 .row-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding-right:10px}
 .row .favorite-icon{position:static;width:32px;height:32px}
+.row-cart{display:inline-flex;align-items:center;gap:1px;height:32px;padding:0 8px;border:1px solid #604226;border-radius:16px;background:#1a110b;color:#e6c38a;font-size:.85rem;cursor:pointer}.row-cart span{color:#e3762e;font-weight:900}.row-cart:hover{border-color:#d07a33;background:#2b190f}
 
 /* Bandeja y mesa de comparación */
 .compare-tray{position:fixed;left:50%;bottom:18px;z-index:95;transform:translateX(-50%);width:max-content;max-width:min(780px,calc(100% - 110px));display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid #9a6330;background:rgba(19,12,8,.97);box-shadow:0 16px 40px rgba(0,0,0,.6);color:#e8d2a8}
@@ -191,4 +192,4 @@ body.modal-open{overflow:hidden}a{color:inherit;text-decoration:none}button,inpu
 .compare-tray{left:10px;right:66px;bottom:calc(var(--favor-tab-h,64px) + 12px + env(safe-area-inset-bottom));transform:none;width:auto;max-width:none;flex-wrap:wrap;gap:7px}
 .tray-items{flex:1 1 100%;order:2}.tray-go{margin-left:auto}
 }
-@media(max-width:480px){.catalog-layout .product-grid{grid-template-columns:1fr}.view-switch .vs-label{display:none}.view-switch button{padding:0 14px;font-size:1rem}.row-name strong{white-space:normal}}
+@media(max-width:480px){.row-cart{width:34px;padding:0;justify-content:center}.row-cart span{display:none}.catalog-layout .product-grid{grid-template-columns:1fr}.view-switch .vs-label{display:none}.view-switch button{padding:0 14px;font-size:1rem}.row-name strong{white-space:normal}}

@@ -278,6 +278,9 @@ function favor_tienda_client(?array $user, string $shop): array
         'user' => (bool)$user,
         'buyers' => $buyers,
         'discount' => $settings['active'] ? ['percent' => $settings['percent'], 'rule' => $settings['rule']] : null,
+        // Carrito: solo en las tiendas temáticas (tiendas/comprar.php sabe cobrar varias piezas juntas).
+        'cart' => isset(FAVOR_TIENDAS[$shop]),
+        'inventory' => favor_url('inventario/'),
     ] + (isset(FAVOR_TIENDAS[$shop]) && favor_discount_is_admin($user) ? ['photoUrl' => favor_url('tiendas/imagen.php')] : []);
 }
 
@@ -317,33 +320,21 @@ function favor_compras_all(): array
  */
 function favor_tienda_buy(array $user, string $shop, string $itemId, int $qty, string $characterId, bool $useDiscount): array
 {
-    $shopInfo = FAVOR_TIENDAS[$shop] ?? null;
-    if (!$shopInfo) throw new RuntimeException('Tienda desconocida.');
-    $character = favor_discount_buyer($user, $characterId);
-    $product = favor_tienda_products($shop)[$itemId] ?? null;
-    if (!$product) throw new RuntimeException('Ese objeto ya no está en la tienda.');
-    if (array_key_exists('available', $product) && $product['available'] === false) throw new RuntimeException('Ese objeto no está disponible ahora.');
-    $unit = isset($product['copper']) && is_int($product['copper']) && $product['copper'] > 0
+    return favor_tienda_buy_lines($user, $shop, [['item' => $itemId, 'qty' => $qty]], $characterId, $useDiscount);
+}
+
+/** Precio de una unidad en cobre (null si no tiene precio). */
+function favor_tienda_unit(array $product): ?int
+{
+    return isset($product['copper']) && is_int($product['copper']) && $product['copper'] > 0
         ? $product['copper']
         : favor_price_copper((string)($product['price'] ?? ''));
-    if ($unit === null) throw new RuntimeException('Este objeto no tiene precio: pregúntale al DM.');
-    $qty = max(1, min(50, $qty));
-    $name = (string)($product['name'] ?? 'Objeto');
-    $by = (string)($user['displayName'] ?? $user['username']);
-    $id = 'c' . date('ymd') . '-' . bin2hex(random_bytes(3));
+}
 
-    $copper = $unit * $qty;
-    $discount = null;
-    if ($useDiscount) {
-        // El descuento rebaja una sola unidad y se gasta para siempre (hasta que el DM lo devuelva).
-        $settings = favor_discount_settings(favor_discounts_load(), $shop);
-        $off = (int)round($unit * $settings['percent'] / 100);
-        favor_discount_use($shop, $character, ['item' => $name, 'price' => (string)$product['price'], 'paid' => favor_discount_coins($unit - $off), 'order' => $id], (string)$user['username']);
-        $discount = ['percent' => $settings['percent'], 'copper' => $off];
-        $copper -= $off;
-    }
-
-    $dir = 'tiendas/' . $shopInfo['dir'] . '/';
+/** Lo que entra al Inventario por un producto: nombre, categoría, cantidad, descripción e imagen. */
+function favor_tienda_item_inventario(string $shop, string $itemId, array $product, int $qty): array
+{
+    $dir = 'tiendas/' . FAVOR_TIENDAS[$shop]['dir'] . '/';
     // La foto del producto o, si no está en el servidor, su dibujo de reserva.
     $image = '';
     $siteImage = favor_tienda_foto($shop, $itemId) ?? (string)($product['siteImage'] ?? '');
@@ -361,18 +352,75 @@ function favor_tienda_buy(array $user, string $shop, string $itemId, int $qty, s
         !empty($product['properties']) && is_array($product['properties']) ? 'Propiedades: ' . implode(', ', $product['properties']) : '',
         !empty($product['duration']) ? 'Duración: ' . $product['duration'] : '',
     ])));
+    return [
+        'name' => (string)($product['name'] ?? 'Objeto'),
+        'category' => (string)($product['inventoryCategory'] ?? $product['category'] ?? $product['majorCategory'] ?? 'Objeto'),
+        'qty' => $qty,
+        'description' => $description,
+        'image' => $image,
+    ];
+}
+
+/**
+ * Compra una o varias piezas (carrito) con un personaje, en UNA sola
+ * transacción: o se cobra todo y todo entra al Inventario, o no se cobra nada.
+ * $lines: [['item' => id, 'qty' => n], …]. Precios y nombres salen del
+ * servidor. El descuento (si se pide) rebaja una unidad de la pieza más cara.
+ * Con una sola línea el registro es igual que el de siempre; con varias,
+ * «item» resume el carrito y «items» trae el detalle.
+ */
+function favor_tienda_buy_lines(array $user, string $shop, array $lines, string $characterId, bool $useDiscount): array
+{
+    $shopInfo = FAVOR_TIENDAS[$shop] ?? null;
+    if (!$shopInfo) throw new RuntimeException('Tienda desconocida.');
+    $character = favor_discount_buyer($user, $characterId);
+    $catalog = favor_tienda_products($shop);
+
+    // Junta líneas repetidas y valida cada pieza.
+    $want = [];
+    foreach ($lines as $line) {
+        if (!is_array($line)) continue;
+        $itemId = (string)($line['item'] ?? '');
+        if ($itemId === '') continue;
+        $want[$itemId] = min(50, ($want[$itemId] ?? 0) + max(1, min(50, (int)($line['qty'] ?? 1))));
+    }
+    if (!$want) throw new RuntimeException('El carrito está vacío.');
+    if (count($want) > 30) throw new RuntimeException('Como mucho 30 piezas distintas por compra.');
+    $rows = [];
+    foreach ($want as $itemId => $qty) {
+        $product = $catalog[$itemId] ?? null;
+        if (!$product) throw new RuntimeException(count($want) > 1 ? 'Una de las piezas del carrito ya no está en la tienda. Quítala y vuelve a intentarlo.' : 'Ese objeto ya no está en la tienda.');
+        $name = (string)($product['name'] ?? 'Objeto');
+        if (array_key_exists('available', $product) && $product['available'] === false) throw new RuntimeException($name . ' no está disponible ahora.');
+        $unit = favor_tienda_unit($product);
+        if ($unit === null) throw new RuntimeException($name . ' no tiene precio: pregúntale al DM.');
+        $rows[] = ['id' => (string)$itemId, 'product' => $product, 'name' => $name, 'qty' => $qty, 'unit' => $unit];
+    }
+
+    $by = (string)($user['displayName'] ?? $user['username']);
+    $id = 'c' . date('ymd') . '-' . bin2hex(random_bytes(3));
+    $copper = array_sum(array_map(static fn(array $r): int => $r['unit'] * $r['qty'], $rows));
+    $summary = implode(', ', array_map(static fn(array $r): string => ($r['qty'] > 1 ? $r['qty'] . ' × ' : '') . $r['name'], $rows));
+    $single = count($rows) === 1;
+
+    $discount = null;
+    if ($useDiscount) {
+        // El descuento rebaja una sola unidad (la más cara) y se gasta para siempre (hasta que el DM lo devuelva).
+        $top = $rows[0];
+        foreach ($rows as $r) if ($r['unit'] > $top['unit']) $top = $r;
+        $settings = favor_discount_settings(favor_discounts_load(), $shop);
+        $off = (int)round($top['unit'] * $settings['percent'] / 100);
+        favor_discount_use($shop, $character, ['item' => $top['name'], 'price' => (string)$top['product']['price'], 'paid' => favor_discount_coins($top['unit'] - $off), 'order' => $id], (string)$user['username']);
+        $discount = ['percent' => $settings['percent'], 'copper' => $off] + ($single ? [] : ['item' => $top['name']]);
+        $copper -= $off;
+    }
+
     try {
         $charge = favor_purchase_charge(
             $character['id'],
             $copper,
-            [[
-                'name' => $name,
-                'category' => (string)($product['inventoryCategory'] ?? $product['category'] ?? $product['majorCategory'] ?? 'Objeto'),
-                'qty' => $qty,
-                'description' => $description,
-                'image' => $image,
-            ]],
-            'Compra en ' . $shopInfo['name'] . ': ' . ($qty > 1 ? $qty . ' × ' : '') . $name,
+            array_map(static fn(array $r): array => favor_tienda_item_inventario($shop, $r['id'], $r['product'], $r['qty']), $rows),
+            'Compra en ' . $shopInfo['name'] . ': ' . mb_substr($summary, 0, 200, 'UTF-8'),
             $by,
             'Comprado en ' . $shopInfo['name'] . ' el ' . date('d-m-Y') . '.'
         );
@@ -391,14 +439,15 @@ function favor_tienda_buy(array $user, string $shop, string $itemId, int $qty, s
         'playerName' => $character['playerName'],
         'characterId' => $character['id'],
         'characterName' => $character['name'],
-        'itemId' => $itemId,
-        'item' => $name,
-        'qty' => $qty,
-        'price' => (string)$product['price'],
+        'itemId' => $single ? $rows[0]['id'] : 'carrito',
+        'item' => $single ? $rows[0]['name'] : mb_substr($summary, 0, 300, 'UTF-8'),
+        'qty' => $single ? $rows[0]['qty'] : 1,
+        'price' => $single ? (string)$rows[0]['product']['price'] : favor_copper_label($copper),
         'copper' => $copper,
         'state' => 'hecha',
         'charge' => $charge,
-    ] + ($discount ? ['discount' => $discount] : []);
+    ] + ($single ? [] : ['items' => array_map(static fn(array $r): array => ['id' => $r['id'], 'name' => $r['name'], 'qty' => $r['qty'], 'copper' => $r['unit'] * $r['qty']], $rows)])
+      + ($discount ? ['discount' => $discount] : []);
     try {
         favor_compras_update(static function (array $list) use ($record): array {
             $list[] = $record;
@@ -414,7 +463,7 @@ function favor_tienda_buy(array $user, string $shop, string $itemId, int $qty, s
     favor_discord_send(
         'compras',
         '🛒 ' . $character['name'] . ' compró en ' . $shopInfo['name'],
-        '• ' . ($qty > 1 ? $qty . ' × ' : '') . $name,
+        implode("\n", array_map(static fn(array $r): string => '• ' . ($r['qty'] > 1 ? $r['qty'] . ' × ' : '') . $r['name'], $rows)),
         [['Jugador', $character['playerName']], ['Pagó', favor_copper_label($copper)], ['Descuento', $discount ? $discount['percent'] . ' %' : '']]
     );
     return $record;

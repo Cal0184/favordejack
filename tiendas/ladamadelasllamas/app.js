@@ -201,6 +201,11 @@ function compareToggle(p, compact = false) {
     const on = state.compare.includes(p.id);
     return `<label class="compare-toggle${compact ? ' compact' : ''}"><input type="checkbox" data-compare="${esc(p.id)}"${on ? ' checked' : ''}> <span>Comparar</span></label>`;
 }
+/** Botón rápido «añadir al carrito» de la Lista (solo con sesión y personaje). */
+function cartButton(p) {
+    if (!window.FavorCompra?.cartEnabled?.() || copperOf(p) === null) return '';
+    return `<button type="button" class="row-cart" data-add-cart="${esc(p.id)}" title="Añadir al carrito" aria-label="Añadir ${esc(p.name)} al carrito">🛒<span aria-hidden="true">+</span></button>`;
+}
 function card(p, { img, favButton }) {
     const t = tags(p);
     return `<article class="product-card${isSteel(p) ? ' steel-card' : ''}${canPay(p) === false ? ' is-short' : ''}" data-category="${esc(p.category)}" style="--accent:${isArcane(p) ? '#65d8d2' : isSteel(p) ? '#c9c2b4' : '#b97a37'}">
@@ -229,7 +234,7 @@ function row(p, { favButton }) {
             <span class="row-props">${chips || '<i class="none">—</i>'}</span>
             ${priceHtml(p).replace('product-price', 'row-price')}
         </button>
-        <span class="row-tools">${compareToggle(p, true)}${favButton(p)}</span>
+        <span class="row-tools">${cartButton(p)}${compareToggle(p, true)}${favButton(p)}</span>
     </div>`;
 }
 function sortArrow(keys) {
@@ -247,7 +252,7 @@ function listHead() {
             <span>Propiedades</span>
             <button type="button" class="col-price" data-sort-col="price">Precio${sortArrow(['price-asc', 'price-desc'])}</button>
         </div>
-        <span class="row-tools">Comparar</span>
+        <span class="row-tools">${window.FavorCompra?.cartEnabled?.() ? 'Carrito · ' : ''}Comparar</span>
     </div>`;
 }
 
@@ -521,6 +526,13 @@ document.addEventListener('click', e => {
         if (k === 'shelf') setShelf('todo');
         else if (k === 'afford') { state.afford = false; shop.render(); }
         else { GROUPS[k]?.toggle(chip.dataset.value); shop.render(); }
+        return;
+    }
+    const addCart = t.closest('[data-add-cart]');
+    if (addCart) {
+        const p = allProducts.find(x => x.id === addCart.dataset.addCart);
+        const err = p ? window.FavorCompra?.addToCart(p, 1) : 'No encontré esa pieza.';
+        shop.showToast(err || `${p.name} al carrito`);
         return;
     }
     if (t.closest('[data-more]')) { state.shown += PAGE[currentView()]; shop.render(); return; }
