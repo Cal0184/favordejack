@@ -122,6 +122,28 @@ try {
         cr_respond(true, ['event' => $saved]);
     }
 
+    // Retrato de un personaje sin ficha en Archivos (nombre libre de los eventos).
+    if ($action === 'figure_image' || $action === 'figure_delete') {
+        $name = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($in['name'] ?? '')) ?? ''), 0, 80, 'UTF-8');
+        if ($name === '') throw new RuntimeException('Falta el nombre del personaje.');
+        $path = $action === 'figure_image' ? cr_save_image($_FILES['file'] ?? []) : '';
+        $figure = cr_update(static function (array $data, &$result) use ($name, $path): array {
+            $key = cr_figure_key($name);
+            $old = '';
+            $rest = [];
+            foreach ($data['figures'] as $f) {
+                if (cr_figure_key((string)($f['name'] ?? '')) === $key) $old = (string)($f['img'] ?? '');
+                else $rest[] = $f;
+            }
+            $result = $path !== '' ? ['name' => $name, 'img' => $path] : null;
+            if ($result) $rest[] = $result;
+            $data['figures'] = $rest;
+            if ($old !== '' && $old !== $path) cr_delete_unused($data, $old);
+            return $data;
+        });
+        cr_respond(true, ['figure' => $figure]);
+    }
+
     if ($action === 'delete_event') {
         cr_update(static function (array $data) use ($id): array {
             $event = null;

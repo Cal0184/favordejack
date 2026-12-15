@@ -1597,3 +1597,20 @@ a.panel-character { text-decoration: none; }
   .event-panel, .music-library, .modal-container { transition: none !important; }
 }
 .character-input-wrapper .form-input { width: 100%; }
+
+/* Personajes del evento: al pulsarlos se ve su retrato en grande */
+button.panel-character { appearance: none; font: inherit; cursor: pointer; }
+.char-lightbox { display: grid; place-items: center; }
+.char-portrait {
+  display: block; max-width: 100%; max-height: 58vh; object-fit: contain;
+  border-radius: var(--radius-lg, 12px); border: 1px solid var(--border-gold, rgba(212,168,67,0.35));
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.char-portrait-empty {
+  display: grid; place-items: center; gap: 0.5rem; width: 220px; height: 220px; border-radius: 50%;
+  background: rgba(139, 92, 246, 0.15); color: var(--color-purple-light, #c4b5fd);
+  font-size: 5rem; line-height: 1; text-align: center;
+}
+.char-portrait-empty small { font-size: 0.8rem; color: var(--text-muted, #999); }
+#modal-footer label.btn { cursor: pointer; }
+#modal-footer:empty { display: none; }

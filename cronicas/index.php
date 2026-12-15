@@ -49,6 +49,7 @@ $payload = [
     'events' => $data['events'],
     'music' => $music,
     'characters' => $characters,
+    'figures' => $data['figures'],
     'sheetUrl' => $base . 'archivosdelgremio/hoja.php?id=',
     'sounds' => $base . 'cronicas/sonidos/',
     'uploadMax' => (string)ini_get('upload_max_filesize'),

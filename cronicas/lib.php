@@ -32,6 +32,8 @@ function cr_default(): array
         'timelines' => [['id' => 'main', 'name' => 'Historia Principal', 'color' => '#d4a843', 'startYear' => null, 'endYear' => null]],
         'events' => [],
         'music' => [CR_DEFAULT_TRACK],
+        // Retratos de los personajes que no tienen ficha en Archivos (nombres libres).
+        'figures' => [],
     ];
 }
 
@@ -40,7 +42,7 @@ function cr_load(): array
     $data = is_file(CR_FILE) ? json_decode((string)file_get_contents(CR_FILE), true) : null;
     $def = cr_default();
     if (!is_array($data)) return $def;
-    foreach (['timelines', 'events', 'music'] as $key) {
+    foreach (['timelines', 'events', 'music', 'figures'] as $key) {
         $data[$key] = array_values(array_filter(is_array($data[$key] ?? null) ? $data[$key] : [], 'is_array'));
     }
     $data['config'] = (is_array($data['config'] ?? null) ? $data['config'] : []) + $def['config'];
@@ -121,6 +123,7 @@ function cr_characters(mysqli $db): array
         $out[(string)$r['ID']] = [
             'name' => (string)$r['Nombre'],
             'img' => $img !== '' ? favor_thumb_url($img) : '',
+            'full' => $img !== '' ? favor_asset_url($img) : '',
             'sheet' => $r['Perfil'] !== null,
         ];
     }
@@ -232,5 +235,12 @@ function cr_delete_unused(array $data, string $path): void
     if ($path === '' || $path === CR_DEFAULT_TRACK['file'] || !str_starts_with($path, CR_MEDIA . '/')) return;
     foreach ($data['events'] as $e) if (($e['image'] ?? '') === $path) return;
     foreach ($data['music'] as $m) if (($m['file'] ?? '') === $path) return;
+    foreach ($data['figures'] ?? [] as $f) if (($f['img'] ?? '') === $path) return;
     @unlink(cr_root() . '/' . $path);
+}
+
+/** Clave para buscar el retrato de un nombre libre: sin mayúsculas ni espacios de más. */
+function cr_figure_key(string $name): string
+{
+    return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name) ?? ''), 'UTF-8');
 }
