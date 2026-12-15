@@ -16,6 +16,14 @@
  *     detail: (p, t) => '<article…>',   // contenido de la ficha
  *     count: n => `${n} productos`,     // texto del contador
  *   });
+ *
+ * Opcionales, para catálogos grandes (la Dama de las Llamas):
+ *     filter: p => true,                // filtro propio además de categoría y búsqueda
+ *     sorters: { clave: (a, b) => … },  // órdenes extra del selector de orden
+ *     list: (lista, t) => '<…>',        // pinta toda la lista (en vez de una tarjeta por producto)
+ *     isFiltered: () => false,          // ¿hay filtros propios puestos? (muestra «Limpiar filtros»)
+ *     onClear: () => {},                // quitar los filtros propios
+ *     afterRender: lista => {},         // tras cada repintado (contadores, etc.)
  */
 (() => {
 'use strict';
@@ -99,6 +107,7 @@ function create(cfg) {
         const list = products.filter(p => {
             if (category !== 'Todos' && categoryOf(p) !== category) return false;
             if (favoritesOnly && !favorites.has(p.id)) return false;
+            if (cfg.filter && !cfg.filter(p)) return false;
             if (!q) return true;
             return norm(cfg.searchText(p).flat().join(' ')).includes(q);
         });
@@ -106,22 +115,24 @@ function create(cfg) {
         if (s === 'name-asc') list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
         if (s === 'price-asc') list.sort((a, b) => priceOf(a.price) - priceOf(b.price));
         if (s === 'price-desc') list.sort((a, b) => priceOf(b.price) - priceOf(a.price));
+        if (cfg.sorters && typeof cfg.sorters[s] === 'function') list.sort(cfg.sorters[s]);
         return list;
     }
 
     function render() {
         const list = filtered();
         if (grid) {
-            grid.innerHTML = list.map(p => cfg.card(p, tools)).join('');
+            grid.innerHTML = cfg.list ? cfg.list(list, tools) : list.map(p => cfg.card(p, tools)).join('');
             grid.hidden = !list.length;
             bindFallbacks(grid);
         }
         if (empty) empty.hidden = !!list.length;
         if (count) count.textContent = cfg.count(list.length);
-        const active = category !== 'Todos' || favoritesOnly || !!search?.value.trim() || (sort?.value || 'default') !== 'default';
+        const active = category !== 'Todos' || favoritesOnly || !!search?.value.trim() || (sort?.value || 'default') !== 'default' || !!cfg.isFiltered?.();
         if (clear) clear.hidden = !active;
         if (favCount) favCount.textContent = String(favorites.size);
         if (favBtn) favBtn.setAttribute('aria-pressed', favoritesOnly ? 'true' : 'false');
+        cfg.afterRender?.(list);
     }
 
     function setCategory(value) {
@@ -189,6 +200,7 @@ function create(cfg) {
         favoritesOnly = false;
         if (search) search.value = '';
         if (sort) sort.value = 'default';
+        cfg.onClear?.();
         setCategory('Todos');
     });
     document.addEventListener('click', e => {
@@ -207,6 +219,8 @@ function create(cfg) {
 
     const api = {
         render, showToast, openProduct, closeModal, setCategory,
+        /** ¿Solo favoritos? (botón ♥ de la barra) */
+        favoritesOnly: () => favoritesOnly,
         /** Vuelve a pintar la ficha abierta (por ejemplo al cambiar de comprador). */
         refreshOpen() { if (openId && modal?.classList.contains('open')) openProduct(openId); },
         ...tools,

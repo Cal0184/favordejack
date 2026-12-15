@@ -79,7 +79,9 @@ function favor_tienda_armeria(): array
         return $cache;
     }
     try {
-        $rows = $db->query('SELECT o.Clave, o.Tipo, o.Nombre, o.Coste, o.CosteCobre, o.Dano, o.PropiedadesTexto, o.Alcance, o.CA, o.Fuerza, o.Sigilo, o.Descripcion, c.Nombre AS Grupo
+        $rows = $db->query('SELECT o.Clave, o.Tipo, o.Categoria, o.Nombre, o.Coste, o.CosteCobre, o.Dano, o.DanoDados, o.DanoPromedio, o.TiposDano,
+                o.PropiedadesTexto, o.Alcance, o.CA, o.CABase, o.CABono, o.Fuerza, o.FuerzaMin, o.Sigilo, o.SigiloDesventaja, o.AtaqueAtributo,
+                o.Descripcion, c.Nombre AS Grupo
             FROM ArmaObjeto o LEFT JOIN ArmaCategoria c ON c.Clave = o.Categoria
             WHERE o.Activo = 1 AND o.CosteCobre > 0
             ORDER BY c.Orden, o.Orden, o.Nombre')->fetch_all(MYSQLI_ASSOC);
@@ -118,7 +120,10 @@ function favor_tienda_armeria(): array
             'copper' => (int)$r['CosteCobre'],
             'tags' => $props,
             'description' => implode("\n", $lineas),
-        ];
+            // Datos para los filtros y la comparación de la tienda (no van al Inventario).
+            'sub' => (string)$r['Categoria'],
+            'kind' => (string)$r['Tipo'],
+        ] + favor_tienda_armeria_datos($r, $guion);
         if (is_file("$root/armeria/img/armas/$clave.webp")) {
             $p['siteImage'] = "armeria/img/armas/$clave.webp";
             $p['siteThumb'] = is_file("$root/armeria/img/armas/mini/$clave.webp") ? "armeria/img/armas/mini/$clave.webp" : $p['siteImage'];
@@ -126,6 +131,50 @@ function favor_tienda_armeria(): array
         $cache[] = $p;
     }
     return $cache;
+}
+
+/**
+ * Datos ordenables de una pieza de Armas y Armaduras: dado y daño medio, tipos de
+ * daño, propiedades con nombre único («a 2 manos» = «A dos manos»), atributo de
+ * ataque, CA, Fuerza mínima y si da desventaja en Sigilo.
+ */
+function favor_tienda_armeria_datos(array $r, callable $guion): array
+{
+    $norm = static function (string $v): string {
+        $v = mb_strtolower($v, 'UTF-8');
+        return strtr($v, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
+    };
+    $props = [];
+    if ($r['Tipo'] === 'arma') {
+        $texto = $norm(preg_replace('/\([^)]*\)/u', ' ', (string)$r['PropiedadesTexto']) ?? '');
+        $mapa = [
+            'Ligera' => '/\bligera\b/', 'Sutil' => '/\bsutil\b/', 'Pesada' => '/\bpesada\b/',
+            'A dos manos' => '/\b(a|de) (2|dos) manos\b/', 'Versátil' => '/\bversatil\b/',
+            'Arrojadiza' => '/\barroja(diza|ble)\b/', 'Alcance' => '/\balcance\b/', 'Rango' => '/\brango\b/',
+            'Munición' => '/\bmunicion\b/', 'Recarga' => '/\brecarga\b/', 'Retornable' => '/\bretornable\b/',
+            'Oculta' => '/\boculta\b/', 'Incómoda' => '/\bincomoda\b/', 'Costosa' => '/\bcostosa\b/',
+            'Guante' => '/\bguantes?\b/', 'Desarme' => '/\bdesarm\w*/', 'Destrucción' => '/\bdestruccion\b/',
+            'Especial' => '/\bespecial\b/',
+        ];
+        foreach ($mapa as $nombre => $re) {
+            if (preg_match($re, $texto)) $props[] = $nombre;
+        }
+    }
+    $tipos = array_values(array_filter(array_map('trim', explode(',', (string)$r['TiposDano']))));
+    $ca = $r['Tipo'] === 'escudo' ? $r['CABono'] : $r['CABase'];
+    $ataque = strtoupper(trim((string)$r['AtaqueAtributo']));
+    return [
+        'dice' => $guion($r['DanoDados']),
+        'avg' => is_numeric($r['DanoPromedio']) ? round((float)$r['DanoPromedio'], 2) : null,
+        'dmg' => $tipos,
+        'props' => $props,
+        'attack' => in_array($ataque, ['FUE', 'DES', 'FUE/DES', 'MODOS'], true) ? $ataque : '',
+        'alcance' => $guion($r['Alcance']),
+        'ca' => $guion($r['CA']),
+        'caNum' => is_numeric($ca) ? (int)$ca : null,
+        'str' => is_numeric($r['FuerzaMin']) ? (int)$r['FuerzaMin'] : null,
+        'stealth' => (int)$r['SigiloDesventaja'] === 1,
+    ];
 }
 
 /** Ruta (desde la raíz) de la foto subida para un producto, o null si no tiene. */

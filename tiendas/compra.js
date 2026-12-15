@@ -37,7 +37,11 @@ function chosen() {
   try { id = localStorage.getItem(KEY) || localStorage.getItem('lpp:buyer') || ''; } catch (_) {}
   return buyers.some(b => b.id === id) ? id : (buyers.length === 1 ? buyers[0].id : '');
 }
-function remember(id) { try { localStorage.setItem(KEY, id); localStorage.setItem('lpp:buyer', id); } catch (_) {} }
+function remember(id) {
+  try { localStorage.setItem(KEY, id); localStorage.setItem('lpp:buyer', id); } catch (_) {}
+  // Avisa a la tienda (p. ej. «Solo lo que puedo pagar» de la Dama de las Llamas).
+  document.dispatchEvent(new CustomEvent('favor:comprador', { detail: { id } }));
+}
 
 /** Solo admin: cambiar o quitar la foto del producto (tiendas/imagen.php). Las armas usan la de Armas y Armaduras. */
 function photoHtml(p) {
@@ -187,5 +191,14 @@ css.textContent = `.fbuy{margin:16px 0 4px;padding:14px;border:1px solid color-m
 .fphoto-msg{margin:8px 0 0;min-height:1em;font-size:.84rem}`;
 document.head.appendChild(css);
 
-window.FavorCompra = { html };
+window.FavorCompra = {
+  html,
+  /** Personajes con los que puede comprar (con su oro en cobre) y el elegido. */
+  buyers: () => buyers.slice(),
+  chosen,
+  choose: id => remember(String(id || '')),
+  unitCopper,
+  coins,
+  user: !!cfg.user,
+};
 })();

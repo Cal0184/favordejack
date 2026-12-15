@@ -24,6 +24,7 @@ if (is_file($productsPath)) {
 // Armas, armaduras y escudos del compendio Armas y Armaduras: mismo precio e ilustración.
 foreach (favor_tienda_armeria() as $arma) {
     $arma['image'] = isset($arma['siteImage']) ? '../../' . $arma['siteImage'] : '';
+    $arma['thumb'] = isset($arma['siteThumb']) ? '../../' . $arma['siteThumb'] : $arma['image'];
     $arma['fallback'] = 'assets/placeholders/servicio-herreria.svg';
     unset($arma['siteImage'], $arma['siteThumb'], $arma['inventoryCategory']);
     $products[] = $arma;
@@ -72,7 +73,7 @@ $shopData = [
     <nav class="topnav" aria-label="Navegación de la herrería">
         <a href="#forja">La Forja</a>
         <a href="#catalogo">Catálogo</a>
-        <a href="#catalogo" data-jump-category="Armas">Armas</a>
+        <a href="#catalogo" data-jump-shelf="armas">Armas</a>
         <a href="#maestros">Maestros</a>
         <a href="#proyecto-axe">En desarrollo</a>
         <button class="favorites-button" id="favoritesButton" type="button" aria-pressed="false">
@@ -182,41 +183,56 @@ $shopData = [
 
     <div class="catalog-console">
         <div class="console-head">
-            <span>Registro de encargos y piezas</span>
+            <span>Mostrador de Gaston</span>
             <i></i>
         </div>
 
         <div class="catalog-toolbar">
             <label class="search-box">
                 <span aria-hidden="true">⌕</span>
-                <input id="searchInput" type="search" placeholder="Buscar arma, armadura, objeto o mejora…" autocomplete="off">
+                <input id="searchInput" type="search" placeholder="Buscar arma, armadura, objeto o mejora…" autocomplete="off" aria-label="Buscar en el catálogo">
             </label>
             <select id="sortSelect" aria-label="Ordenar catálogo">
                 <option value="default">Orden del catálogo</option>
                 <option value="name-asc">Nombre A–Z</option>
                 <option value="price-asc">Precio menor primero</option>
                 <option value="price-desc">Precio mayor primero</option>
+                <option value="damage-desc">Más daño primero</option>
+                <option value="ca-desc">Más CA primero</option>
             </select>
+            <div class="view-switch" role="group" aria-label="Cómo ver el catálogo">
+                <button type="button" data-view="list" aria-pressed="true" title="Lista"><span aria-hidden="true">☰</span><span class="vs-label"> Lista</span></button>
+                <button type="button" data-view="grid" aria-pressed="false" title="Vitrina"><span aria-hidden="true">▦</span><span class="vs-label"> Vitrina</span></button>
+            </div>
         </div>
 
-        <div class="category-tabs" id="categoryTabs">
-            <button class="category-tab active" type="button" data-category="Todos">Todo <span><?= count($products) ?></span></button>
-            <button class="category-tab" type="button" data-category="Objetos mágicos">Objetos mágicos <span><?= $counts['Objetos mágicos'] ?></span></button>
-            <button class="category-tab arcane-tab" type="button" data-category="Mejoras mágicas">Mejoras de Axe <span><?= $counts['Mejoras mágicas'] ?></span></button>
-            <?php if ($counts['Armas']): ?><button class="category-tab steel-tab" type="button" data-category="Armas">Armas <span><?= $counts['Armas'] ?></span></button><?php endif; ?>
-            <?php if ($counts['Armaduras y escudos']): ?><button class="category-tab steel-tab" type="button" data-category="Armaduras y escudos">Armaduras y escudos <span><?= $counts['Armaduras y escudos'] ?></span></button><?php endif; ?>
+        <div class="buyer-line" id="buyerLine" hidden></div>
+        <nav class="shelf-chips" id="shelfChips" aria-label="Estantes"></nav>
+    </div>
+
+    <div class="catalog-layout">
+        <div class="sheet-backdrop" data-sheet-close></div>
+        <aside class="shelf-panel" id="shelfPanel" tabindex="-1" aria-label="Estantes y filtros">
+            <div class="sheet-head"><strong>Estantes y filtros</strong><button type="button" class="sheet-close" data-sheet-close aria-label="Cerrar filtros">×</button></div>
+            <div id="shelfTree"></div>
+            <div id="facetBox"></div>
+            <div class="sheet-foot"><button type="button" class="sheet-apply" id="sheetApply" data-sheet-close>Ver piezas</button></div>
+        </aside>
+
+        <div class="catalog-main">
+            <div class="results-line">
+                <button type="button" class="filters-open" id="filtersOpen" aria-expanded="false" aria-controls="shelfPanel">⚙ Filtros <b id="filtersCount" hidden></b></button>
+                <span id="resultsCount"><?= count($products) ?> piezas</span>
+                <div class="active-chips" id="activeChips"></div>
+                <button id="clearFilters" class="clear-filters" type="button" hidden>Limpiar filtros</button>
+            </div>
+
+            <div class="product-grid" id="productGrid"></div>
+            <div class="empty-state" id="emptyState" hidden>
+                <strong>No hay ninguna pieza con esa descripción.</strong>
+                <span>Quita algún filtro o prueba con otro estante.</span>
+            </div>
         </div>
-    </div>
-
-    <div class="results-line">
-        <span id="resultsCount"><?= count($products) ?> entradas</span>
-        <button id="clearFilters" class="clear-filters" type="button" hidden>Limpiar filtros</button>
-    </div>
-
-    <div class="product-grid" id="productGrid"></div>
-    <div class="empty-state" id="emptyState" hidden>
-        <strong>No hay ninguna pieza con esa descripción.</strong>
-        <span>Prueba con otro término o cambia de banco.</span>
     </div>
 </section>
 
@@ -274,6 +290,8 @@ $shopData = [
     <span>La Dama de las Llamas · Herrería del Favor de Jack</span>
     <a href="<?= favor_base_path() ?>mapa/">Volver al mapa de Waterdeep</a>
 </footer>
+
+<div class="compare-tray" id="compareTray" role="region" aria-label="Piezas para comparar" hidden></div>
 
 <div class="modal" id="productModal" aria-hidden="true">
     <div class="modal-backdrop" data-close-modal></div>
