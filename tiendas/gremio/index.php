@@ -156,5 +156,6 @@ $json = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
 <script src="../compra.js<?= favor_v(dirname(__DIR__) . '/compra.js') ?>" defer></script>
 <script src="../tienda.js<?= favor_v(dirname(__DIR__) . '/tienda.js') ?>" defer></script>
 <script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>" defer></script>
+<script src="../arriba.js<?= favor_v(dirname(__DIR__) . '/arriba.js') ?>" defer></script>
 </body>
 </html>

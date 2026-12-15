@@ -205,12 +205,15 @@ function create(cfg) {
     tabs.forEach(t => t.setAttribute('aria-pressed', t.classList.contains('active') ? 'true' : 'false'));
     render();
 
-    return {
+    const api = {
         render, showToast, openProduct, closeModal, setCategory,
         /** Vuelve a pintar la ficha abierta (por ejemplo al cambiar de comprador). */
         refreshOpen() { if (openId && modal?.classList.contains('open')) openProduct(openId); },
         ...tools,
     };
+    // La usa tiendas/compra.js para repintar al cambiar la foto de un producto.
+    window.FavorTiendaActual = api;
+    return api;
 }
 
 window.FavorTienda = { create, esc, norm, numericPrice };

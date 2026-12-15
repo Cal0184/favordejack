@@ -93,3 +93,6 @@ archivosdelgremio/memorial/*.png
 # --- Mapa: posiciones de los sellos que guarda el admin (van en el respaldo) ---
 mapa/data/posiciones.json
 mapa/data/*.tmp
+
+# --- Tiendas: fotos de productos que sube el admin (van en el respaldo con media/) ---
+media/tiendas/

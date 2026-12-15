@@ -157,16 +157,20 @@ function bringBoard(){
  const r=board.getBoundingClientRect();
  if(r.top<-40||r.top>innerHeight*.35)board.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
-function goWard(id,{fly=true}={}){
+// Los distritos y lugares solo están en el plano completo: si está la vista simple, se vuelve a él.
+async function fullMap(){if(map.isSimple?.())await map.setSimple(false)}
+async function goWard(id,{fly=true}={}){
  const w=wardById(id);if(!w)return;
+ await fullMap();
  showInfo('ward',id);
  if(w.punto){
    if(fly){bringBoard();map.flyTo(w.punto.x,w.punto.y,map.compact()?1.6:Math.max(1.3,Math.min(map.zoom(),1.6)),...flyShift())}
    highlight('ward',id);
  }
 }
-function goPlace(id,{fly=true}={}){
+async function goPlace(id,{fly=true}={}){
  const p=placeById(id);if(!p)return;
+ await fullMap();
  ensureLayer(p.tipo);
  showInfo('place',id);
  if(fly){bringBoard();map.flyTo(p.x,p.y,map.compact()?2:Math.max(map.zoom(),1.25),...flyShift())}

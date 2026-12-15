@@ -107,6 +107,14 @@ a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inhe
 .city-map{width:100%;height:auto;pointer-events:none;user-select:none}
 
 .map-tools{position:absolute;top:20px;right:20px;z-index:40;display:flex;gap:8px;align-items:center}
+.simple-toggle{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 13px;border:1px solid rgba(90,62,32,.45);border-radius:3px;background:rgba(240,228,200,.92);color:var(--ink);font-size:.86rem;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(40,25,10,.25)}
+.simple-toggle .ico{font-size:1.05rem}
+.simple-toggle:hover,.simple-toggle:focus-visible{background:#fbf3df;outline:none}
+.simple-toggle[aria-pressed="true"]{background:var(--ink);color:var(--parch);border-color:var(--ink)}
+.simple-toggle[hidden]{display:none}
+/* Vista simple: solo el mapa anterior y las tiendas */
+.simple-view .place-marker,.simple-view .ward-zones,.simple-view .map-layers,.simple-view .map-info{display:none!important}
+.simple-view.hide-shops .shop-marker{display:block}
 .map-compass{position:absolute;left:22px;top:22px;z-index:30;width:92px;height:92px;fill:none;stroke:#5e4529;stroke-width:1.4;color:#5e4529;opacity:.78;pointer-events:none;filter:drop-shadow(0 1px 0 rgba(255,245,220,.6));animation:compass-in 1.2s ease-out both}
 @keyframes compass-in{from{opacity:0;transform:rotate(-30deg) scale(.85)}to{opacity:.78;transform:none}}
 .zoom-controls{display:flex;overflow:hidden;border:1px solid rgba(90,62,32,.45);border-radius:3px;background:rgba(240,228,200,.92);box-shadow:0 2px 6px rgba(40,25,10,.25)}
@@ -297,6 +305,9 @@ body.map-page{display:flex;flex-direction:column;height:100vh;height:100dvh;min-
 .map-viewport{height:auto;max-height:min(76vh,760px);min-height:0;touch-action:pan-x pan-y;cursor:auto}
 .map-stage{min-width:0}
 .map-tools{top:14px;right:14px}
+.simple-toggle{height:40px;padding:0 10px;font-size:.8rem}
+.simple-toggle span{display:none}
+.simple-toggle[aria-pressed="true"] span{display:inline}
 .zoom-controls button{min-width:44px;height:40px}
 .zoom-reset{min-width:58px!important}
 .map-status{position:static;max-width:none;margin-top:6px;background:transparent;box-shadow:none;padding:0 4px;white-space:normal}
@@ -323,6 +334,7 @@ body.map-page{display:flex;flex-direction:column;height:100vh;height:100dvh;min-
 .map-layers::-webkit-scrollbar{display:none}
 .layer-btn{flex:none;min-height:36px;padding:0 10px}
 .map-board:has(.map-layers) .map-tools,.map-board:has(.map-layers) .map-compass{top:62px}
+.map-board.simple-view .map-tools,.map-board.simple-view .map-compass{top:14px}
 .map-info{left:8px;right:8px;top:auto;bottom:40px;width:auto;max-height:40%;padding:10px 12px 8px}
 .map-info-title{font-size:1.08rem;margin-bottom:5px}.map-info-body p{font-size:.86rem;margin-bottom:6px}
 .map-board.compact .place-marker.tipo-edificio:not(.is-active) .place-label,.map-board.compact .place-marker.tipo-puerto:not(.is-active) .place-label{opacity:0}

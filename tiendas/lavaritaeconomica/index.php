@@ -13,7 +13,7 @@ $dataError = null;
 if (is_file($productsPath)) {
     $decoded = json_decode((string)file_get_contents($productsPath), true);
     if (is_array($decoded)) {
-        $products = favor_shop_drop_missing_images($decoded, __DIR__);
+        $products = favor_tienda_con_fotos(favor_shop_drop_missing_images($decoded, __DIR__), 'varita-economica');
     } else {
         $dataError = 'No fue posible leer productos.json.';
     }
@@ -262,5 +262,6 @@ $shopData = [
 <script src="../compra.js<?= favor_v(dirname(__DIR__) . '/compra.js') ?>" defer></script>
 <script src="../tienda.js<?= favor_v(dirname(__DIR__) . '/tienda.js') ?>" defer></script>
 <script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>" defer></script>
+<script src="../arriba.js<?= favor_v(dirname(__DIR__) . '/arriba.js') ?>" defer></script>
 </body>
 </html>

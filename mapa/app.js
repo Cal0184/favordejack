@@ -374,6 +374,62 @@ viewport.addEventListener('wheel',e=>{
 
 function syncCompact(){board?.classList.toggle('compact',isCompact());if(isCompact()&&zoom<1)zoom=1}
 
+// -------- Vista simple: el mapa anterior con las ubicaciones de siempre --------
+const simpleBtn=document.getElementById('simpleToggle');
+const SIMPLE_KEY='wd-mapa-vista-simple';
+const fullImg={src:image.getAttribute('src'),srcset:image.getAttribute('srcset')||'',sizes:image.getAttribute('sizes')||'',w:image.getAttribute('width'),h:image.getAttribute('height')};
+shops.forEach(s=>{s.xf=s.x;s.yf=s.y});
+let simple=false;
+function positionShopMarkers(){
+ markers.forEach(m=>{
+   const s=shopById(m.dataset.shopId);if(!s)return;
+   m.style.setProperty('--x',`${s.x}%`);m.style.setProperty('--y',`${s.y}%`);
+   m.dataset.shopX=String(s.x);m.dataset.shopY=String(s.y);
+ });
+}
+/** Cambia de plano. Devuelve una promesa que se cumple cuando la imagen nueva ya cargó. */
+function setSimple(on,remember=true){
+ on=!!on&&!!image.dataset.simpleSrc&&!editMode;
+ if(remember){try{localStorage.setItem(SIMPLE_KEY,on?'1':'0')}catch{}}
+ if(on===simple)return Promise.resolve();
+ simple=on;
+ board?.classList.toggle('simple-view',on);
+ if(simpleBtn){
+   simpleBtn.setAttribute('aria-pressed',on?'true':'false');
+   simpleBtn.querySelector('span').textContent=on?'Ver todo':'Vista simple';
+ }
+ shops.forEach(s=>{
+   const xs=Number(s.xs),ys=Number(s.ys);
+   s.x=on&&Number.isFinite(xs)?xs:s.xf;s.y=on&&Number.isFinite(ys)?ys:s.yf;
+ });
+ positionShopMarkers();
+ const loaded=new Promise(res=>image.addEventListener('load',res,{once:true}));
+ if(on){
+   image.removeAttribute('srcset');image.removeAttribute('sizes');
+   image.removeAttribute('width');image.removeAttribute('height');
+   image.src=image.dataset.simpleSrc;
+ }else{
+   if(fullImg.srcset)image.setAttribute('srcset',fullImg.srcset);
+   if(fullImg.sizes)image.setAttribute('sizes',fullImg.sizes);
+   if(fullImg.w)image.setAttribute('width',fullImg.w);
+   if(fullImg.h)image.setAttribute('height',fullImg.h);
+   image.src=fullImg.src;
+ }
+ return loaded.then(()=>{
+   zoom=clamp(isCompact()?1:zoom,minZoom(),maxZoom());
+   updateStageWidth(false);
+   if(activeShop&&!isCompact())requestAnimationFrame(()=>centerShop(activeShop,false));
+ });
+}
+simpleBtn?.addEventListener('click',()=>setSimple(!simple));
+if(editMode&&simpleBtn)simpleBtn.hidden=true;
+window.WDMap.setSimple=setSimple;
+window.WDMap.isSimple=()=>simple;
+let savedSimple=false;
+try{savedSimple=localStorage.getItem(SIMPLE_KEY)==='1'}catch{}
+// Un enlace a un lugar o distrito (#lugar=, #distrito=) necesita el plano completo.
+if(savedSimple&&!/^#(lugar|distrito)=/.test(location.hash))setSimple(true,false);
+
 function init(){
  syncCompact();
  if(coarse&&status&&!status.dataset.touched)status.textContent='Toca un sello; doble toque o dos dedos para acercar.';

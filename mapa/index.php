@@ -30,6 +30,9 @@ $shops = array_values(array_filter($allShops, static function ($shop): bool {
 // Posiciones sobre el plano completo (mapa/data/posiciones.json, las guarda el admin desde el editor).
 $positions = mapa_posiciones();
 foreach ($shops as $i => $shop) {
+    // «Vista simple»: el mapa anterior con las ubicaciones de siempre (las de tiendas.json).
+    $shops[$i]['xs'] = $shop['x'];
+    $shops[$i]['ys'] = $shop['y'];
     $pos = $positions[(string)($shop['id'] ?? '')] ?? null;
     if ($pos) { $shops[$i]['x'] = $pos['x']; $shops[$i]['y'] = $pos['y']; }
 }
@@ -197,6 +200,7 @@ function guideIcon(string $icon): string {
     <symbol id="ico-mug" viewBox="0 0 24 24"><path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM15 11h2a3 3 0 0 1 0 6h-2M5 12h10M8 3.5c0 1.2 1 1.3 1 2.5M12 3.5c0 1.2 1 1.3 1 2.5"/></symbol>
     <symbol id="ico-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5"/></symbol>
     <symbol id="ico-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="ico-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
     <symbol id="ico-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
     <symbol id="ico-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></symbol>
@@ -358,6 +362,9 @@ function guideIcon(string $icon): string {
 
         <section class="map-board" aria-label="Mapa de Waterdeep">
             <div class="map-tools">
+                <?php if (is_file(__DIR__ . '/assets/mapa-waterdeep.webp')): ?>
+                <button type="button" class="simple-toggle" id="simpleToggle" aria-pressed="false" title="Ver solo el mapa anterior con las tiendas, sin lugares ni distritos"><svg class="ico" aria-hidden="true"><use href="#ico-eye"/></svg><span>Vista simple</span></button>
+                <?php endif; ?>
                 <div class="zoom-controls" role="group" aria-label="Zoom del mapa">
                     <button type="button" data-zoom="out" aria-label="Alejar">−</button>
                     <button type="button" data-zoom="reset" class="zoom-reset" aria-label="Volver al zoom normal">100%</button>
@@ -403,7 +410,7 @@ function guideIcon(string $icon): string {
                         <span class="place-label"><?= h($pl['nombre']) ?></span>
                     </button>
                     <?php endforeach; ?>
-                    <img class="city-map" id="mapImage" src="assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?>" srcset="assets/waterdeep-plano-1600.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-1600.webp') ?> 1600w, assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?> 2400w" sizes="(max-width: 820px) 200vw, 1600px" width="2400" height="3594" alt="Mapa de Waterdeep" draggable="false">
+                    <img class="city-map" id="mapImage" src="assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?>" srcset="assets/waterdeep-plano-1600.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-1600.webp') ?> 1600w, assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?> 2400w" sizes="(max-width: 820px) 200vw, 1600px" width="2400" height="3594" alt="Mapa de Waterdeep" draggable="false" data-simple-src="assets/mapa-waterdeep.webp<?= favor_v(__DIR__ . '/assets/mapa-waterdeep.webp') ?>">
 
                     <?php foreach ($shops as $shop): ?>
                     <?php $sellers = is_array($shop['sellers'] ?? null) ? $shop['sellers'] : []; ?>

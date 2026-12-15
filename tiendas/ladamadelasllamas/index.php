@@ -13,7 +13,7 @@ $dataError = null;
 if (is_file($productsPath)) {
     $decoded = json_decode((string)file_get_contents($productsPath), true);
     if (is_array($decoded)) {
-        $products = favor_shop_drop_missing_images($decoded, __DIR__);
+        $products = favor_tienda_con_fotos(favor_shop_drop_missing_images($decoded, __DIR__), 'dama-de-las-llamas');
     } else {
         $dataError = 'No fue posible leer productos.json.';
     }
@@ -21,7 +21,15 @@ if (is_file($productsPath)) {
     $dataError = 'No se encontró productos.json.';
 }
 
-$counts = ['Objetos mágicos' => 0, 'Mejoras mágicas' => 0];
+// Armas, armaduras y escudos del compendio Armas y Armaduras: mismo precio e ilustración.
+foreach (favor_tienda_armeria() as $arma) {
+    $arma['image'] = isset($arma['siteImage']) ? '../../' . $arma['siteImage'] : '';
+    $arma['fallback'] = 'assets/placeholders/servicio-herreria.svg';
+    unset($arma['siteImage'], $arma['siteThumb'], $arma['inventoryCategory']);
+    $products[] = $arma;
+}
+
+$counts = ['Objetos mágicos' => 0, 'Mejoras mágicas' => 0, 'Armas' => 0, 'Armaduras y escudos' => 0];
 foreach ($products as $product) {
     $category = (string)($product['category'] ?? '');
     if (isset($counts[$category])) $counts[$category]++;
@@ -64,6 +72,7 @@ $shopData = [
     <nav class="topnav" aria-label="Navegación de la herrería">
         <a href="#forja">La Forja</a>
         <a href="#catalogo">Catálogo</a>
+        <a href="#catalogo" data-jump-category="Armas">Armas</a>
         <a href="#maestros">Maestros</a>
         <a href="#proyecto-axe">En desarrollo</a>
         <button class="favorites-button" id="favoritesButton" type="button" aria-pressed="false">
@@ -97,6 +106,7 @@ $shopData = [
             <div><small>Catálogo</small><strong><?= count($products) ?></strong><span>entradas</span></div>
             <div><small>Objetos</small><strong><?= $counts['Objetos mágicos'] ?></strong><span>mágicos</span></div>
             <div><small>Banco arcano</small><strong><?= $counts['Mejoras mágicas'] ?></strong><span>mejoras</span></div>
+            <?php if ($counts['Armas'] + $counts['Armaduras y escudos']): ?><div><small>Armería</small><strong><?= $counts['Armas'] + $counts['Armaduras y escudos'] ?></strong><span>armas y armaduras</span></div><?php endif; ?>
         </div>
     </div>
 
@@ -167,7 +177,7 @@ $shopData = [
             <p class="eyebrow">Piezas listas · Encargos arcanos</p>
             <h2>Catálogo de la herrería</h2>
         </div>
-        <p>Por ahora esta página funciona como catálogo. No descuenta dinero de la Banca Digital ni modifica stock compartido.</p>
+        <p>Elige con qué personaje compras: se cobra en la Banca Digital y la pieza va directo a su Inventario. Las armas y armaduras son las del compendio Armas y Armaduras, al mismo precio.</p>
     </div>
 
     <div class="catalog-console">
@@ -179,7 +189,7 @@ $shopData = [
         <div class="catalog-toolbar">
             <label class="search-box">
                 <span aria-hidden="true">⌕</span>
-                <input id="searchInput" type="search" placeholder="Buscar objeto o mejora…" autocomplete="off">
+                <input id="searchInput" type="search" placeholder="Buscar arma, armadura, objeto o mejora…" autocomplete="off">
             </label>
             <select id="sortSelect" aria-label="Ordenar catálogo">
                 <option value="default">Orden del catálogo</option>
@@ -193,6 +203,8 @@ $shopData = [
             <button class="category-tab active" type="button" data-category="Todos">Todo <span><?= count($products) ?></span></button>
             <button class="category-tab" type="button" data-category="Objetos mágicos">Objetos mágicos <span><?= $counts['Objetos mágicos'] ?></span></button>
             <button class="category-tab arcane-tab" type="button" data-category="Mejoras mágicas">Mejoras de Axe <span><?= $counts['Mejoras mágicas'] ?></span></button>
+            <?php if ($counts['Armas']): ?><button class="category-tab steel-tab" type="button" data-category="Armas">Armas <span><?= $counts['Armas'] ?></span></button><?php endif; ?>
+            <?php if ($counts['Armaduras y escudos']): ?><button class="category-tab steel-tab" type="button" data-category="Armaduras y escudos">Armaduras y escudos <span><?= $counts['Armaduras y escudos'] ?></span></button><?php endif; ?>
         </div>
     </div>
 
@@ -277,5 +289,6 @@ $shopData = [
 <script src="../compra.js<?= favor_v(dirname(__DIR__) . '/compra.js') ?>" defer></script>
 <script src="../tienda.js<?= favor_v(dirname(__DIR__) . '/tienda.js') ?>" defer></script>
 <script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>" defer></script>
+<script src="../arriba.js<?= favor_v(dirname(__DIR__) . '/arriba.js') ?>" defer></script>
 </body>
 </html>

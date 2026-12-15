@@ -28,6 +28,10 @@ function priceCopper(price) {
   const c = Math.round(n * (['plata', 'pl', 'sp'].includes(u) ? 10 : ['cobre', 'pc', 'cp'].includes(u) ? 1 : 100));
   return c > 0 ? c : null;
 }
+/** Precio en cobre: el del producto si lo trae («copper», p. ej. Armas y Armaduras) o el leído del texto. */
+function unitCopper(p) {
+  return Number.isInteger(p.copper) && p.copper > 0 ? p.copper : priceCopper(p.price);
+}
 function chosen() {
   let id = '';
   try { id = localStorage.getItem(KEY) || localStorage.getItem('lpp:buyer') || ''; } catch (_) {}
@@ -35,11 +39,54 @@ function chosen() {
 }
 function remember(id) { try { localStorage.setItem(KEY, id); localStorage.setItem('lpp:buyer', id); } catch (_) {} }
 
+/** Solo admin: cambiar o quitar la foto del producto (tiendas/imagen.php). Las armas usan la de Armas y Armaduras. */
+function photoHtml(p) {
+  if (!cfg.photoUrl || !p || !p.id || p.armeria) return '';
+  return `<div class="fphoto" data-fphoto="${esc(p.id)}">
+  <span class="fphoto-title">Foto del producto <small>(solo la cambias tú)</small></span>
+  <div class="fphoto-row">
+   <label class="fphoto-pick"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-fphoto-file hidden><span>${p.photo ? 'Cambiar foto' : 'Subir foto'}</span></label>
+   ${p.photo ? '<button type="button" class="fphoto-del" data-fphoto-del>Quitar foto</button>' : ''}
+  </div>
+  <p class="fphoto-msg" aria-live="polite"></p>
+ </div>`;
+}
+
+async function sendPhoto(box, file) {
+  const p = products.get(box.dataset.fphoto); if (!p) return;
+  const msg = box.querySelector('.fphoto-msg');
+  const fd = new FormData();
+  fd.append('shop', cfg.shop); fd.append('id', p.id);
+  if (file) fd.append('foto', file); else fd.append('quitar', '1');
+  msg.textContent = file ? 'Subiendo…' : 'Quitando…';
+  box.querySelectorAll('input,button').forEach(el => { el.disabled = true; });
+  let j = null;
+  try {
+    const r = await fetch(cfg.photoUrl, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': cfg.csrf || '' }, body: fd });
+    j = await r.json();
+  } catch (_) { j = { ok: false, error: 'No pude conectar. Inténtalo otra vez.' }; }
+  if (!j || !j.ok) {
+    msg.textContent = j?.error || 'No se pudo guardar la foto.';
+    box.querySelectorAll('input,button').forEach(el => { el.disabled = false; });
+    return;
+  }
+  p.image = j.image || p.fallback || '';
+  p.photo = !!j.image;
+  const shop = window.FavorTiendaActual;
+  if (shop) { shop.render(); shop.refreshOpen(); }
+  const again = document.querySelector(`[data-fphoto="${CSS.escape(p.id)}"] .fphoto-msg`);
+  if (again) again.textContent = j.image ? '✓ Foto guardada. Ya la ven todos.' : 'Foto quitada.';
+}
+
 function html(p) {
+  return buyHtml(p) + photoHtml(p);
+}
+
+function buyHtml(p) {
   if (!p || !p.id) return '';
   products.set(p.id, p);
   if (p.available === false) return '<div class="fbuy fbuy-off">Ahora no está a la venta.</div>';
-  const unit = priceCopper(p.price);
+  const unit = unitCopper(p);
   if (unit === null) return '<div class="fbuy fbuy-off">Sin precio: pregúntale al DM.</div>';
   if (!cfg.user) return `<div class="fbuy fbuy-off"><a href="${esc(cfg.login || '#')}">Inicia sesión</a> para comprarlo con tu oro de la Banca.</div>`;
   if (!buyers.length) return '<div class="fbuy fbuy-off">No tienes personajes activos en la Banca para comprar.</div>';
@@ -61,7 +108,7 @@ function refresh(box) {
   const b = buyers.find(x => x.id === box.querySelector('[data-fbuy-char]')?.value);
   const qtyInput = box.querySelector('[data-fbuy-qty]');
   const qty = Math.max(1, Math.min(50, parseInt(qtyInput?.value, 10) || 1));
-  const unit = priceCopper(p.price);
+  const unit = unitCopper(p);
   const disc = box.querySelector('.fbuy-discount'), check = box.querySelector('[data-fbuy-disc]');
   const canDisc = !!(cfg.discount && b && b.discount);
   disc.hidden = !canDisc;
@@ -107,7 +154,14 @@ document.addEventListener('change', e => {
   refresh(box);
 });
 document.addEventListener('input', e => { const box = e.target.closest('[data-fbuy]'); if (box && e.target.matches('[data-fbuy-qty]')) refresh(box); });
-document.addEventListener('click', e => { const go = e.target.closest('[data-fbuy-go]'); if (go) { e.preventDefault(); buy(go.closest('[data-fbuy]')); } });
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-fbuy-go]'); if (go) { e.preventDefault(); buy(go.closest('[data-fbuy]')); return; }
+  const del = e.target.closest('[data-fphoto-del]'); if (del) { e.preventDefault(); sendPhoto(del.closest('[data-fphoto]'), null); }
+});
+document.addEventListener('change', e => {
+  if (!e.target.matches('[data-fphoto-file]') || !e.target.files?.[0]) return;
+  sendPhoto(e.target.closest('[data-fphoto]'), e.target.files[0]);
+});
 // Las fichas se dibujan con innerHTML: se completa cada caja nueva al aparecer.
 new MutationObserver(() => document.querySelectorAll('[data-fbuy]:not([data-fbuy-ready])').forEach(b => { b.dataset.fbuyReady = '1'; refresh(b); }))
   .observe(document.body, { childList: true, subtree: true });
@@ -123,7 +177,14 @@ css.textContent = `.fbuy{margin:16px 0 4px;padding:14px;border:1px solid color-m
 .fbuy-sum{margin:10px 0;font-size:.9rem}.fbuy-sum s{opacity:.6}.fbuy-sum.short em{color:#e0705f;font-style:normal;font-weight:700}
 .fbuy-btn{font:inherit;font-weight:700;width:100%;padding:11px 14px;border-radius:10px;border:0;cursor:pointer;background:#c49251;color:#1b130b;transition:transform .15s,filter .15s}
 .fbuy-btn:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}.fbuy-btn:disabled{opacity:.5;cursor:not-allowed}
-.fbuy-error{margin:8px 0 0;color:#e0705f;font-weight:600}`;
+.fbuy-error{margin:8px 0 0;color:#e0705f;font-weight:600}
+.fphoto{margin:12px 0 4px;padding:12px 14px;border:1px dashed color-mix(in srgb,currentColor 35%,transparent);border-radius:12px;font-size:.88rem}
+.fphoto-title{display:block;margin-bottom:8px;font-weight:700}.fphoto-title small{font-weight:400;opacity:.7}
+.fphoto-row{display:flex;gap:8px;flex-wrap:wrap}
+.fphoto-pick span,.fphoto-del{display:inline-block;font:inherit;font-weight:700;padding:8px 12px;border-radius:9px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:transparent;color:inherit;cursor:pointer}
+.fphoto-pick:hover span,.fphoto-del:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.fphoto-pick:focus-within span{outline:2px solid currentColor;outline-offset:2px}
+.fphoto-msg{margin:8px 0 0;min-height:1em;font-size:.84rem}`;
 document.head.appendChild(css);
 
 window.FavorCompra = { html };
