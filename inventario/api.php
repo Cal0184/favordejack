@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . '/includes/imagenes.php';
 require_once dirname(__DIR__) . '/includes/migrations.php';
 require_once dirname(__DIR__) . '/includes/estado.php';
 require_once dirname(__DIR__) . '/includes/diarios.php';
+require_once dirname(__DIR__) . '/includes/inventario-acceso.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
@@ -115,10 +116,14 @@ function inv_items_for_character(mysqli $db, string $characterId, bool $includeP
     return $rows;
 }
 
-function inv_players(mysqli $db): array {
+function inv_players(mysqli $db, bool $includeGroups = true): array {
     $result = $db->query('SELECT ID,Nombre,Orden FROM Jugador ORDER BY COALESCE(Orden,9999),Nombre');
     $rows = [];
     while ($row = $result->fetch_assoc()) {
+        // «Muertos», «NPC», «Personajes Fuera»… son grupos, no personas: solo el DM los ve aquí.
+        if (!$includeGroups && in_array(favor_estado_clave((string)$row['Nombre']), FAVOR_ESTADO_GRUPOS, true)) {
+            continue;
+        }
         $rows[] = [
             'id' => (string)$row['ID'],
             'name' => (string)$row['Nombre'],
@@ -130,10 +135,16 @@ function inv_players(mysqli $db): array {
 
 function inv_inventory_payload(mysqli $db, ?array $user, array $character): array {
     $canEdit = inv_can_edit($user, $character);
+    // Cada jugador ve solo sus inventarios; los ajenos, si el dueño aceptó su solicitud.
+    $access = favor_acceso_estado($db, $user, $character);
+    $canView = in_array($access, ['propio', 'aceptada'], true);
     return [
         'character' => inv_character_payload($character),
         'canEdit' => $canEdit,
-        'items' => inv_items_for_character($db, (string)$character['ID'], $canEdit),
+        'canView' => $canView,
+        'access' => $access,
+        'requestsReady' => favor_acceso_listo($db),
+        'items' => $canView ? inv_items_for_character($db, (string)$character['ID'], $canEdit) : [],
     ];
 }
 
@@ -170,7 +181,11 @@ try {
     }
 
     if ($method === 'GET' && $action === 'bootstrap') {
-        $players = inv_players($db);
+        if (!$user) {
+            // Sin cuenta no se muestra a nadie: primero hay que iniciar sesión.
+            inv_json(['ok' => true, 'data' => ['needLogin' => true, 'players' => [], 'selectedPlayerId' => '', 'ownPlayerId' => '', 'characters' => [], 'inventory' => null]]);
+        }
+        $players = inv_players($db, (string)($user['role'] ?? '') === 'admin');
         $requestedCharacter = favor_personaje_resolver($db, (string)($_GET['characterId'] ?? ''));
         $selectedCharacter = $requestedCharacter !== '' ? inv_character_row($db, $requestedCharacter) : null;
         $selectedPlayerId = $selectedCharacter ? (string)$selectedCharacter['Jugador'] : '';
@@ -184,9 +199,8 @@ try {
                 }
             }
         }
-        if ($selectedPlayerId === '' && $players) {
-            $selectedPlayerId = $players[0]['id'];
-        }
+        // Ya no se abre el primer jugador de la lista (p. ej. Amelia): sin personaje
+        // pedido, se muestran los personajes propios; el DM sin jugador elige.
 
         $characters = $selectedPlayerId !== '' ? inv_characters_for_player($db, $selectedPlayerId) : [];
         $inventory = $selectedCharacter ? inv_inventory_payload($db, $user, $selectedCharacter) : null;
@@ -194,12 +208,49 @@ try {
         inv_json([
             'ok' => true,
             'data' => [
+                'needLogin' => false,
                 'players' => $players,
                 'selectedPlayerId' => $selectedPlayerId,
+                'ownPlayerId' => (string)($user['playerId'] ?? ''),
                 'characters' => $characters,
                 'inventory' => $inventory,
             ],
         ]);
+    }
+
+    if ($method === 'GET' && !$user && $action !== 'bootstrap') {
+        inv_fail('Inicia sesión para ver los inventarios.', 401);
+    }
+
+    /* ---------------- Solicitudes para ver inventarios ajenos ---------------- */
+    if ($method === 'GET' && $action === 'access_inbox') {
+        inv_json(['ok' => true, 'data' => favor_acceso_bandeja($db, $user)]);
+    }
+    if ($method === 'POST' && in_array($action, ['access_request', 'access_cancel'], true)) {
+        $characterId = favor_personaje_resolver($db, (string)($_POST['characterId'] ?? ''));
+        $character = $characterId !== '' ? inv_character_row($db, $characterId) : null;
+        if (!$character) {
+            inv_fail('El personaje no existe.', 404);
+        }
+        try {
+            if ($action === 'access_request') {
+                $state = favor_acceso_pedir($db, $user, $character, (string)($_POST['message'] ?? ''));
+                inv_json(['ok' => true, 'message' => $state === 'pendiente' ? 'Solicitud enviada. Verás el inventario cuando el dueño la acepte.' : 'Ya puedes ver este inventario.', 'data' => ['access' => $state]]);
+            }
+            favor_acceso_retirar($db, $user, $characterId);
+            inv_json(['ok' => true, 'message' => 'Solicitud retirada.', 'data' => ['access' => favor_acceso_estado($db, $user, $character)]]);
+        } catch (DomainException $e) {
+            inv_fail($e->getMessage(), 422);
+        }
+    }
+    if ($method === 'POST' && $action === 'access_respond') {
+        try {
+            favor_acceso_responder($db, $user, max(0, (int)($_POST['id'] ?? 0)), (string)($_POST['decision'] ?? ''));
+        } catch (InvalidArgumentException | DomainException $e) {
+            inv_fail($e->getMessage(), 422);
+        }
+        $labels = ['aceptar' => 'Acceso concedido.', 'rechazar' => 'Solicitud rechazada.', 'quitar' => 'Acceso retirado.'];
+        inv_json(['ok' => true, 'message' => $labels[(string)($_POST['decision'] ?? '')] ?? 'Listo.', 'data' => favor_acceso_bandeja($db, $user)]);
     }
 
     if ($method === 'GET' && $action === 'characters') {
@@ -382,6 +433,9 @@ try {
             inv_json(['ok' => true, 'data' => ['ready' => false, 'canEdit' => false, 'diaries' => []]]);
         }
         $canEdit = inv_can_edit($user, $character);
+        if ($method === 'GET' && !favor_acceso_puede_ver($db, $user, $character)) {
+            inv_json(['ok' => true, 'data' => ['ready' => true, 'locked' => true, 'canEdit' => false, 'diaries' => []]]);
+        }
         if ($method === 'POST' && !$canEdit) {
             inv_fail('Solo el dueño del personaje o el DM pueden escribir en sus diarios.', 403);
         }

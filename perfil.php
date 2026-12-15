@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/assets.php';
 require_once __DIR__ . '/includes/auth-widget.php';
 require_once __DIR__ . '/includes/emojis.php';
+require_once __DIR__ . '/includes/personaje.php';
 
 favor_session_start();
 
@@ -20,6 +21,7 @@ favor_session_close();
 $message = '';
 $error = '';
 $player = null;
+$photoOptions = [];
 
 function hp(string $v): string
 {
@@ -47,19 +49,45 @@ if ($user) {
                 $bg = '#22402F';
             }
 
-            // El icono con imagen (IconUrl) ya no se edita desde el perfil: se conserva tal cual.
-            $stmt = $db->prepare(
-                'UPDATE Jugador SET Handle=?, Emoji=?, IconBg=? WHERE ID=?'
-            );
-            $stmt->bind_param(
-                'ssss',
-                $handle,
-                $emoji,
-                $bg,
-                $user['playerId']
-            );
+            // La imagen (IconUrl) solo se cambia eligiendo a uno de TUS personajes
+            // (su icono, o su retrato si no tiene) o volviendo al emoji. Una URL libre no.
+            $photoChoice = trim((string)($_POST['photo'] ?? ''));
+            $newIcon = null;
+            if ($photoChoice === '__emoji__') {
+                $newIcon = '';
+            } elseif ($photoChoice !== '') {
+                $photoId = favor_personaje_resolver($db, $photoChoice);
+                $stmt = $db->prepare(
+                    'SELECT p.IconUrl,p.PortraitUrl FROM Personaje p WHERE p.ID=? AND p.Jugador=? AND '
+                    . favor_personaje_sql_vigente($db, 'p') . ' LIMIT 1'
+                );
+                $stmt->bind_param('ss', $photoId, $user['playerId']);
+                $stmt->execute();
+                $own = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+                if (!$own) {
+                    throw new RuntimeException('Solo puedes usar como foto a uno de tus personajes.');
+                }
+                $newIcon = favor_asset_db_path((string)(($own['IconUrl'] ?? '') ?: ($own['PortraitUrl'] ?? '')));
+                if ($newIcon === '') {
+                    throw new RuntimeException('Ese personaje todavía no tiene imagen.');
+                }
+            }
+
+            if ($newIcon !== null) {
+                $stmt = $db->prepare('UPDATE Jugador SET Handle=?, Emoji=?, IconBg=?, IconUrl=? WHERE ID=?');
+                $stmt->bind_param('sssss', $handle, $emoji, $bg, $newIcon, $user['playerId']);
+            } else {
+                $stmt = $db->prepare('UPDATE Jugador SET Handle=?, Emoji=?, IconBg=? WHERE ID=?');
+                $stmt->bind_param('ssss', $handle, $emoji, $bg, $user['playerId']);
+            }
             $stmt->execute();
             $stmt->close();
+
+            // La barra común guarda el icono en la sesión: se relee ya.
+            unset($GLOBALS['__favor_user_fresh']);
+            $user = favor_current_user(true) ?? $user;
+            $GLOBALS['__favor_auth_widget_user'] = $user;
 
             $message = 'Perfil actualizado.';
         }
@@ -73,6 +101,21 @@ if ($user) {
         $stmt->bind_param('s', $user['playerId']);
         $stmt->execute();
         $player = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        // Personajes propios que pueden servir de foto de perfil.
+        $stmt = $db->prepare(
+            'SELECT p.ID,p.Nombre,p.IconUrl,p.PortraitUrl FROM Personaje p WHERE p.Jugador=? AND '
+            . favor_personaje_sql_vigente($db, 'p') . ' ORDER BY p.Activo DESC, COALESCE(p.Orden,9999), p.Nombre LIMIT 60'
+        );
+        $stmt->bind_param('s', $user['playerId']);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        while ($r = $res->fetch_assoc()) {
+            $raw = favor_asset_db_path((string)(($r['IconUrl'] ?? '') ?: ($r['PortraitUrl'] ?? '')));
+            if ($raw === '') continue;
+            $photoOptions[] = ['id' => (string)$r['ID'], 'name' => (string)$r['Nombre'], 'path' => $raw, 'url' => favor_asset_url($raw)];
+        }
         $stmt->close();
     } catch (Throwable $e) {
         $error = $e->getMessage();
@@ -121,6 +164,16 @@ if (!array_key_exists($emoji, $allowedEmojis)) {
         }
 
         *{box-sizing:border-box}
+        .photo-field{margin:18px 0 6px;padding:0;border:0}
+        .photo-field legend{margin-bottom:6px;color:var(--gold2);font-weight:700}
+        .photo-hint{margin:0 0 10px;color:var(--muted);font-size:.92rem}
+        .photo-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px}
+        .photo-option{display:grid;justify-items:center;gap:6px;padding:8px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--cream);font:inherit;font-size:.8rem;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+        .photo-option img,.photo-option i{width:62px;height:62px;border-radius:50%;object-fit:cover;object-position:center top;border:2px solid rgba(232,199,125,.35);display:grid;place-items:center;font-style:normal;font-size:1.8rem;background:#2d1f14}
+        .photo-option span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .photo-option:hover{transform:translateY(-2px);border-color:var(--gold)}
+        .photo-option.is-selected{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(232,199,125,.35)}
+        .photo-option.is-selected img,.photo-option.is-selected i{border-color:var(--gold2)}
 
         body{
             margin:0;
@@ -498,10 +551,36 @@ if (!array_key_exists($emoji, $allowedEmojis)) {
                     </div>
                 </div>
 
+                <?php if ($photoOptions): ?>
+                <fieldset class="photo-field">
+                    <legend>Foto de perfil</legend>
+                    <p class="photo-hint">Usa a uno de tus personajes como foto. Se verá en la barra de arriba, la Banca y el resto del gremio.</p>
+                    <input type="hidden" name="photo" id="photoInput" value="">
+                    <div class="photo-picker" id="photoPicker" role="group" aria-label="Elige un personaje como foto de perfil">
+                        <?php foreach ($photoOptions as $opt): ?>
+                            <?php $isCurrent = (string)($player['IconUrl'] ?? '') === $opt['path']; ?>
+                            <button type="button"
+                                class="photo-option<?= $isCurrent ? ' is-selected' : '' ?>"
+                                data-photo="<?=hp($opt['id'])?>"
+                                data-url="<?=hp($opt['url'])?>"
+                                aria-pressed="<?= $isCurrent ? 'true' : 'false' ?>"
+                                title="<?=hp($opt['name'])?>">
+                                <img src="<?=hp($opt['url'])?>" alt="" loading="lazy" decoding="async">
+                                <span><?=hp($opt['name'])?></span>
+                            </button>
+                        <?php endforeach; ?>
+                        <button type="button" class="photo-option photo-option--emoji<?= $iconUrl === '' ? ' is-selected' : '' ?>" data-photo="__emoji__" aria-pressed="<?= $iconUrl === '' ? 'true' : 'false' ?>" title="Sin foto: usar el emoji">
+                            <i aria-hidden="true"><?=hp($emoji)?></i>
+                            <span>Solo emoji</span>
+                        </button>
+                    </div>
+                </fieldset>
+                <?php endif; ?>
+
                 <div class="help">
                     El emoji se elige únicamente desde la lista disponible y se muestra sobre el color de fondo elegido.
                     <?php if ($iconUrl): ?>
-                        Tu icono usa una imagen asignada por la administración del gremio; el emoji queda como respaldo.
+                        Mientras tengas una foto, el emoji queda como respaldo.
                     <?php endif; ?>
                 </div>
 
@@ -549,6 +628,35 @@ if (!array_key_exists($emoji, $allowedEmojis)) {
         });
 
         bg?.addEventListener('input', redraw);
+
+        // Foto de perfil: elegir a uno de tus personajes (vista previa al momento).
+        const photoInput = document.getElementById('photoInput');
+        document.querySelectorAll('.photo-option').forEach((button) => {
+            button.addEventListener('click', () => {
+                if (!photoInput || !avatar) return;
+                photoInput.value = button.dataset.photo || '';
+                document.querySelectorAll('.photo-option').forEach((item) => {
+                    const on = item === button;
+                    item.classList.toggle('is-selected', on);
+                    item.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                let img = document.getElementById('avatarImg');
+                if (button.dataset.photo === '__emoji__') {
+                    if (img) img.style.display = 'none';
+                    if (emojiEl) emojiEl.style.display = 'grid';
+                    return;
+                }
+                if (!img) {
+                    img = document.createElement('img');
+                    img.id = 'avatarImg';
+                    img.alt = '';
+                    avatar.prepend(img);
+                }
+                img.src = button.dataset.url || '';
+                img.style.display = '';
+                if (emojiEl) emojiEl.style.display = 'none';
+            });
+        });
     </script>
 <?php endif; ?>
 </body>

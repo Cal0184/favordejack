@@ -233,3 +233,47 @@
   .diary-page--right .diary-page__inner{display:flex;flex-direction:column}
   .diary-entry__actions{order:-1}
 }
+
+/* =========================================================
+   PRIVACIDAD (2026-12-15): inventario ajeno cerrado + solicitudes
+   ========================================================= */
+#characterWorkspace.is-locked .workspace-tabs,
+#characterWorkspace.is-locked .inventory-panel,
+#characterWorkspace.is-locked .diary-panel,
+#characterWorkspace.is-locked .summary-strip{display:none!important}
+.access-lock{position:relative;margin-top:18px;padding:34px 28px 30px;border:1px solid rgba(184,143,64,.8);border-radius:14px;text-align:center;color:#2e2112;
+  background:radial-gradient(ellipse at 50% 30%,rgba(255,250,232,.6),transparent 70%),linear-gradient(180deg,#f1e3bd,#e3cf9c),url("ui/inventory-parchment.webp") center/520px repeat;
+  box-shadow:0 18px 36px rgba(0,0,0,.35);animation:diaryFade .35s ease both}
+.access-lock__seal{width:74px;height:74px;margin:0 auto 12px;display:grid;place-items:center;border-radius:50%;font-size:2rem;
+  background:radial-gradient(circle at 35% 30%,#b23a44,#7a1c25 60%,#4c0f16);box-shadow:inset 0 -4px 8px rgba(0,0,0,.35),0 6px 14px rgba(70,20,20,.4);animation:accessSeal 3.2s ease-in-out infinite}
+.access-lock h3{margin:0 0 8px;color:#3a2812;font:700 1.45rem/1.2 "Cinzel",Georgia,serif}
+.access-lock p{max-width:520px;margin:0 auto 16px;color:#5a4426;font:1.08rem/1.5 "EB Garamond",Georgia,serif}
+.access-lock__message{display:block;width:min(460px,100%);margin:0 auto 14px;padding:10px 12px;border:1px solid rgba(140,105,50,.5);border-radius:8px;background:rgba(255,250,232,.8);color:#2e2112;font:1rem "EB Garamond",Georgia,serif}
+.access-lock__actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+@keyframes accessSeal{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-2px)}}
+.access-inbox-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 9px;padding:10px 12px;border:1px solid rgba(203,165,78,.55);border-radius:9px;background:linear-gradient(180deg,rgba(60,40,18,.9),rgba(38,26,12,.9));color:#f0d78f;font:700 .8rem system-ui,sans-serif;cursor:pointer;transition:transform .18s,border-color .18s}
+.access-inbox-btn:hover{transform:translateY(-1px);border-color:#e2bd5d}
+.access-inbox-btn b{min-width:20px;padding:3px 6px;border-radius:999px;background:#8f1f2b;color:#fff1d0;font-size:.7rem;animation:pulse 1.8s ease-in-out infinite}
+.access-modal{width:min(640px,100%)}
+.access-modal__subtitle{margin:16px 0 8px;font:700 .8rem/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.access-list{display:grid;gap:8px}
+.access-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px;border:1px solid rgba(160,127,62,.4);border-radius:10px;background:rgba(255,248,225,.06)}
+.access-row--pendiente{border-color:rgba(226,189,93,.7)}
+.access-row__icon{position:relative;width:48px;height:48px;display:grid;place-items:center;overflow:hidden;border-radius:8px;border:1px solid rgba(220,183,89,.5);background:#3a2a17;color:#e9c76d}
+.access-row__icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.access-row__icon.has-image>span:first-child{display:none}
+.access-row__text{min-width:0;display:grid;gap:3px}
+.access-row__text strong{overflow:hidden;text-overflow:ellipsis}
+.access-row__text small{opacity:.8}
+.access-row__text q{font-style:italic;opacity:.85}
+.access-row__actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.access-row__actions .button{padding:7px 11px;font-size:.78rem}
+.access-empty{margin:0;font-style:italic;opacity:.75}
+.welcome-state__login{margin-top:14px}
+@media (max-width:640px){
+  .access-row{grid-template-columns:40px minmax(0,1fr)}
+  .access-row__icon{width:40px;height:40px}
+  .access-row__actions{grid-column:1/-1}
+  .access-lock{padding:26px 16px 22px}
+}
+@media (prefers-reduced-motion:reduce){.access-lock__seal,.access-inbox-btn b{animation:none}}

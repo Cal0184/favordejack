@@ -108,7 +108,8 @@ foreach ($publicas as $p) pagina($anon, $p);
 echo "\n2. APIs públicas (lectura)\n";
 $estado = api($anon, 'bancadigital/api.php?action=state');
 prueba('Banca devuelve jugadores y personajes', !empty($estado['players']) && !empty($estado['characters']));
-api($anon, 'inventario/api.php?action=bootstrap');
+$invAnon = api($anon, 'inventario/api.php?action=bootstrap');
+prueba('Inventario sin sesión no muestra a nadie', !empty($invAnon['data']['needLogin']) && empty($invAnon['data']['players']) && empty($invAnon['data']['characters']));
 api($anon, 'armeria/api.php?action=catalogo');
 
 echo "\n3. Páginas de admin sin sesión: no deben abrirse\n";
@@ -176,19 +177,39 @@ if ($diarioId) {
         'title' => 'Página 1', 'html' => '<p>Hola <b>mundo</b><script>alert(1)</script><img src=x onerror=alert(1)></p>']);
     $html = (string)($e['data']['entry']['html'] ?? '');
     prueba('la página se guarda saneada (sin script ni onerror)', $html === '<p>Hola <strong>mundo</strong></p>', $html);
-    $anonDiarios = api($anon, 'inventario/api.php?action=diaries&characterId=' . $propio);
-    $titulos = array_column($anonDiarios['data']['diaries'] ?? [], 'title');
-    prueba('un diario privado no aparece para otros', !in_array('Diario de humo', $titulos, true));
+    [$c] = $anon->pedir('inventario/api.php?action=diaries&characterId=' . $propio);
+    prueba('sin sesión no se ven los diarios (401)', $c === 401, "código $c");
     [$c] = $anon->pedir('inventario/api.php?action=diary&characterId=' . $propio . '&diaryId=' . $diarioId);
-    prueba('un diario privado no se puede leer sin permiso (404)', $c === 404, "código $c");
+    prueba('un diario no se puede leer sin sesión (401)', $c === 401, "código $c");
     api($jug, 'inventario/api.php', ['action' => 'diary_delete', 'csrf' => $csrf, 'characterId' => $propio, 'diaryId' => (string)$diarioId]);
 }
 [$c] = $jug->pedir('inventario/api.php', ['action' => 'diary_save', 'csrf' => $csrf, 'characterId' => $ajeno, 'title' => 'No debería']);
 prueba('no puede crear diarios en un personaje ajeno (403)', $c === 403, "código $c");
+// Inventario privado: el ajeno no se ve hasta que el dueño (o el DM) acepta la solicitud.
+$boot = api($jug, 'inventario/api.php?action=bootstrap');
+prueba('al entrar se muestran sus propios personajes', ($boot['data']['selectedPlayerId'] ?? '') !== '' && ($boot['data']['selectedPlayerId'] ?? '') === ($boot['data']['ownPlayerId'] ?? 'x'));
+$ajenoInv = api($jug, 'inventario/api.php?action=inventory&characterId=' . $ajeno);
+prueba('el inventario ajeno está cerrado (sin objetos)', ($ajenoInv['data']['canView'] ?? true) === false && empty($ajenoInv['data']['items']));
+$pedido = api($jug, 'inventario/api.php', ['action' => 'access_request', 'csrf' => $csrf, 'characterId' => $ajeno, 'message' => 'Para repartir el botín']);
+prueba('pide acceso al inventario ajeno', ($pedido['data']['access'] ?? '') === 'pendiente');
 
 echo "\n5. DM (admin)\n";
 $dm = new Navegador($base);
 prueba('inicia sesión', entrar($dm, 'dm', $clave));
+$stDm = api($dm, 'bancadigital/api.php?action=state');
+$csrfDm = (string)($stDm['csrf'] ?? '');
+$bandeja = api($dm, 'inventario/api.php?action=access_inbox');
+$solicitud = null;
+foreach (($bandeja['data']['incoming'] ?? []) as $sol) if (($sol['characterId'] ?? '') === $ajeno && ($sol['state'] ?? '') === 'pendiente') $solicitud = $sol;
+prueba('el DM ve la solicitud pendiente', $solicitud !== null);
+if ($solicitud) {
+    api($dm, 'inventario/api.php', ['action' => 'access_respond', 'csrf' => $csrfDm, 'id' => (string)$solicitud['id'], 'decision' => 'aceptar']);
+    $visto = api($jug, 'inventario/api.php?action=inventory&characterId=' . $ajeno);
+    prueba('aceptada la solicitud, la jugadora ve ese inventario', ($visto['data']['canView'] ?? false) === true && ($visto['data']['canEdit'] ?? true) === false);
+    api($dm, 'inventario/api.php', ['action' => 'access_respond', 'csrf' => $csrfDm, 'id' => (string)$solicitud['id'], 'decision' => 'quitar']);
+    $cerrado = api($jug, 'inventario/api.php?action=inventory&characterId=' . $ajeno);
+    prueba('al quitar el acceso se vuelve a cerrar', ($cerrado['data']['canView'] ?? true) === false);
+}
 foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'admin/migraciones.php', 'admin/identidad.php', 'admin/fusion.php', 'tiendas/descuentos.php', 'timetoplay/', 'tiendas/emporio/admin.php'] as $p) pagina($dm, $p);
 [$c, $b] = $dm->pedir('admin/migraciones.php');
 prueba('Migraciones muestra la versión del esquema', $c === 200 && str_contains($b, 'Versión de la base'), "código $c");

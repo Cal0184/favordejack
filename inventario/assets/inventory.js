@@ -66,6 +66,17 @@
         formError: $('formError'),
         saveItemBtn: $('saveItemBtn'),
         toastStack: $('toastStack'),
+        accessLock: $('accessLock'),
+        accessLockTitle: $('accessLockTitle'),
+        accessLockText: $('accessLockText'),
+        accessMessage: $('accessMessage'),
+        accessRequestBtn: $('accessRequestBtn'),
+        accessCancelBtn: $('accessCancelBtn'),
+        accessInboxBtn: $('accessInboxBtn'),
+        accessBadge: $('accessBadge'),
+        accessModal: $('accessModal'),
+        accessIncoming: $('accessIncoming'),
+        accessOutgoing: $('accessOutgoing'),
     };
 
     const state = {
@@ -83,6 +94,8 @@
         page: 1,
         view: 'list',
         booted: false,
+        ownPlayerId: '',
+        inbox: null,
     };
 
     const categoryVisuals = [
@@ -243,13 +256,33 @@
             dom.playerSelect.disabled = true;
             return;
         }
-        players.forEach((player) => {
+        // Primero «tus personajes»; los demás jugadores van aparte (hay que pedir acceso).
+        const own = state.ownPlayerId;
+        if (!selectedPlayerId) {
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Elige un jugador…';
+            placeholder.selected = true;
+            dom.playerSelect.append(placeholder);
+        }
+        const ownPlayer = players.find((player) => player.id === own);
+        if (ownPlayer) {
+            const option = document.createElement('option');
+            option.value = ownPlayer.id;
+            option.textContent = `Tus personajes · ${ownPlayer.name}`;
+            option.selected = ownPlayer.id === selectedPlayerId;
+            dom.playerSelect.append(option);
+        }
+        const others = document.createElement('optgroup');
+        others.label = ownPlayer ? 'Otros jugadores (pide acceso)' : 'Jugadores';
+        players.filter((player) => player.id !== own).forEach((player) => {
             const option = document.createElement('option');
             option.value = player.id;
             option.textContent = player.name;
             option.selected = player.id === selectedPlayerId;
-            dom.playerSelect.append(option);
+            others.append(option);
         });
+        if (others.children.length) dom.playerSelect.append(others);
         dom.playerSelect.disabled = false;
     }
 
@@ -366,6 +399,187 @@
 
     // reveal=false actualiza la ficha sin repetir su animación de entrada (datos que llegan
     // después del clic, revalidaciones y cambios guardados).
+    /* ---------- Privacidad: inventarios ajenos y solicitudes ---------- */
+
+    const ACCESS_TEXT = {
+        ninguna: ['Inventario privado', 'Solo su dueño puede verlo. Puedes pedirle acceso: si acepta, verás su inventario y sus diarios públicos.'],
+        pendiente: ['Solicitud enviada', 'El dueño aún no responde. Verás el inventario en cuanto la acepte.'],
+        rechazada: ['Solicitud rechazada', 'El dueño no aceptó esta vez. Puedes volver a pedirlo más adelante.'],
+    };
+
+    // Devuelve true si el inventario está cerrado para esta cuenta (y pinta el candado).
+    function renderAccessLock(payload) {
+        const locked = payload && payload.canView === false;
+        dom.characterWorkspace.classList.toggle('is-locked', locked);
+        if (!dom.accessLock) return locked;
+        dom.accessLock.hidden = !locked;
+        if (!locked) return false;
+        dom.inventorySummary.hidden = true;
+        const access = payload.access || 'ninguna';
+        const [title, text] = ACCESS_TEXT[access] || ACCESS_TEXT.ninguna;
+        dom.accessLockTitle.textContent = title;
+        dom.accessLockText.textContent = payload.requestsReady === false
+            ? 'Solo su dueño puede verlo. (Las solicitudes se activan cuando el DM aplique la migración 010.)'
+            : text;
+        dom.accessMessage.hidden = access === 'pendiente' || payload.requestsReady === false;
+        dom.accessRequestBtn.hidden = access === 'pendiente' || payload.requestsReady === false;
+        dom.accessRequestBtn.textContent = access === 'rechazada' ? 'Volver a pedir acceso' : 'Pedir acceso';
+        dom.accessCancelBtn.hidden = access !== 'pendiente';
+        dom.accessLock.classList.remove('is-shaking');
+        return true;
+    }
+
+    async function requestAccess(cancel = false) {
+        const characterId = state.currentCharacterId;
+        if (!characterId) return;
+        const form = new FormData();
+        form.set('action', cancel ? 'access_cancel' : 'access_request');
+        form.set('characterId', characterId);
+        if (!cancel) form.set('message', dom.accessMessage.value.trim());
+        dom.accessRequestBtn.disabled = true;
+        try {
+            const response = await apiPost(form);
+            const payload = latestInventory(characterId, state.currentInventory);
+            const next = { ...payload, access: response.data.access, canView: ['propio', 'aceptada'].includes(response.data.access) };
+            if (next.canView) {
+                await loadInventory(characterId, { force: true, updateUrl: false });
+            } else {
+                cacheInventory(characterId, next);
+            }
+            dom.accessMessage.value = '';
+            toast(response.message || 'Listo.');
+            loadInbox();
+        } catch (error) {
+            toast(error.message, 'error');
+        } finally {
+            dom.accessRequestBtn.disabled = false;
+        }
+    }
+
+    function renderNeedLogin() {
+        dom.playerSelect.replaceChildren(new Option('Inicia sesión', ''));
+        dom.playerSelect.disabled = true;
+        dom.characterSearch.disabled = true;
+        dom.refreshCharactersBtn.hidden = true;
+        dom.characterState.hidden = false;
+        dom.characterState.textContent = 'Inicia sesión para ver los personajes.';
+        dom.characterList.replaceChildren();
+        resetWorkspace();
+        const welcome = dom.welcomeState;
+        welcome.querySelector('h2').textContent = 'Inicia sesión';
+        welcome.querySelector('p').textContent = 'Cada aventurero ve el inventario de sus propios personajes. Entra con tu cuenta para abrir el tuyo.';
+        if (!welcome.querySelector('.welcome-state__login')) {
+            const link = document.createElement('a');
+            link.className = 'hero-button hero-button--primary welcome-state__login';
+            link.href = `${FAVOR_BASE}login.php?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+            link.textContent = 'Iniciar sesión';
+            welcome.append(link);
+        }
+    }
+
+    function renderInbox() {
+        const inbox = state.inbox;
+        if (!dom.accessInboxBtn) return;
+        const visible = Boolean(inbox && inbox.ready && (inbox.incoming.length || inbox.outgoing.length));
+        dom.accessInboxBtn.hidden = !visible;
+        dom.accessBadge.hidden = !inbox?.pending;
+        dom.accessBadge.textContent = String(inbox?.pending || 0);
+        if (dom.accessModal.hidden) return;
+        const build = (list, incoming) => {
+            const fragment = document.createDocumentFragment();
+            if (!list.length) {
+                const empty = document.createElement('p');
+                empty.className = 'access-empty';
+                empty.textContent = incoming ? 'Nadie ha pedido ver tus inventarios.' : 'No has pedido ver ningún inventario.';
+                fragment.append(empty);
+                return fragment;
+            }
+            list.forEach((req) => {
+                const row = document.createElement('article');
+                row.className = `access-row access-row--${req.state}`;
+                const icon = createImage(req.iconUrl, req.characterName, { wrapperClass: 'access-row__icon', fallback: (req.characterName || '?').charAt(0) });
+                const text = document.createElement('div');
+                text.className = 'access-row__text';
+                const title = document.createElement('strong');
+                title.textContent = incoming ? `${req.requester} quiere ver a ${req.characterName}` : req.characterName;
+                const meta = document.createElement('small');
+                meta.textContent = req.state === 'aceptada' ? '✓ Acceso concedido' : '⏳ Pendiente';
+                text.append(title, meta);
+                if (req.message) {
+                    const msg = document.createElement('q');
+                    msg.textContent = req.message;
+                    text.append(msg);
+                }
+                const actions = document.createElement('div');
+                actions.className = 'access-row__actions';
+                const add = (label, decision, kind = '') => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = `button ${kind || 'button--secondary'}`;
+                    button.dataset.accessId = String(req.id);
+                    button.dataset.decision = decision;
+                    button.dataset.characterId = req.characterId;
+                    button.textContent = label;
+                    actions.append(button);
+                };
+                if (incoming && req.state === 'pendiente') { add('Rechazar', 'rechazar'); add('Aceptar', 'aceptar', 'button--primary'); }
+                else if (incoming) add('Quitar acceso', 'quitar');
+                else { add('Abrir', 'abrir', 'button--primary'); add('Retirar', 'retirar'); }
+                row.append(icon, text, actions);
+                fragment.append(row);
+            });
+            return fragment;
+        };
+        dom.accessIncoming.replaceChildren(build(inbox?.incoming || [], true));
+        dom.accessOutgoing.replaceChildren(build(inbox?.outgoing || [], false));
+    }
+
+    async function loadInbox() {
+        if (!config.currentUser || !dom.accessInboxBtn) return;
+        try {
+            state.inbox = await apiGet('access_inbox');
+            renderInbox();
+        } catch (_) { /* la bandeja es secundaria: si falla no se molesta */ }
+    }
+
+    function openInbox() {
+        dom.accessModal.hidden = false;
+        document.body.classList.add('modal-open');
+        renderInbox();
+        loadInbox();
+    }
+
+    function closeInbox() {
+        dom.accessModal.hidden = true;
+        document.body.classList.remove('modal-open');
+    }
+
+    async function answerAccess(button) {
+        const decision = button.dataset.decision;
+        if (decision === 'abrir') { closeInbox(); openCharacter(button.dataset.characterId); return; }
+        const form = new FormData();
+        if (decision === 'retirar') {
+            form.set('action', 'access_cancel');
+            form.set('characterId', button.dataset.characterId);
+        } else {
+            form.set('action', 'access_respond');
+            form.set('id', button.dataset.accessId);
+            form.set('decision', decision);
+        }
+        button.disabled = true;
+        try {
+            const response = await apiPost(form);
+            toast(response.message || 'Listo.');
+            await loadInbox();
+            if (decision === 'retirar' && button.dataset.characterId === state.currentCharacterId) {
+                loadInventory(state.currentCharacterId, { force: true, updateUrl: false });
+            }
+        } catch (error) {
+            toast(error.message, 'error');
+            button.disabled = false;
+        }
+    }
+
     function renderHero(payload, { reveal = true } = {}) {
         const character = payload.character;
         dom.welcomeState.hidden = true;
@@ -906,6 +1120,7 @@
         state.currentInventory = payload;
         renderHero(payload, { reveal });
         setAddWaiting(false);
+        if (renderAccessLock(payload)) return;
         const items = payload.items || [];
         updateSummary(items);
         updateCategoryFilter(items);
@@ -1272,6 +1487,11 @@
         clearGlobalMessage();
         try {
             const data = await apiGet('bootstrap', { characterId: config.initialCharacter || '' });
+            if (data.needLogin) {
+                renderNeedLogin();
+                return;
+            }
+            state.ownPlayerId = data.ownPlayerId || '';
             state.players = data.players || [];
             state.currentPlayerId = data.selectedPlayerId || '';
             populatePlayers(state.players, state.currentPlayerId);
@@ -1281,8 +1501,11 @@
                 renderCharacters();
             } else {
                 dom.characterState.hidden = false;
-                dom.characterState.textContent = 'No hay jugadores disponibles.';
+                dom.characterState.textContent = state.players.length
+                    ? 'Elige un jugador para ver sus personajes.'
+                    : 'No hay jugadores disponibles.';
             }
+            loadInbox();
 
             if (data.inventory?.character) {
                 const characterId = data.inventory.character.id;
@@ -1431,6 +1654,19 @@
             fetchInventory(state.currentCharacterId, { background: true });
         }
     });
+
+    dom.accessRequestBtn?.addEventListener('click', () => requestAccess(false));
+    dom.accessCancelBtn?.addEventListener('click', () => requestAccess(true));
+    dom.accessInboxBtn?.addEventListener('click', openInbox);
+    dom.accessModal?.addEventListener('click', (event) => {
+        if (event.target.closest('[data-close-access]')) { closeInbox(); return; }
+        const button = event.target.closest('[data-decision]');
+        if (button) answerAccess(button);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && dom.accessModal && !dom.accessModal.hidden) closeInbox();
+    });
+    window.addEventListener('focus', () => { if (state.booted) loadInbox(); });
 
     bootstrap();
 })();

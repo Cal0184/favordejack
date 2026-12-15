@@ -101,6 +101,10 @@ $config = [
                 </select>
             </label>
 
+            <button class="access-inbox-btn" id="accessInboxBtn" type="button" hidden>
+                <span aria-hidden="true">📨</span> Solicitudes de acceso <b id="accessBadge" hidden>0</b>
+            </button>
+
             <label class="character-search" for="characterSearch">
                 <span aria-hidden="true">⌕</span>
                 <input id="characterSearch" type="search" placeholder="Buscar personaje" autocomplete="off" disabled>
@@ -146,6 +150,18 @@ $config = [
                     <div class="summary-card summary-card--units"><span>Unidades</span><strong id="summaryUnits">0</strong></div>
                     <div class="summary-card summary-card--categories"><span>Categorías</span><strong id="summaryCategories">0</strong></div>
                 </section>
+            </section>
+
+            <section class="access-lock" id="accessLock" hidden aria-live="polite">
+                <div class="access-lock__seal" aria-hidden="true">🔒</div>
+                <h3 id="accessLockTitle">Inventario privado</h3>
+                <p id="accessLockText">Solo su dueño puede verlo.</p>
+                <label class="sr-only" for="accessMessage">Mensaje para el dueño (opcional)</label>
+                <input id="accessMessage" class="access-lock__message" maxlength="300" placeholder="Mensaje para el dueño (opcional)">
+                <div class="access-lock__actions">
+                    <button class="hero-button hero-button--primary" id="accessRequestBtn" type="button">Pedir acceso</button>
+                    <button class="hero-button" id="accessCancelBtn" type="button" hidden>Retirar solicitud</button>
+                </div>
             </section>
 
             <nav class="workspace-tabs" id="workspaceTabs" role="tablist" aria-label="Secciones del personaje">
@@ -317,6 +333,23 @@ $config = [
         </div>
     </section>
 </main>
+
+<div class="modal" id="accessModal" hidden>
+    <div class="modal__backdrop" data-close-access></div>
+    <section class="modal__card access-modal" role="dialog" aria-modal="true" aria-labelledby="accessModalTitle">
+        <div class="modal__heading">
+            <div>
+                <span class="eyebrow">Inventario</span>
+                <h2 id="accessModalTitle">Solicitudes de acceso</h2>
+            </div>
+            <button class="icon-button" type="button" data-close-access aria-label="Cerrar">×</button>
+        </div>
+        <h3 class="access-modal__subtitle">Quieren ver a tus personajes</h3>
+        <div class="access-list" id="accessIncoming"></div>
+        <h3 class="access-modal__subtitle">Lo que tú pediste</h3>
+        <div class="access-list" id="accessOutgoing"></div>
+    </section>
+</div>
 
 <div class="modal" id="diaryModal" hidden>
     <div class="modal__backdrop" data-close-diary></div>
