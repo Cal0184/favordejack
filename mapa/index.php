@@ -195,19 +195,15 @@ function guideIcon(string $icon): string {
     <symbol id="ico-temple" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5M4 9h16M6.5 9v9M10.5 9v9M13.5 9v9M17.5 9v9M4 18h16M3 21h18"/></symbol>
     <symbol id="ico-villa" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V21h14V9.5M10 21v-5h4v5M8 12.5h2M14 12.5h2"/></symbol>
     <symbol id="ico-mug" viewBox="0 0 24 24"><path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM15 11h2a3 3 0 0 1 0 6h-2M5 12h10M8 3.5c0 1.2 1 1.3 1 2.5M12 3.5c0 1.2 1 1.3 1 2.5"/></symbol>
+    <symbol id="ico-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 16.5l9 5 9-5"/></symbol>
+    <symbol id="ico-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
     <symbol id="ico-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
     <symbol id="ico-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></symbol>
 </svg>
 
 <main class="map-shell">
-    <header class="map-header">
-        <div class="map-title">
-            <p class="map-kicker"><?= h((string)(($city['apodos'] ?? [])[0] ?? 'Ciudad de los Esplendores')) ?></p>
-            <h1>Waterdeep</h1>
-            <p>Mapa comercial del gremio</p>
-        </div>
-    </header>
+    <h1 class="sr-only">Mapa de Waterdeep</h1>
 
     <?php if ($dataError): ?>
         <div class="map-error" role="alert"><?= h($dataError) ?></div>
@@ -372,12 +368,15 @@ function guideIcon(string $icon): string {
             <svg class="map-compass" aria-hidden="true" focusable="false"><use href="#ico-compass"/></svg>
 
             <?php if ($wards || $places): ?>
-            <div class="map-layers" role="group" aria-label="Qué mostrar en el plano">
+            <div class="map-layers" id="mapLayers">
+                <button type="button" class="layer-toggle" id="layerToggle" aria-expanded="true" aria-controls="layerList" title="Mostrar u ocultar los filtros"><svg class="ico" aria-hidden="true"><use href="#ico-layers"/></svg><span>Filtros</span><svg class="ico layer-chevron" aria-hidden="true"><use href="#ico-chevron"/></svg></button>
+                <div class="layer-list" id="layerList" role="group" aria-label="Qué mostrar en el plano">
                 <button type="button" class="layer-btn" data-layer="shops" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-guild"/></svg>Tiendas</button>
                 <button type="button" class="layer-btn" data-layer="wards" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-target"/></svg>Distritos</button>
                 <?php foreach ($placeTypes as $tipo => [$tipoNombre, $tipoIcono, $tipoCapa]): if (!array_filter($places, static fn($pl) => $pl['tipo'] === $tipo)) continue; ?>
                 <button type="button" class="layer-btn" data-layer="<?= h($tipo) ?>" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-<?= h($tipoIcono) ?>"/></svg><?= h($tipoCapa) ?></button>
                 <?php endforeach; ?>
+                </div>
             </div>
 
             <div class="map-info" id="mapInfo" role="dialog" aria-modal="false" aria-labelledby="mapInfoTitle" hidden>

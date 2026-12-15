@@ -53,6 +53,20 @@ layerBtns.forEach(btn=>{
    try{localStorage.setItem(LAYERS_KEY,JSON.stringify(saved))}catch{}
  });
 });
+// Los filtros se pueden plegar (también se recuerda).
+const layersBox=document.getElementById('mapLayers');
+const layerToggle=document.getElementById('layerToggle');
+const FOLD_KEY='wd-mapa-filtros-plegados';
+function foldLayers(fold){
+ layersBox?.classList.toggle('collapsed',fold);
+ layerToggle?.setAttribute('aria-expanded',fold?'false':'true');
+}
+try{foldLayers(localStorage.getItem(FOLD_KEY)==='1')}catch{}
+layerToggle?.addEventListener('click',()=>{
+ const fold=!layersBox.classList.contains('collapsed');
+ foldLayers(fold);
+ try{localStorage.setItem(FOLD_KEY,fold?'1':'0')}catch{}
+});
 function ensureLayer(layer){
  const btn=layerBtns.find(b=>b.dataset.layer===layer);
  if(btn&&btn.getAttribute('aria-pressed')!=='true')applyLayer(btn,true);

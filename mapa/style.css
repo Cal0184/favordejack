@@ -172,6 +172,14 @@ details.city-intro>p,details.city-intro>dl{margin-left:12px;margin-right:12px}
 
 /* Capas */
 .map-layers{position:absolute;top:72px;right:20px;z-index:40;display:flex;flex-direction:column;gap:4px;padding:5px;border:1px solid rgba(90,62,32,.45);border-radius:3px;background:rgba(240,228,200,.92);box-shadow:0 2px 6px rgba(40,25,10,.25)}
+.layer-list{display:flex;flex-direction:column;gap:4px}
+.layer-toggle{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 10px;border:0;border-radius:2px;background:transparent;color:var(--ink);font-size:.84rem;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.layer-toggle .ico{font-size:1rem}
+.layer-toggle .layer-chevron{margin-left:auto;font-size:.9rem;transition:transform .2s}
+.layer-toggle[aria-expanded="false"] .layer-chevron{transform:rotate(-90deg)}
+.layer-toggle:hover,.layer-toggle:focus-visible{background:rgba(120,85,40,.2);outline:none}
+.map-layers:not(.collapsed) .layer-toggle{border-bottom:1px solid rgba(90,62,32,.25);border-radius:2px 2px 0 0;margin-bottom:2px}
+.map-layers.collapsed .layer-list{display:none}
 .layer-btn{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 10px;border:0;border-radius:2px;background:transparent;color:var(--ink-3);font-size:.84rem;text-align:left;cursor:pointer;transition:background .18s,color .18s}
 .layer-btn .ico{font-size:1rem}
 .layer-btn[aria-pressed="true"]{background:rgba(58,40,23,.12);color:var(--ink);font-weight:700}
@@ -179,7 +187,7 @@ details.city-intro>p,details.city-intro>dl{margin-left:12px;margin-right:12px}
 .layer-btn:hover,.layer-btn:focus-visible{background:rgba(120,85,40,.2);outline:none}
 
 /* Ficha de distrito o lugar */
-.map-info{position:absolute;right:132px;top:20px;z-index:45;width:340px;max-height:calc(100% - 40px);overflow:auto;padding:14px 16px 12px;color:var(--ink);background:var(--parchment);border:1px solid var(--parch-edge);border-top:3px solid var(--gold);border-radius:3px;box-shadow:0 10px 26px rgba(30,18,8,.45);scrollbar-width:thin}
+.map-info{position:absolute;right:132px;top:72px;z-index:45;width:340px;max-height:calc(100% - 92px);overflow:auto;padding:14px 16px 12px;color:var(--ink);background:var(--parchment);border:1px solid var(--parch-edge);border-top:3px solid var(--gold);border-radius:3px;box-shadow:0 10px 26px rgba(30,18,8,.45);scrollbar-width:thin}
 .map-info.pop{animation:info-in .22s ease-out}
 @keyframes info-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .map-info-close{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--ink-2);font-size:1.4rem;line-height:1;cursor:pointer}
@@ -306,6 +314,12 @@ body.map-page{display:flex;flex-direction:column;height:100vh;height:100dvh;min-
 .map-board.compact.fit .map-viewport{max-height:none;overflow:hidden}
 .coordinate-panel{left:8px;right:8px;bottom:8px;width:auto}
 .map-layers{position:static;flex-direction:row;overflow-x:auto;margin:0 0 6px;padding:4px;scrollbar-width:none}
+.layer-list{flex-direction:row;gap:4px}
+.layer-toggle{flex:none;min-height:36px}
+.map-layers:not(.collapsed) .layer-toggle{border-bottom:0;border-right:1px solid rgba(90,62,32,.25);margin:0 2px 0 0}
+.layer-toggle .layer-chevron{transform:rotate(-90deg)}
+.layer-toggle[aria-expanded="false"] .layer-chevron{transform:none}
+.map-layers.collapsed{align-self:flex-start;display:inline-flex}
 .map-layers::-webkit-scrollbar{display:none}
 .layer-btn{flex:none;min-height:36px;padding:0 10px}
 .map-board:has(.map-layers) .map-tools,.map-board:has(.map-layers) .map-compass{top:62px}
@@ -315,6 +329,8 @@ body.map-page{display:flex;flex-direction:column;height:100vh;height:100dvh;min-
 .place-marker{width:22px;height:22px;font-size:.72rem}
 .place-marker.tipo-puerta,.place-marker.tipo-estatua,.place-marker.tipo-villa,.place-marker.tipo-posada{width:19px;height:19px;font-size:.66rem}
 .map-board.compact.fit .place-label{display:none}
+.map-board.compact.fit .place-marker{width:16px;height:16px;font-size:.55rem;box-shadow:0 0 0 1.5px #f1e4c4,0 1px 3px rgba(0,0,0,.35)}
+.map-board.compact.fit .place-marker.tipo-puerta,.map-board.compact.fit .place-marker.tipo-estatua,.map-board.compact.fit .place-marker.tipo-villa,.map-board.compact.fit .place-marker.tipo-posada{width:14px;height:14px;border-radius:3px;font-size:.5rem}
 .ward-links,.chip-row,.ward-sub{margin-left:0!important}
 }
 @media(max-width:420px){.map-header{flex-wrap:wrap}.seller-row.count-2 .seller-cell{grid-template-columns:1fr}.seller-row.count-2 .seller-cell b{text-align:center;font-size:.7rem}}
