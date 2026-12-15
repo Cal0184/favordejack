@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
+<title>Forja de Héroes — Selector de estadísticas · Favor de Jack</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 58 12v20c0 15-11 25-26 29C17 57 6 47 6 32V12z' fill='%23d4a64a'/%3E%3Cpath d='M20 38h24l-4 8H24zM26 20l12 12-3 3-12-12z' fill='%231a1209'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=MedievalSharp&family=UnifrakturMaguntia&display=swap">
+<link rel="stylesheet" href="css/selector.css?v=3.1">
+<link rel="stylesheet" href="css/forja-extra.css?v=3.1">
+</head>
+<body>
+<div class="bg-crest" aria-hidden="true"></div>
+<div id="errorBar" class="errorbar hidden" role="alert"></div>
+
+<header class="hero">
+  <svg class="crest" viewBox="0 0 120 140" aria-hidden="true">
+    <defs>
+      <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe6a6"/><stop offset=".55" stop-color="#d4a64a"/><stop offset="1" stop-color="#7d5a22"/></linearGradient>
+      <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e2a1f"/><stop offset="1" stop-color="#4a120c"/></linearGradient>
+    </defs>
+    <path d="M60 4 112 20v42c0 34-22 58-52 72C30 120 8 96 8 62V20z" fill="url(#gGold)"/>
+    <path d="M60 13 103 26v36c0 28-18 49-43 61C35 111 17 90 17 62V26z" fill="url(#gRed)"/>
+    <path d="M60 13v110M17 62h86" stroke="#d4a64a" stroke-opacity=".35" stroke-width="1.5"/>
+    <!-- yunque -->
+    <path d="M34 86h46c-4 4-10 6-16 6v8h8v6H42v-6h8v-8c-8 0-14-3-16-12z" fill="url(#gGold)"/>
+    <!-- martillo -->
+    <path d="M47 38l9-9 14 14-9 9z" fill="url(#gGold)"/><path d="M60 52l4-4 20 20-4 4z" fill="#e9cf8e"/>
+    <!-- d20 -->
+    <g transform="translate(78 32)"><path d="M0-14 12-7v14L0 14-12 7v-14z" fill="#f6e7bd" stroke="#7d5a22"/><path d="M0-14-7 4h14zM-7 4 0 14 7 4M-12-7-7 4M12-7 7 4" fill="none" stroke="#7d5a22"/><text x="0" y="2" font-size="7" text-anchor="middle" fill="#4a120c" font-family="Cinzel" font-weight="700">20</text></g>
+  </svg>
+  <div class="hero-text">
+    <p class="kicker">Favor de Jack · Taller del gremio</p>
+    <h1>Forja de Héroes</h1>
+    <p class="tagline">Reparte tus tiradas, elige tus dotes y planifica tu personaje nivel a nivel.</p>
+  </div>
+</header>
+
+<div class="layout">
+<!-- ============================ BARRA LATERAL ============================ -->
+<aside class="side" id="side">
+  <nav class="nav" id="nav">
+    <a href="#sec-tiradas" data-sec="sec-tiradas"><span class="num">I</span> Tiradas <span id="bankCount" class="pill">0</span></a>
+    <a href="#sec-personaje" data-sec="sec-personaje"><span class="num">II</span> Personaje</a>
+    <a href="#sec-prefs" data-sec="sec-prefs"><span class="num">III</span> Preferencias</a>
+    <a href="#sec-resultados" data-sec="sec-resultados"><span class="num">IV</span> Resultados</a>
+    <a href="#sec-comparar" data-sec="sec-comparar"><span class="num">V</span> Comparar <span class="pill" title="Tiradas marcadas para comparar">🎲 <span id="rollCmpCount">0</span></span><span class="pill" title="Builds en comparación">⇄ <span id="cmpCount">0</span></span><span class="pill" title="Favoritas">★ <span id="favCount">0</span></span></a>
+  </nav>
+  <div class="summary" id="summary"></div>
+  <button id="runSide" class="seal" title="Calcular las mejores builds"><span>Forjar</span></button>
+  <div class="progress hidden" id="sideProgress"><div id="sideProgressBar"></div><span id="sideProgressMsg"></span></div>
+</aside>
+
+<main>
+<!-- ============================ I. TIRADAS ============================ -->
+<section id="sec-tiradas" class="panel">
+  <header class="banner"><span class="numeral">I</span><h2>Tiradas</h2><span class="sub">tirada activa · top · banco</span></header>
+  <div class="tiradas-grid">
+    <div class="card">
+      <h3>Tirada activa</h3>
+      <p class="hint">Los valores originales nunca se modifican: el sistema solo los reparte.</p>
+      <div class="rolls" id="rolls"></div>
+      <div class="row">
+        <button id="clearRolls" class="btn ghost small" title="Vacía los seis dados para escribir o asignar otra tirada">✕ Limpiar</button>
+        <select id="pickSet" class="pickset" aria-label="Asignar una tirada guardada"></select>
+      </div>
+      <div id="rollSets" class="info"></div>
+      <div class="row">
+        <input id="rollName" placeholder="Nombre (p. ej. Tirada de Kael)">
+        <button id="saveRolls" class="btn">Guardar en el banco</button>
+      </div>
+      <details class="fold">
+        <summary>Asignación manual y bloqueos</summary>
+        <p class="hint">Bloquea una tirada en una característica y las demás se reparten solas. Si las bloqueas todas, introduces un personaje que ya existe.</p>
+        <div id="locks" class="locks"></div>
+      </details>
+      <button id="openBank" class="bankbtn" type="button" aria-controls="bankDrawer">
+        <span class="bank-ico" aria-hidden="true">📜</span>
+        <span><b>Banco de tiradas</b><small>Tiradas guardadas y pegar en bloque</small></span>
+        <span class="pill" id="bankCount3">0</span>
+      </button>
+    </div>
+    <div class="card topcard">
+      <h3>Top de tiradas</h3>
+      <details class="fold howto">
+        <summary>¿Cómo funciona?</summary>
+        <ol class="howto-list">
+          <li><b>Ver top</b> ordena las tiradas de tu <i>banco</i> con el criterio elegido: mayor suma, mejores modificadores, valores más altos primero, o <i>buscar valores concretos</i> (escribe p. ej. <code>15 17 18</code> y verás qué tiradas los tienen).</li>
+          <li><b>Según mi build</b> toma las mejores tiradas por suma (o por los valores buscados), calcula para cada una la mejor build con tu raza, clase y prioridades, y las ordena por puntuación. Es más lento pero más fiel.</li>
+          <li>Pulsa <b>⇄ Comparar</b> en las que te interesen para verlas lado a lado en la sección V.</li>
+        </ol>
+      </details>
+      <div class="top-controls">
+        <label class="field"><span>Ordenar por</span><select id="rankCrit"></select></label>
+        <label class="field narrow"><span>Mostrar</span><select id="rankTop"><option>5</option><option selected>10</option><option>20</option><option>50</option></select></label>
+        <button id="rankRun" class="btn primary">Ver top</button>
+      </div>
+      <div id="wantWrap" class="hidden">
+        <label>Valores que necesito <input id="wantText" placeholder="15 17 18" class="wide"></label>
+        <div class="row small">
+          <label class="check"><input type="radio" name="wantMode" value="minimo" checked> Al menos (un 16 sirve para 15)</label>
+          <label class="check"><input type="radio" name="wantMode" value="exacto"> Exacto</label>
+        </div>
+      </div>
+      <div class="row small engine-row">
+        <label class="inline">o evaluar las <input type="number" id="engineN" value="30" min="1" max="500"> mejores</label>
+        <button id="rankEngine" class="btn">según mi build</button>
+        <button id="rankCancel" class="btn danger hidden">Cancelar</button>
+      </div>
+      <div class="progress hidden" id="bankProgress"><div id="bankProgressBar"></div><span id="bankProgressMsg"></span></div>
+      <div id="rankOut" class="rankout"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ II. PERSONAJE ============================ -->
+<section id="sec-personaje" class="panel">
+  <header class="banner"><span class="numeral">II</span><h2>Personaje</h2><span class="sub">raza · clase · niveles</span></header>
+  <p class="hint section-hint">Raza y clase son <b>opcionales</b>: si aún no lo decides, déjalas en «Sin decidir» y la Forja calcula igual.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>¿Qué raza quieres usar? <span class="opt-tag">opcional</span></h3>
+      <select id="race" class="full"></select>
+      <div id="raceInfo" class="info"></div>
+      <label class="check" id="tashaWrap"><input type="checkbox" id="tasha"> Personalizar origen (Tasha's Cauldron of Everything)</label>
+      <div id="flexFromWrap" class="hidden">
+        <p class="hint">Las tres características del trasfondo de 2024 (distintas):</p>
+        <div class="row" id="flexFrom"></div>
+      </div>
+      <div id="customRace" class="hidden">
+        <p class="hint">Bonificaciones personalizadas (no oficiales):</p>
+        <div class="row" id="customFixed"></div>
+        <label class="check"><input type="checkbox" id="customFeat"> Incluye una dote a nivel 1</label>
+      </div>
+      <details class="fold" id="catsFold">
+        <summary>Reglamento: libros permitidos <span class="opt-tag">opcional</span></summary>
+        <p class="hint">Por defecto se usa D&amp;D 5e (2014) oficial. Activa otras fuentes si tu mesa las permite: cambian las razas y dotes disponibles.</p>
+        <div id="cats" class="chips"></div>
+      </details>
+    </div>
+    <div class="card">
+      <h3>Clase y niveles <span class="opt-tag">clase opcional</span></h3>
+      <div id="classes"></div>
+      <p id="classHint" class="hint hidden">Sin clase se usan las mejoras estándar (niveles 4, 8, 12, 16 y 19) y no se descarta ninguna dote por competencias o conjuros.</p>
+      <button id="addClass" class="btn ghost small">+ Añadir multiclase</button>
+      <div class="levels">
+        <label>Nivel inicial <input type="number" id="startLevel" min="1" max="20" value="1"></label>
+        <label>Nivel actual <input type="number" id="currentLevel" min="1" max="20" value="1"></label>
+        <label>Nivel objetivo <input type="number" id="targetLevel" min="1" max="20" value="4"></label>
+      </div>
+      <div id="planInfo" class="info"></div>
+      <details class="fold">
+        <summary>Mejoras y dotes ya adquiridas</summary>
+        <p class="hint">Fija lo que tu personaje ya eligió; el sistema optimiza el resto.</p>
+        <div id="fixed"></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ III. PREFERENCIAS ============================ -->
+<section id="sec-prefs" class="panel">
+  <header class="banner"><span class="numeral">III</span><h2>Preferencias</h2><span class="sub">prioridades · estrategia · dotes</span></header>
+  <div class="prefs-grid">
+    <div class="card">
+      <h3>¿Qué características importan?</h3>
+      <p class="hint">Elige la prioridad de cada una. <b>Objetivo</b>: el valor al que quieres llegar. <b>Mínimo</b>: por debajo no te sirve. Ambos son opcionales.</p>
+      <div id="prioRows" class="prio-tiles"></div>
+      <div class="row"><button id="suggest" class="btn ghost small">Sugerir según la clase</button><button id="clearPrio" class="btn ghost small">Todo indiferente</button></div>
+    </div>
+    <div class="card">
+      <h3>Estrategia</h3>
+      <label class="field"><span>¿Qué buscas?</span><select id="mode" class="full"></select></label>
+      <div id="customWeights" class="hidden weights"></div>
+      <label class="field"><span>Estilo de juego</span><select id="playstyle" class="full"></select></label>
+      <p class="hint">El estilo de juego decide qué dotes sin mejora de característica se recomiendan.</p>
+      <details class="fold">
+        <summary>Opciones avanzadas del motor</summary>
+        <label class="check"><input type="radio" name="search" value="heuristic" checked> Heurístico (rápido, poda por haz)</label>
+        <label class="indent">Anchura del haz <input type="number" id="beam" value="4000" min="200" step="200"></label>
+        <label class="check"><input type="radio" name="search" value="exhaustive"> Exhaustivo con un conjunto acotado de dotes</label>
+        <label class="indent">Dotes adicionales en exhaustivo <input type="number" id="exFeats" value="6" min="0" max="20"></label>
+        <label class="check"><input type="checkbox" id="allFeats"> Considerar todas las dotes habilitadas (lento)</label>
+        <p class="hint" id="searchHint"></p>
+      </details>
+    </div>
+  </div>
+  <details class="card fold" id="featsFold">
+    <summary><span>Dotes</span> <span class="pill" id="featMarked">0 marcadas</span></summary>
+    <div id="featChips" class="chips feat-chips"></div>
+    <p class="hint">Clasifica las dotes. Si marcas una como <b>obligatoria</b>, toda la build se adapta a ella. Las dotes que no suben características también se recomiendan cuando encajan con tu estilo.</p>
+    <div class="row feat-filters">
+      <input id="featSearch" placeholder="Buscar dote (inglés o español)">
+      <select id="featTag"><option value="">Todas las etiquetas</option></select>
+      <select id="featFilter"><option value="">Todas</option><option value="half">Con mejora de característica</option><option value="nohalf">Sin mejora</option><option value="marked">Solo marcadas</option></select>
+    </div>
+    <div id="feats" class="feats"></div>
+  </details>
+</section>
+
+<!-- ============================ IV. RESULTADOS ============================ -->
+<section id="sec-resultados" class="panel">
+  <header class="banner"><span class="numeral">IV</span><h2>Resultados</h2><span class="sub">builds recomendadas</span></header>
+  <div class="card runbar">
+    <button id="run" class="btn primary big">⚒ Forjar builds</button>
+    <button id="cancel" class="btn danger hidden">Cancelar</button>
+    <button id="cmpRaces" class="btn ghost">¿Qué raza aprovecha mejor mis tiradas?</button>
+    <button id="cmpRolls" class="btn ghost">Top de mis tiradas según la build</button>
+    <div class="progress hidden" id="progress"><div id="progressBar"></div><span id="progressMsg"></span></div>
+  </div>
+  <div id="emptyResults" class="empty">Pulsa <b>Forjar</b> para calcular las builds con la configuración de arriba.</div>
+  <div id="warnings"></div>
+  <div id="answers" class="card hidden"></div>
+  <div id="variantTable" class="card hidden"></div>
+  <h3 class="sect hidden" id="featuredTitle">Recomendaciones diferenciadas</h3>
+  <div id="featured"></div>
+  <details class="card fold hidden" id="allWrap">
+    <summary><span>Todas las combinaciones válidas</span></summary>
+    <div class="row" id="allFilters"></div>
+    <div id="allList"></div>
+    <div class="pager" id="pager"></div>
+  </details>
+  <div class="legend">
+    <span class="sw base"></span> Tirada original <span class="sw race"></span> Bonificación racial
+    <span class="sw asi"></span> Mejora por nivel (ASI) <span class="sw feat"></span> Dote <span class="sw special"></span> Rasgo de clase
+  </div>
+</section>
+
+<!-- ============================ V. COMPARAR Y FAVORITAS ============================ -->
+<section id="sec-comparar" class="panel">
+  <header class="banner"><span class="numeral">V</span><h2>Comparar y favoritas</h2><span class="sub">tiradas y builds lado a lado</span></header>
+  <div id="rollCmpView" class="card"></div>
+  <div id="compareView" class="card"></div>
+  <details class="card fold">
+    <summary><span>Favoritas guardadas</span></summary>
+    <div id="favView"></div>
+  </details>
+</section>
+</main>
+</div>
+
+<!-- ============================ BANCO (panel lateral) ============================ -->
+<div class="drawer-veil" id="bankVeil"></div>
+<aside class="drawer" id="bankDrawer" role="dialog" aria-modal="true" aria-labelledby="bankTitle" aria-hidden="true">
+  <header class="drawer-head">
+    <h2 id="bankTitle"><span aria-hidden="true">📜</span> Banco de tiradas <span class="pill" id="bankCount2">0</span></h2>
+    <button id="closeBank" class="btn ghost small" type="button">✕ Cerrar</button>
+  </header>
+  <div class="drawer-body">
+    <details class="fold" id="bulkFold">
+      <summary>Pegar tiradas en bloque</summary>
+      <p class="hint">Escribe una tirada por línea, con cualquier separador. Puedes poner un nombre delante (<code>Kael: 17 16 15 14 12 10</code>) y también funcionan varias tiradas en una misma línea.</p>
+      <textarea id="bulkText" rows="6" placeholder="17 17 16 15 13 13&#10;15-14-13-12-10-8&#10;Kael: 18, 16, 15, 14, 12, 10"></textarea>
+      <div class="row">
+        <button id="bulkAdd" class="btn">Añadir al banco</button>
+        <button id="bulkReplace" class="btn ghost">Reemplazar banco</button>
+      </div>
+      <div class="row small">
+        <label class="check"><input type="checkbox" id="bulkDedupe" checked> Unir repetidas</label>
+        <label class="inline">Válidos de <input type="number" id="bulkMin" value="3" min="1" max="30"> a <input type="number" id="bulkMax" value="18" min="1" max="30"></label>
+      </div>
+      <div id="bulkReport"></div>
+    </details>
+    <h3 class="drawer-sub">Tiradas guardadas</h3>
+    <div class="row spread">
+      <span class="hint">Puedes renombrar cada tirada, usarla o borrarla.</span>
+      <span><button id="bankExport" class="btn small ghost">Exportar como texto</button> <button id="bankClear" class="btn small danger">Vaciar banco</button></span>
+    </div>
+    <div id="bankStats"></div>
+    <div id="bankDups"></div>
+    <div id="bankList"></div>
+    <div class="pager" id="bankPager"></div>
+  </div>
+</aside>
+
+<footer>
+  <div class="flourish" aria-hidden="true">❦</div>
+  Datos de reglas: <a href="https://dnd5e.wikidot.com/" target="_blank" rel="noopener">dnd5e.wikidot.com</a> (reproducción no oficial de material de Wizards of the Coast).
+  Las puntuaciones son orientativas y configurables.<br>Favor de Jack · Forja de Héroes <span id="ver"></span>
+</footer>
+
+<script>
+  /* Muestra en pantalla cualquier error de JavaScript, para poder diagnosticar problemas en el servidor. */
+  window.addEventListener('error', function (e) {
+    var b = document.getElementById('errorBar');
+    if (!b) return;
+    b.textContent = '⚠ Error en la página: ' + (e.message || 'desconocido') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '') +
+      '. Prueba recargar con Ctrl+F5. Si persiste, revisa que se hayan subido todos los archivos.';
+    b.classList.remove('hidden');
+  });
+  window.FORJA_VERSION = '3.1';
+</script>
+<script src="js/data/classes.js?v=3.1"></script>
+<script src="js/data/sin-decidir.js?v=3.1"></script>
+<script src="js/data/races.js?v=3.1"></script>
+<script src="js/data/feats.js?v=3.1"></script>
+<script src="js/data/playstyles.js?v=3.1"></script>
+<script src="js/engine/engine.js?v=3.1"></script>
+<script src="js/engine/rolls.js?v=3.1"></script>
+<script src="js/ui/app.js?v=3.1"></script>
+</body>
+</html>

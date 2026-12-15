@@ -1,0 +1,154 @@
+/* =====================================================================
+   Forja de Héroes — v3.1 · ajustes de organización (se carga después de selector.css)
+   Tiradas en dos columnas, banco en panel lateral, raza/clase opcionales,
+   preferencias en fichas y comparación de tiradas.
+   ===================================================================== */
+
+/* ---------- I. Tiradas: dos columnas sin huecos ---------- */
+.tiradas-grid { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(340px, 7fr); gap: 1.1rem; align-items: start; }
+.tiradas-grid > .card { margin-bottom: 0; min-width: 0; }
+.locks label { min-width: 0; }
+.locks select { min-width: 0; width: 100%; }
+.topcard { display: flex; flex-direction: column; }
+.topcard .rankout { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.top-controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; margin: .4rem 0 .2rem; }
+.top-controls .field { flex: 1 1 220px; }
+.top-controls .field.narrow { flex: 0 0 6.5rem; }
+.field { display: flex; flex-direction: column; gap: .2rem; margin: .45rem 0; }
+.field > span { font: 600 .82rem var(--f-title); color: var(--gold); letter-spacing: .05em; text-transform: uppercase; }
+.field select { width: 100%; }
+.engine-row { padding-top: .5rem; border-top: 1px dashed #4d3b2788; }
+
+.howto { margin-top: 0; }
+.howto > summary { font-size: .92rem; color: var(--muted); }
+.howto-list { margin: .4rem 0 .6rem; padding-left: 1.3rem; font-size: .93rem; color: var(--ink); }
+.howto-list li { margin: .25rem 0; }
+.howto-list li::marker { color: var(--gold); font-family: var(--f-title); }
+
+.rankres { margin-top: .4rem; max-height: 62vh; overflow: auto; padding-right: .3rem; scrollbar-color: var(--gold3) transparent; }
+.rank-title { margin: .4rem 0 .2rem; font: 700 1.05rem var(--f-title); color: var(--gold2); letter-spacing: .03em; }
+.rank-empty { flex: 1; min-height: 11rem; margin-top: .6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; text-align: center;
+  padding: 1.2rem; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); font: 1.02rem var(--f-hand); background: #0003; }
+.rank-empty p { margin: 0; max-width: 34rem; }
+.rank-empty-ico { font-size: 2.4rem; filter: grayscale(.4) drop-shadow(0 2px 6px #000); opacity: .8; animation: bob 3.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+/* La columna del top puede ser estrecha: los botones bajan bajo los dados. */
+.topcard { container-type: inline-size; }
+@container (max-width: 600px) {
+  .rankres .rankrow { grid-template-columns: 2.6rem minmax(0, 1fr); gap: .5rem .7rem; }
+  .rankres .ractions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+  .rankres .podium .medal { font-size: 1.6rem; }
+}
+.ractions .cmpbtn.on { color: #2a1a08; border-color: #f6dc9a; background: linear-gradient(#fbe6a6, var(--gold) 55%, #a87b30); }
+
+/* Tirada activa: huecos vacíos, aviso y botón del banco */
+.dieinput.empty input { background: radial-gradient(circle at 32% 24%, #4a3a26, #2c2116 70%); color: var(--gold2); box-shadow: inset 0 0 0 2px #d4a64a55, 0 5px 12px #000b; }
+.dieinput.empty input::placeholder { color: #d4a64a88; }
+.dieinput.empty i { background: #2c2013; color: var(--muted); }
+.sumdice span.empty { background: #2c2116; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line2); }
+#rollSets .need { color: #efd592; }
+#rollSets .dupmark { color: #ffc4b4; font-weight: 600; }
+#rollSets .newmark { color: #a9e5b1; }
+.dupbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin: .7rem 0 .3rem; padding: .5rem .7rem;
+  border: 1px solid var(--red); border-radius: 10px; background: #5b170f44; color: #ffdcd2; font-size: .93rem; }
+.dupbar label { margin: 0; }
+.bankrow.dup { background: linear-gradient(90deg, #c9553f1a, transparent 70%); }
+.pickset { flex: 1 1 14rem; min-width: 0; }
+.rolls.flash .dieinput input { animation: diepop .5s ease; }
+@keyframes diepop { 40% { transform: scale(1.12) rotate(-4deg); box-shadow: 0 0 0 3px var(--gold), 0 0 18px #d4a64aaa; } }
+.bankbtn { width: 100%; margin-top: .9rem; display: flex; align-items: center; gap: .7rem; text-align: left; cursor: pointer; color: var(--ink);
+  padding: .6rem .8rem; border-radius: 10px; border: 1px solid var(--gold3); background: linear-gradient(90deg, #d4a64a1f, #0004 70%);
+  font: inherit; transition: filter .15s, box-shadow .15s, transform .1s; }
+.bankbtn:hover { filter: brightness(1.15); box-shadow: 0 0 14px #d4a64a33; }
+.bankbtn:active { transform: translateY(1px); }
+.bankbtn .bank-ico { font-size: 1.6rem; }
+.bankbtn b { display: block; font: 700 1rem var(--f-title); color: var(--gold2); letter-spacing: .03em; }
+.bankbtn small { display: block; color: var(--muted); font-size: .85rem; }
+.bankbtn .pill { margin-left: auto; font-size: .85rem; }
+
+/* ---------- Banco: panel lateral deslizante ---------- */
+.drawer-veil { position: fixed; inset: 0; z-index: 60; background: #000a; backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: min(620px, 100vw); display: flex; flex-direction: column;
+  border-left: 2px solid var(--gold3); background: var(--noise), linear-gradient(165deg, #33261b, var(--leather) 40%, var(--leather2));
+  box-shadow: -18px 0 40px #000c, inset 5px 0 0 #00000033; transform: translateX(104%); transition: transform .38s cubic-bezier(.2, .8, .2, 1); visibility: hidden; }
+body.bank-open .drawer { transform: none; visibility: visible; }
+body.bank-open .drawer-veil { opacity: 1; pointer-events: auto; }
+body.bank-open { overflow: hidden; }
+.drawer-head { display: flex; align-items: center; gap: .8rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--line2);
+  background: linear-gradient(180deg, #9b3022, var(--blood) 45%, var(--blood2)); box-shadow: inset 0 -3px 0 #0005; }
+.drawer-head h2 { margin: 0; flex: 1; font: 700 1.2rem var(--f-deco); color: #fff1cc; text-shadow: 0 2px 0 #3a0d08; display: flex; align-items: center; gap: .5rem; }
+.drawer-body { flex: 1; overflow: auto; padding: .6rem 1.1rem 1.4rem; }
+.drawer-sub { margin: 1.1rem 0 .3rem; font: 700 1.08rem var(--f-title); color: var(--gold2); letter-spacing: .05em; display: flex; align-items: center; gap: .5rem; }
+.drawer-sub::before { content: '❖'; color: var(--gold); font-size: .85em; }
+.drawer-sub::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line2), transparent); }
+#bulkFold { padding: .5rem .7rem; border: 1px dashed var(--line); border-radius: 10px; background: #0003; }
+.drawer .bankrow { grid-template-columns: minmax(7rem, 11rem) 1fr auto auto; }
+
+/* ---------- II. Personaje: opcionales ---------- */
+.opt-tag { font: italic 600 .72rem var(--f-body); letter-spacing: .02em; text-transform: none; color: #b9e8c0; border: 1px solid #74c98366;
+  background: #74c98314; border-radius: 10px; padding: 0 .5em; }
+.section-hint { margin: -.4rem 0 .9rem .3rem; }
+#catsFold > summary { font-size: .95rem; }
+
+/* ---------- III. Preferencias: fichas por característica ---------- */
+.prefs-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 5fr); gap: 1.1rem; }
+.prefs-grid > .card { margin-bottom: 0; min-width: 0; }
+.prio-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin: .4rem 0 .3rem; }
+.prio-tile { position: relative; padding: .55rem .65rem .6rem; border-radius: 11px; border: 1px solid var(--line); background: #0005;
+  border-top: 3px solid var(--line2); transition: border-color .2s, background .2s, box-shadow .2s; }
+.prio-head { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; margin-bottom: .35rem; }
+.prio-head b { font: 700 1.25rem var(--f-title); color: var(--ink); letter-spacing: .04em; }
+.prio-gems { font-size: .7rem; letter-spacing: .08em; color: var(--faint); }
+.prio-tile select { width: 100%; }
+.prio-nums { display: flex; gap: .4rem; margin-top: .45rem; }
+.prio-nums .mini { flex: 1; margin: 0; display: flex; flex-direction: column; gap: .1rem; font-size: .74rem; color: var(--muted); }
+.prio-nums input { width: 100%; padding: .2rem .4rem; text-align: center; }
+.prio-esencial { border-top-color: var(--gold); background: linear-gradient(#d4a64a24, #0005 60%); box-shadow: 0 0 14px #d4a64a22; }
+.prio-esencial .prio-head b, .prio-esencial .prio-gems { color: var(--gold2); }
+.prio-alta { border-top-color: #c9a24a; background: linear-gradient(#d4a64a14, #0005 60%); }
+.prio-alta .prio-gems { color: var(--gold); }
+.prio-media { border-top-color: var(--c-asi); }
+.prio-media .prio-gems { color: var(--c-asi); }
+.prio-baja { border-top-color: #6e5434; }
+.prio-indiferente { opacity: .78; }
+.prio-indiferente:hover, .prio-indiferente:focus-within { opacity: 1; }
+
+#featsFold > summary .pill { font-size: .8rem; }
+.feat-chips { margin: .5rem 0 .2rem; }
+.feat-chips:empty { display: none; }
+.pref-chip { cursor: pointer; transition: filter .15s; }
+.pref-chip:hover { filter: brightness(1.25); }
+.pref-chip i { font-style: normal; font-size: .75em; opacity: .7; }
+.pc-obligatoria { border-color: var(--gold); color: var(--gold2); background: #d4a64a1f; }
+.pc-deseada { border-color: var(--c-race); color: #b9e8c0; }
+.pc-opcional { border-color: var(--c-asi); color: #bcdcfa; }
+.pc-no-deseada, .pc-prohibida { border-color: var(--red); color: #ffc4b4; }
+.feat-filters input { flex: 1 1 14rem; }
+
+/* ---------- V. Comparar tiradas ---------- */
+.tablewrap { overflow-x: auto; }
+.rollcmp th .rname { font-size: .95rem; }
+.cmp-actions { display: flex; gap: .3rem; margin-top: .3rem; }
+.rollcmp td.best { color: var(--gold2); font-weight: bold; text-shadow: 0 0 8px #d4a64a66; }
+.rollcmp tr.sep th, .rollcmp tr.sep td { border-top: 1px solid var(--line2); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .prefs-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 980px) {
+  .tiradas-grid { grid-template-columns: minmax(0, 1fr); }
+  .rankres { max-height: none; }
+}
+@media (max-width: 700px) {
+  /* Las tablas anchas de resultados se desplazan dentro de su tarjeta en vez de ensanchar la página. */
+  #answers table, #variantTable table, .build table, .cmp:not(.rollcmp) { display: block; overflow-x: auto; }
+  .prio-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .top-controls .field.narrow { flex: 1 1 6rem; }
+  .drawer .bankrow { grid-template-columns: 1fr auto; }
+  .section-hint { margin-top: -.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer-veil { transition: none; }
+  .rank-empty-ico, .rolls.flash .dieinput input { animation: none; }
+}
