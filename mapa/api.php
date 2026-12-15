@@ -25,8 +25,11 @@ try {
     favor_session_close();
 
     if (($data['action'] ?? '') === 'guardar_posiciones') {
-        $n = mapa_guardar_posiciones(is_array($data['posiciones'] ?? null) ? $data['posiciones'] : []);
-        mapa_respond(true, ['guardadas' => $n, 'posiciones' => mapa_posiciones()]);
+        $n = mapa_guardar_posiciones(
+            is_array($data['posiciones'] ?? null) ? $data['posiciones'] : [],
+            is_array($data['lugares'] ?? null) ? $data['lugares'] : []
+        );
+        mapa_respond(true, ['guardadas' => $n]);
     }
     mapa_respond(false, ['error' => 'Acción desconocida.'], 400);
 } catch (Throwable $e) {

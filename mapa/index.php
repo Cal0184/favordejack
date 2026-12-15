@@ -101,10 +101,55 @@ $sections = array_values(array_filter((array)($guide['secciones'] ?? []), static
 $wardNames = [];
 foreach ($wards as $ward) $wardNames[(string)$ward['id']] = (string)$ward['nombre'];
 
-/** Distrito opcional de una tienda: clave «barrio» en tiendas.json con el id de waterdeep.json. */
-function shopWard(array $shop, array $wardNames): string {
+/** Lugares de la guía (puertas, estatuas, edificios…). Los «secreto» solo los ve el admin. */
+$placePositions = mapa_posiciones('lugares');
+$places = [];
+foreach ((array)($guide['lugares'] ?? []) as $place) {
+    if (!is_array($place) || empty($place['id']) || empty($place['nombre']) || !isset($place['x'], $place['y'])) continue;
+    if (!empty($place['secreto']) && !$isAdmin) continue;
+    $pos = $placePositions[(string)$place['id']] ?? null;
+    $places[] = [
+        'id' => (string)$place['id'],
+        'nombre' => (string)$place['nombre'],
+        'tipo' => in_array($place['tipo'] ?? '', ['puerta', 'estatua', 'edificio', 'puerto'], true) ? (string)$place['tipo'] : 'edificio',
+        'distrito' => (string)($place['distrito'] ?? ''),
+        'texto' => (string)($place['texto'] ?? ''),
+        'x' => $pos['x'] ?? mapa_pct($place['x']),
+        'y' => $pos['y'] ?? mapa_pct($place['y']),
+        'secreto' => !empty($place['secreto']),
+    ];
+}
+$placeTypes = ['puerta' => ['Puertas de la ciudad', 'gate'], 'estatua' => ['Estatuas Andantes', 'statue'], 'edificio' => ['Edificios y lugares', 'tower'], 'puerto' => ['Puerto e islas', 'anchor']];
+
+/** Distrito de cada tienda: la clave «barrio» de tiendas.json o, si no está, la zona del plano donde cae su sello. */
+$shopWardIds = [];
+foreach ($shops as $shop) {
     $id = (string)($shop['barrio'] ?? '');
-    return $wardNames[$id] ?? '';
+    if (!isset($wardNames[$id])) {
+        $id = '';
+        foreach ($wards as $ward) {
+            if (!empty($ward['zona']) && is_array($ward['zona']) && mapa_punto_en_zona((float)$shop['x'], (float)$shop['y'], $ward['zona'])) { $id = (string)$ward['id']; break; }
+        }
+    }
+    $shopWardIds[(string)$shop['id']] = $id;
+}
+function shopWard(array $shop, array $wardNames): string {
+    return $wardNames[$GLOBALS['shopWardIds'][(string)($shop['id'] ?? '')] ?? ''] ?? '';
+}
+
+/** Datos para el JavaScript del directorio de la ciudad (todo se escapa al pintarlo). */
+$cityData = ['wards' => [], 'places' => $places, 'types' => array_map(static fn($t) => $t[0], $placeTypes)];
+foreach ($wards as $ward) {
+    $wid = (string)$ward['id'];
+    $cityData['wards'][] = [
+        'id' => $wid,
+        'nombre' => (string)$ward['nombre'],
+        'resumen' => (string)($ward['resumen'] ?? ''),
+        'punto' => isset($ward['punto']['x'], $ward['punto']['y']) ? ['x' => mapa_pct($ward['punto']['x']), 'y' => mapa_pct($ward['punto']['y'])] : null,
+        'zona' => is_array($ward['zona'] ?? null) ? $ward['zona'] : null,
+        'tiendas' => array_keys(array_filter($shopWardIds, static fn($w) => $w === $wid)),
+        'lugares' => array_values(array_map(static fn($p) => $p['id'], array_filter($places, static fn($p) => $p['distrito'] === $wid))),
+    ];
 }
 
 function guideIcon(string $icon): string {
@@ -134,6 +179,12 @@ function guideIcon(string $icon): string {
     <symbol id="ico-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M13.5 7.5l3 3M18 2.5v3M16.5 4h3M20.5 8v2.4M19.3 9.2h2.4M11 3.5v2M10 4.5h2"/></symbol>
     <symbol id="ico-guild" viewBox="0 0 24 24"><path d="M12 3l7.5 2.6v5.6c0 4.6-3.2 8-7.5 9.8-4.3-1.8-7.5-5.2-7.5-9.8V5.6zM12 7.5v9M8.5 11h7"/></symbol>
     <symbol id="ico-compass" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="38" stroke-dasharray="1.2 3.2"/><path d="M50 6L56 44 50 50 44 44zM50 94L44 56 50 50 56 56z" fill="currentColor" fill-opacity=".85"/><path d="M6 50L44 44 50 50 44 56zM94 50L56 56 50 50 56 44z" fill="currentColor" fill-opacity=".45"/><path d="M50 50L62 38M50 50L38 62M50 50L62 62M50 50L38 38" stroke-width="2.2"/></symbol>
+    <symbol id="ico-gate" viewBox="0 0 24 24"><path d="M3 21V8l3-3 3 3V5l3-2 3 2v3l3-3 3 3v13M3 21h18M9 21v-6a3 3 0 0 1 6 0v6M3 11h6M15 11h6"/></symbol>
+    <symbol id="ico-statue" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><path d="M9.5 21l.8-7-2.3-3.5L10 8h4l2 2.5-2.3 3.5.8 7M7 21h10M12 8v5"/></symbol>
+    <symbol id="ico-tower" viewBox="0 0 24 24"><path d="M7 21V9h10v12M6 9V5h2v2h2V5h4v2h2V5h2v4M5 21h14M10.5 21v-4h3v4M11 12h2"/></symbol>
+    <symbol id="ico-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4 14c1 4 4.5 7 8 7s7-3 8-7M4 14l-1.5 2M20 14l1.5 2"/></symbol>
+    <symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="ico-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
     <symbol id="ico-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></symbol>
 </svg>
 
@@ -200,13 +251,21 @@ function guideIcon(string $icon): string {
                 <p class="directory-note">
                     <i class="hint-mouse">Pasa el cursor sobre un sello para ver su ficha y haz clic para entrar. Arrastra el plano para moverte.</i><i class="hint-touch">Toca un sello para ver su ficha y tócalo otra vez para entrar. Pellizca o toca dos veces para acercar.</i><?php if ($pendingCount > 0): ?>
                     <span><?= $pendingCount ?> <?= $pendingCount === 1 ? 'tienda más está' : 'tiendas más están' ?> en camino.</span><?php endif; ?>
-                    <?php if ($isAdmin): ?><a class="edit-link" href="?edit=1">Ubicar tiendas en el plano</a><?php endif; ?>
+                    <?php if ($isAdmin): ?><a class="edit-link" href="?edit=1">Ubicar tiendas y lugares en el plano</a><?php endif; ?>
                 </p>
                 </div>
 
                 <?php if ($wards): ?>
                 <div class="dir-panel city-panel" id="panelCity" role="tabpanel" aria-labelledby="tabCity" hidden>
-                    <div class="city-intro">
+                    <label class="directory-search city-search">
+                        <svg class="ico" aria-hidden="true" focusable="false"><use href="#ico-search"/></svg>
+                        <span class="sr-only">Buscar en la ciudad</span>
+                        <input type="search" id="citySearch" placeholder="Buscar distrito, lugar o tienda" autocomplete="off" enterkeyhint="search">
+                    </label>
+                    <ul class="city-results" id="cityResults" hidden></ul>
+
+                    <details class="city-intro">
+                        <summary>Waterdeep en datos</summary>
                         <?php if (!empty($city['resumen'])): ?><p><?= h((string)$city['resumen']) ?></p><?php endif; ?>
                         <?php if (!empty($city['datos']) && is_array($city['datos'])): ?>
                         <dl>
@@ -215,14 +274,32 @@ function guideIcon(string $icon): string {
                             <?php endforeach; ?>
                         </dl>
                         <?php endif; ?>
-                    </div>
-                    <h3 class="city-title">Distritos</h3>
+                    </details>
+
+                    <h3 class="city-title">Distritos <small>pulsa uno para verlo en el plano</small></h3>
                     <ul class="ward-list">
-                        <?php foreach ($wards as $ward): ?>
+                        <?php foreach ($wards as $ward): $wid = (string)$ward['id']; $hasPoint = isset($ward['punto']['x']); ?>
                         <li>
-                            <details class="ward">
-                                <summary><span class="ward-icon"><?= guideIcon((string)($ward['icono'] ?? '')) ?></span><strong><?= h((string)$ward['nombre']) ?></strong></summary>
+                            <details class="ward" data-ward="<?= h($wid) ?>">
+                                <summary><span class="ward-icon"><?= guideIcon((string)($ward['icono'] ?? '')) ?></span><strong><?= h((string)$ward['nombre']) ?></strong>
+                                    <?php $nShops = count(array_filter($shopWardIds, static fn($w) => $w === $wid)); if ($nShops): ?><em class="ward-count" title="Tiendas en este distrito"><?= $nShops ?></em><?php endif; ?>
+                                </summary>
                                 <p><?= h((string)($ward['resumen'] ?? '')) ?></p>
+                                <div class="ward-links">
+                                    <?php if ($hasPoint): ?><button type="button" class="fly-btn" data-fly-ward="<?= h($wid) ?>"><svg class="ico" aria-hidden="true"><use href="#ico-target"/></svg> Ver en el plano</button><?php else: ?><span class="ward-nomap">No aparece en el plano</span><?php endif; ?>
+                                </div>
+                                <?php $wShops = array_filter($shops, static fn($sh) => ($shopWardIds[(string)$sh['id']] ?? '') === $wid); if ($wShops): ?>
+                                <p class="ward-sub">Tiendas</p>
+                                <div class="chip-row">
+                                    <?php foreach ($wShops as $sh): ?><button type="button" class="map-chip theme-<?= h((string)($sh['theme'] ?? 'default')) ?>" data-fly-shop="<?= h((string)$sh['id']) ?>"><?= iconSvg($sh) ?> <?= h((string)$sh['name']) ?></button><?php endforeach; ?>
+                                </div>
+                                <?php endif; ?>
+                                <?php $wPlaces = array_filter($places, static fn($pl) => $pl['distrito'] === $wid); if ($wPlaces): ?>
+                                <p class="ward-sub">Lugares</p>
+                                <div class="chip-row">
+                                    <?php foreach ($wPlaces as $pl): ?><button type="button" class="map-chip tipo-<?= h($pl['tipo']) ?>" data-fly-place="<?= h($pl['id']) ?>"><svg class="ico" aria-hidden="true"><use href="#ico-<?= h($placeTypes[$pl['tipo']][1]) ?>"/></svg> <?= h($pl['nombre']) ?></button><?php endforeach; ?>
+                                </div>
+                                <?php endif; ?>
                                 <?php if (!empty($ward['lugares']) && is_array($ward['lugares'])): ?>
                                 <ul class="ward-places">
                                     <?php foreach ($ward['lugares'] as $place): ?><li><?= h((string)$place) ?></li><?php endforeach; ?>
@@ -232,6 +309,21 @@ function guideIcon(string $icon): string {
                         </li>
                         <?php endforeach; ?>
                     </ul>
+
+                    <?php if ($places): ?>
+                    <h3 class="city-title">Lugares destacados</h3>
+                    <?php foreach ($placeTypes as $tipo => [$tipoNombre, $tipoIcono]): $list = array_filter($places, static fn($pl) => $pl['tipo'] === $tipo); if (!$list) continue; ?>
+                    <p class="ward-sub"><?= h($tipoNombre) ?></p>
+                    <ul class="place-list">
+                        <?php foreach ($list as $pl): ?>
+                        <li><button type="button" class="place-row tipo-<?= h($tipo) ?>" data-fly-place="<?= h($pl['id']) ?>">
+                            <span class="place-row-icon"><svg class="ico" aria-hidden="true"><use href="#ico-<?= h($tipoIcono) ?>"/></svg></span>
+                            <span><strong><?= h($pl['nombre']) ?><?= $pl['secreto'] ? ' <i class="secret-tag">secreto</i>' : '' ?></strong><small><?= h($wardNames[$pl['distrito']] ?? '') ?></small></span>
+                        </button></li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <?php endforeach; ?>
+                    <?php endif; ?>
 
                     <?php foreach ($sections as $section): ?>
                     <h3 class="city-title"><?= h((string)$section['titulo']) ?></h3>
@@ -267,8 +359,39 @@ function guideIcon(string $icon): string {
 
             <svg class="map-compass" aria-hidden="true" focusable="false"><use href="#ico-compass"/></svg>
 
+            <?php if ($wards || $places): ?>
+            <div class="map-layers" role="group" aria-label="Qué mostrar en el plano">
+                <button type="button" class="layer-btn" data-layer="shops" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-guild"/></svg>Tiendas</button>
+                <button type="button" class="layer-btn" data-layer="wards" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-target"/></svg>Distritos</button>
+                <?php foreach ($placeTypes as $tipo => [$tipoNombre, $tipoIcono]): if (!array_filter($places, static fn($pl) => $pl['tipo'] === $tipo)) continue; ?>
+                <button type="button" class="layer-btn" data-layer="<?= h($tipo) ?>" aria-pressed="<?= $tipo === 'estatua' ? 'false' : 'true' ?>"><svg class="ico" aria-hidden="true"><use href="#ico-<?= h($tipoIcono) ?>"/></svg><?= h(['puerta' => 'Puertas', 'estatua' => 'Estatuas', 'edificio' => 'Lugares', 'puerto' => 'Puerto'][$tipo]) ?></button>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="map-info" id="mapInfo" role="dialog" aria-modal="false" aria-labelledby="mapInfoTitle" hidden>
+                <button type="button" class="map-info-close" id="mapInfoClose" aria-label="Cerrar">×</button>
+                <span class="map-info-kicker" id="mapInfoKicker"></span>
+                <strong class="map-info-title" id="mapInfoTitle"></strong>
+                <div class="map-info-body" id="mapInfoBody"></div>
+                <button type="button" class="map-info-link" id="mapInfoLink"><svg class="ico" aria-hidden="true"><use href="#ico-link"/></svg> Copiar enlace</button>
+            </div>
+            <?php endif; ?>
+
             <div class="map-viewport" id="mapViewport" tabindex="0">
                 <div class="map-stage" id="mapStage">
+                    <?php if ($wards): ?>
+                    <svg class="ward-zones" id="wardZones" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                        <?php foreach ($wards as $ward): if (empty($ward['zona']) || !is_array($ward['zona'])) continue; ?>
+                        <polygon data-ward-zone="<?= h((string)$ward['id']) ?>" points="<?= h(implode(' ', array_map(static fn($pt) => mapa_pct($pt[0] ?? 0) . ',' . mapa_pct($pt[1] ?? 0), $ward['zona']))) ?>"/>
+                        <?php endforeach; ?>
+                    </svg>
+                    <?php endif; ?>
+                    <?php foreach ($places as $pl): ?>
+                    <button type="button" class="place-marker tipo-<?= h($pl['tipo']) ?><?= $pl['secreto'] ? ' is-secret' : '' ?>" data-place-id="<?= h($pl['id']) ?>" style="--x:<?= h((string)$pl['x']) ?>%;--y:<?= h((string)$pl['y']) ?>%;" aria-label="<?= h($pl['nombre']) ?>">
+                        <svg class="ico" aria-hidden="true" focusable="false"><use href="#ico-<?= h($placeTypes[$pl['tipo']][1]) ?>"/></svg>
+                        <span class="place-label"><?= h($pl['nombre']) ?></span>
+                    </button>
+                    <?php endforeach; ?>
                     <img class="city-map" id="mapImage" src="assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?>" srcset="assets/waterdeep-plano-1600.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-1600.webp') ?> 1600w, assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?> 2400w" sizes="(max-width: 820px) 200vw, 1600px" width="2400" height="3594" alt="Mapa de Waterdeep" draggable="false">
 
                     <?php foreach ($shops as $shop): ?>
@@ -325,12 +448,21 @@ function guideIcon(string $icon): string {
 
 <?php if ($isAdmin): ?>
 <div class="coordinate-panel" id="coordinatePanel" hidden>
-    <strong>UBICAR TIENDAS</strong>
-    <span id="editorHelp">Elige una tienda y haz clic en el plano donde va. Repite con las que quieras y pulsa «Guardar».</span>
+    <strong>UBICAR EN EL PLANO</strong>
+    <span id="editorHelp">Elige una tienda o un lugar y haz clic en el plano donde va. Repite con las que quieras y pulsa «Guardar».</span>
     <select id="editorShop">
+        <optgroup label="Tiendas">
         <?php foreach ($shops as $shop): ?>
             <option value="<?= h((string)$shop['id']) ?>"><?= h((string)$shop['name']) ?></option>
         <?php endforeach; ?>
+        </optgroup>
+        <?php if ($places): ?>
+        <optgroup label="Lugares de la ciudad">
+        <?php foreach ($places as $pl): ?>
+            <option value="lugar:<?= h($pl['id']) ?>"><?= h($pl['nombre']) ?></option>
+        <?php endforeach; ?>
+        </optgroup>
+        <?php endif; ?>
     </select>
     <code id="coordinateReadout">x: -- · y: --</code>
     <div class="coordinate-actions">
@@ -343,8 +475,10 @@ function guideIcon(string $icon): string {
 
 <script>
 window.WATERDEEP_SHOPS = <?= json_encode($shops, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+window.WATERDEEP_CITY = <?= json_encode($cityData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 window.WATERDEEP_EDIT = <?= json_encode($isAdmin ? ['csrf' => $csrf, 'api' => 'api.php'] : null, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>
 <script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>" defer></script>
+<script src="ciudad.js<?= favor_v(__DIR__ . '/ciudad.js') ?>" defer></script>
 </body>
 </html>

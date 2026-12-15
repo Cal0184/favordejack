@@ -119,6 +119,37 @@ function centerShop(id,open=true){
  });
 }
 
+// Vuelo suave a un punto del plano (x/y en %), acercando hasta «target».
+let flyAnim=0;
+function flyTo(xPct,yPct,target=zoom,shiftX=0,shiftY=0){
+ cancelAnimationFrame(flyAnim);
+ const from=zoom,to=clamp(target,minZoom(),maxZoom());
+ const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const t0=performance.now(),dur=reduce?0:520;
+ const step=now=>{
+   const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+   zoom=from+(to-from)*e;stage.style.width=`${Math.round(baseWidth*zoom)}px`;syncFit();
+   if(resetLabel)resetLabel.textContent=`${Math.round(zoom*100)}%`;
+   const r=stage.getBoundingClientRect(),x=clamp(Number(xPct)/100,0,1),y=clamp(Number(yPct)/100,0,1);
+   if(isFit()){
+     if(k>=1){const vr=viewport.getBoundingClientRect(),py=vr.top+y*r.height,s=reduce?'auto':'smooth';if(py<60||py>innerHeight-80)window.scrollBy({top:py-innerHeight/2,behavior:s})}
+   }else{
+     viewport.scrollLeft=clamp(x*r.width-viewport.clientWidth/2-shiftX,0,Math.max(0,r.width-viewport.clientWidth));
+     viewport.scrollTop=clamp(y*r.height-viewport.clientHeight/2-shiftY,0,Math.max(0,r.height-viewport.clientHeight));
+   }
+   if(k<1)flyAnim=requestAnimationFrame(step);
+ };
+ flyAnim=requestAnimationFrame(step);
+}
+// Lo que usa ciudad.js (directorio de la ciudad) para mover el plano.
+window.WDMap={
+ flyTo,
+ focusShop:id=>{if(isCompact()&&!isFit()&&board)board.scrollIntoView({block:'start',behavior:'smooth'});centerShop(id)},
+ zoom:()=>zoom,
+ compact:()=>isCompact(),
+ board,viewport,stage
+};
+
 document.querySelectorAll('[data-zoom]').forEach(btn=>btn.addEventListener('click',()=>{
  const action=btn.dataset.zoom;
  if(action==='in')setZoom(zoom+.18);
@@ -211,7 +242,7 @@ tabs.forEach((t,i)=>{
  });
 });
 
-// -------- Ubicar tiendas (solo admin): /mapa/?edit=1 --------
+// -------- Ubicar tiendas y lugares (solo admin): /mapa/?edit=1 --------
 const params=new URLSearchParams(location.search);
 const editCfg=window.WATERDEEP_EDIT||null;
 const panel=document.getElementById('coordinatePanel');
@@ -220,69 +251,82 @@ const editorShop=document.getElementById('editorShop');
 const readout=document.getElementById('coordinateReadout');
 const saveBtn=document.getElementById('editorSave');
 const editStatus=document.getElementById('editorStatus');
-const moved={};
-
-function refreshEditor(id){
- const s=shopById(id);if(!s||!readout)return;
- readout.textContent=`x: ${Number(s.x).toFixed(2)} · y: ${Number(s.y).toFixed(2)}`;
+const moved={},movedPlaces={};
+const cityPlaces=Array.isArray(window.WATERDEEP_CITY?.places)?window.WATERDEEP_CITY.places:[];
+const placeMarkers=[...document.querySelectorAll('.place-marker')];
+// Lo elegido en el editor: una tienda («id») o un lugar («lugar:id»).
+function editTarget(value){
+ if(String(value).startsWith('lugar:')){
+   const id=value.slice(6),p=cityPlaces.find(x=>x.id===id);
+   return p?{kind:'place',data:p,el:placeMarkers.find(m=>m.dataset.placeId===id)}:null;
+ }
+ const s=shopById(value);return s?{kind:'shop',data:s,el:markerById(value)}:null;
+}
+function refreshEditor(value){
+ const t=editTarget(value);if(!t||!readout)return;
+ readout.textContent=`x: ${Number(t.data.x).toFixed(2)} · y: ${Number(t.data.y).toFixed(2)}`;
 }
 function markDirty(){
- const n=Object.keys(moved).length;
+ const n=Object.keys(moved).length+Object.keys(movedPlaces).length;
  if(saveBtn){saveBtn.disabled=n===0;saveBtn.textContent=n?`Guardar posiciones (${n})`:'Guardar posiciones'}
+}
+function focusEditTarget(value){
+ const t=editTarget(value);if(!t)return;
+ if(t.kind==='shop'){setActive(t.data.id);centerShop(t.data.id,false)}
+ else{setActive('');flyTo(t.data.x,t.data.y,Math.max(zoom,1.4))}
+ placeMarkers.forEach(m=>m.classList.toggle('is-active',t.kind==='place'&&m===t.el));
+ refreshEditor(value);
 }
 if(editMode&&editorShop&&readout){
  panel.hidden=false;stage.style.cursor='crosshair';document.body.classList.add('editing-map');
  const requested=params.get('shop');
- if(requested&&shopById(requested))editorShop.value=requested;
- setActive(editorShop.value);
- refreshEditor(editorShop.value);
- centerShop(editorShop.value,false);
+ if(requested&&editTarget(requested))editorShop.value=requested;
+ focusEditTarget(editorShop.value);
 
- editorShop.addEventListener('change',()=>{
-   setActive(editorShop.value);refreshEditor(editorShop.value);centerShop(editorShop.value,false);
- });
- // En el editor, un clic sobre un sello lo elige en vez de entrar a la tienda.
+ editorShop.addEventListener('change',()=>focusEditTarget(editorShop.value));
+ // En el editor, un clic sobre un sello o un lugar lo elige en vez de abrirlo.
  markers.forEach(m=>m.addEventListener('click',e=>{
-   e.preventDefault();e.stopPropagation();
-   editorShop.value=m.dataset.shopId||'';setActive(editorShop.value);refreshEditor(editorShop.value);
+   e.preventDefault();e.stopPropagation();editorShop.value=m.dataset.shopId||'';focusEditTarget(editorShop.value);
+ },true));
+ placeMarkers.forEach(m=>m.addEventListener('click',e=>{
+   e.preventDefault();e.stopPropagation();editorShop.value='lugar:'+(m.dataset.placeId||'');focusEditTarget(editorShop.value);
  },true));
 
  stage.addEventListener('click',e=>{
-   if(e.target.closest('.shop-marker'))return;
+   if(e.target.closest('.shop-marker,.place-marker'))return;
    const r=stage.getBoundingClientRect();
-   const x=clamp(((e.clientX-r.left)/r.width)*100,0,100);
-   const y=clamp(((e.clientY-r.top)/r.height)*100,0,100);
-   const s=shopById(editorShop.value),m=markerById(editorShop.value);
-   if(!s||!m)return;
-   s.x=Number(x.toFixed(2));s.y=Number(y.toFixed(2));
-   m.style.setProperty('--x',`${s.x}%`);m.style.setProperty('--y',`${s.y}%`);
-   m.dataset.shopX=String(s.x);m.dataset.shopY=String(s.y);
-   moved[s.id]={x:s.x,y:s.y};markDirty();
-   refreshEditor(s.id);setActive(s.id);
+   const x=Number(clamp(((e.clientX-r.left)/r.width)*100,0,100).toFixed(2));
+   const y=Number(clamp(((e.clientY-r.top)/r.height)*100,0,100).toFixed(2));
+   const t=editTarget(editorShop.value);if(!t||!t.el)return;
+   t.data.x=x;t.data.y=y;
+   t.el.style.setProperty('--x',`${x}%`);t.el.style.setProperty('--y',`${y}%`);
+   if(t.kind==='shop'){t.el.dataset.shopX=String(x);t.el.dataset.shopY=String(y);moved[t.data.id]={x,y};setActive(t.data.id)}
+   else movedPlaces[t.data.id]={x,y};
+   markDirty();refreshEditor(editorShop.value);
    if(editStatus)editStatus.textContent='Sin guardar.';
  });
 
  saveBtn?.addEventListener('click',async()=>{
-   if(!Object.keys(moved).length)return;
+   if(!Object.keys(moved).length&&!Object.keys(movedPlaces).length)return;
    saveBtn.disabled=true;if(editStatus)editStatus.textContent='Guardando…';
    try{
      const res=await fetch(editCfg.api||'api.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-       body:JSON.stringify({action:'guardar_posiciones',csrf:editCfg.csrf||'',posiciones:moved})});
+       body:JSON.stringify({action:'guardar_posiciones',csrf:editCfg.csrf||'',posiciones:moved,lugares:movedPlaces})});
      const data=await res.json().catch(()=>({ok:false,error:'Respuesta no válida del servidor.'}));
      if(!data.ok)throw new Error(data.error||'No se pudo guardar.');
-     Object.keys(moved).forEach(k=>delete moved[k]);markDirty();
+     [moved,movedPlaces].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));markDirty();
      if(editStatus)editStatus.textContent=`Guardado (${data.guardadas}). Ya lo ven todos.`;
    }catch(err){
      if(editStatus)editStatus.textContent=err.message||'No se pudo guardar.';markDirty();
    }
  });
- addEventListener('beforeunload',e=>{if(Object.keys(moved).length){e.preventDefault();e.returnValue=''}});
+ addEventListener('beforeunload',e=>{if(Object.keys(moved).length||Object.keys(movedPlaces).length){e.preventDefault();e.returnValue=''}});
 }
 
 // Arrastrar el plano con el ratón (en el ordenador).
 let drag=null,dragMoved=false;
 viewport.addEventListener('pointerdown',e=>{
- if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('.shop-marker'))return;
+ if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('.shop-marker,.place-marker'))return;
  drag={x:e.clientX,y:e.clientY,l:viewport.scrollLeft,t:viewport.scrollTop};dragMoved=false;
 });
 addEventListener('pointermove',e=>{

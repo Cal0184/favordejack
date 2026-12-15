@@ -14,15 +14,16 @@ require_once dirname(__DIR__) . '/includes/paths.php';
 
 const MAPA_POSICIONES = __DIR__ . '/data/posiciones.json';
 const MAPA_TIENDAS = __DIR__ . '/tiendas.json';
+const MAPA_GUIA = __DIR__ . '/waterdeep.json';
 
-/** @return array<string, array{x: float, y: float}> */
-function mapa_posiciones(): array
+/** @return array<string, array{x: float, y: float}> Posiciones guardadas de «tiendas» o de «lugares» (guía de la ciudad). */
+function mapa_posiciones(string $grupo = 'tiendas'): array
 {
     favor_dato_vivo(MAPA_POSICIONES);
     $file = is_file(MAPA_POSICIONES) ? MAPA_POSICIONES : preg_replace('/\.json$/', '.semilla.json', MAPA_POSICIONES);
     $data = is_string($file) && is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
     $out = [];
-    foreach ((array)($data['tiendas'] ?? []) as $id => $pos) {
+    foreach ((array)($data[$grupo] ?? []) as $id => $pos) {
         if (!is_array($pos) || !isset($pos['x'], $pos['y']) || !is_numeric($pos['x']) || !is_numeric($pos['y'])) continue;
         $out[(string)$id] = ['x' => mapa_pct($pos['x']), 'y' => mapa_pct($pos['y'])];
     }
@@ -45,8 +46,35 @@ function mapa_ids_tiendas(): array
     return $ids;
 }
 
-/** Guarda posiciones (solo las tiendas indicadas; el resto se conserva). Con candado y reemplazo atómico. */
-function mapa_guardar_posiciones(array $nuevas): int
+/** IDs de los lugares de la guía (waterdeep.json). */
+function mapa_ids_lugares(): array
+{
+    $guia = is_file(MAPA_GUIA) ? json_decode((string)file_get_contents(MAPA_GUIA), true) : null;
+    $ids = [];
+    foreach ((array)($guia['lugares'] ?? []) as $lugar) {
+        if (is_array($lugar) && !empty($lugar['id'])) $ids[] = (string)$lugar['id'];
+    }
+    return $ids;
+}
+
+/** ¿El punto (x, y) cae dentro del polígono [[x, y], …]? (todo en % del plano) */
+function mapa_punto_en_zona(float $x, float $y, array $zona): bool
+{
+    $dentro = false;
+    $n = count($zona);
+    for ($i = 0, $j = $n - 1; $i < $n; $j = $i++) {
+        [$xi, $yi] = [(float)($zona[$i][0] ?? 0), (float)($zona[$i][1] ?? 0)];
+        [$xj, $yj] = [(float)($zona[$j][0] ?? 0), (float)($zona[$j][1] ?? 0)];
+        if ((($yi > $y) !== ($yj > $y)) && ($x < ($xj - $xi) * ($y - $yi) / (($yj - $yi) ?: 1e-9) + $xi)) $dentro = !$dentro;
+    }
+    return $dentro;
+}
+
+/**
+ * Guarda posiciones de tiendas y de lugares (solo las indicadas; el resto se conserva).
+ * Con candado y reemplazo atómico.
+ */
+function mapa_guardar_posiciones(array $nuevas, array $lugares = []): int
 {
     $dir = dirname(MAPA_POSICIONES);
     if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) throw new RuntimeException('No pude crear mapa/data/. Revisa los permisos.');
@@ -59,14 +87,15 @@ function mapa_guardar_posiciones(array $nuevas): int
             $semilla = preg_replace('/\.json$/', '.semilla.json', MAPA_POSICIONES);
             $actual = is_string($semilla) && is_file($semilla) ? (json_decode((string)file_get_contents($semilla), true) ?: []) : [];
         }
-        $actual['tiendas'] = is_array($actual['tiendas'] ?? null) ? $actual['tiendas'] : [];
-        $validos = mapa_ids_tiendas();
         $n = 0;
-        foreach ($nuevas as $id => $pos) {
-            $id = (string)$id;
-            if (!in_array($id, $validos, true) || !is_array($pos) || !is_numeric($pos['x'] ?? null) || !is_numeric($pos['y'] ?? null)) continue;
-            $actual['tiendas'][$id] = ['x' => mapa_pct($pos['x']), 'y' => mapa_pct($pos['y'])];
-            $n++;
+        foreach (['tiendas' => [$nuevas, mapa_ids_tiendas()], 'lugares' => [$lugares, mapa_ids_lugares()]] as $grupo => [$lista, $validos]) {
+            $actual[$grupo] = is_array($actual[$grupo] ?? null) ? $actual[$grupo] : [];
+            foreach ($lista as $id => $pos) {
+                $id = (string)$id;
+                if (!in_array($id, $validos, true) || !is_array($pos) || !is_numeric($pos['x'] ?? null) || !is_numeric($pos['y'] ?? null)) continue;
+                $actual[$grupo][$id] = ['x' => mapa_pct($pos['x']), 'y' => mapa_pct($pos['y'])];
+                $n++;
+            }
         }
         if ($n === 0) throw new RuntimeException('No llegó ninguna posición válida.');
         $actual['actualizado'] = date('Y-m-d H:i');
