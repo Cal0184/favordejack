@@ -69,12 +69,17 @@
         const used = parallels().map(t => (t.color || '').toLowerCase());
         return PARALLEL_COLORS.find(c => !used.includes(c.toLowerCase())) || PARALLEL_COLORS[parallels().length % PARALLEL_COLORS.length];
     }
+    S.figures = Array.isArray(S.figures) ? S.figures : [];
+    // Retrato guardado en Crónicas para un nombre libre (personaje sin ficha en Archivos).
+    const figureFor = name => S.figures.find(f => norm(f.name) === norm(name)) || null;
     function charInfo(c) {
         if (c.id) {
             const k = S.characters[c.id];
-            return k ? { name: k.name, img: k.img, sheet: k.sheet ? S.sheetUrl + encodeURIComponent(c.id) : '' } : null;
+            return k ? { name: k.name, img: k.img, full: k.full || k.img, sheet: k.sheet ? S.sheetUrl + encodeURIComponent(c.id) : '' } : null;
         }
-        return { name: c.name, img: '', sheet: '' };
+        const f = figureFor(c.name);
+        const img = f ? media(f.img) : '';
+        return { name: c.name, img, full: img, sheet: '', free: true };
     }
 
     // ───────────── Música ─────────────
@@ -365,9 +370,12 @@
         const list = (ev.characters || []).map(charInfo).filter(Boolean);
         if (!list.length) box.innerHTML = '<span class="muted">Sin personajes.</span>';
         list.forEach(c => {
-            const el = document.createElement(c.sheet ? 'a' : 'span');
+            // Al pulsarlo se abre su retrato en grande (y desde ahí, su hoja si tiene).
+            const el = document.createElement('button');
+            el.type = 'button';
             el.className = 'panel-character';
-            if (c.sheet) { el.href = c.sheet; el.title = 'Ver su hoja en Archivos'; }
+            el.title = 'Ver su retrato';
+            el.addEventListener('click', () => openCharacter(c, id));
             el.innerHTML = (c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy">` : `<span class="char-initial">${esc(c.name.charAt(0).toUpperCase())}</span>`) + `<span>${esc(c.name)}</span>`;
             box.appendChild(el);
         });
@@ -387,6 +395,36 @@
             panel.querySelector('.btn-edit-event').onclick = () => { closePanel(); openEventModal('edit', id); };
             panel.querySelector('.btn-delete-event').onclick = () => openDeleteConfirm(id, ev.name);
         }
+    }
+
+    function openCharacter(c, eventId) {
+        const pic = c.full
+            ? `<img class="char-portrait" src="${esc(c.full)}" alt="Retrato de ${esc(c.name)}">`
+            : `<div class="char-portrait-empty">${esc(c.name.charAt(0).toUpperCase())}<small>Sin imagen todavía</small></div>`;
+        let footer = c.sheet ? `<a class="btn" href="${esc(c.sheet)}">📜 Ver su hoja en Archivos</a>` : '';
+        if (S.admin && c.free) {
+            footer += `<label class="btn">📷 ${c.full ? 'Cambiar imagen' : 'Poner imagen'}<input type="file" id="char-figure-file" accept="image/*" hidden></label>`;
+            if (c.full) footer += '<button class="btn btn-danger" type="button" id="char-figure-delete">Quitar imagen</button>';
+        }
+        openModal(c.name, `<div class="char-lightbox">${pic}</div>`, footer);
+        const done = figure => {
+            S.figures = S.figures.filter(f => norm(f.name) !== norm(c.name));
+            if (figure) S.figures.push(figure);
+            if (eventId) handleEventSelect(eventId);
+            openCharacter(charInfo({ name: c.name }), eventId);
+        };
+        $('#char-figure-file')?.addEventListener('change', async e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            $('.char-lightbox').innerHTML = '<p class="muted">Subiendo imagen…</p>';
+            try { done((await api({ action: 'figure_image', name: c.name }, file)).figure); }
+            catch (err) { showToast(err.message, 5000); openCharacter(c, eventId); }
+        });
+        $('#char-figure-delete')?.addEventListener('click', async () => {
+            if (!confirm(`¿Quitar la imagen de ${c.name}?`)) return;
+            try { await api({ action: 'figure_delete', name: c.name }); done(null); }
+            catch (err) { showToast(err.message, 5000); }
+        });
     }
 
     function closePanel() {
