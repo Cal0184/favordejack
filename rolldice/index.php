@@ -42,13 +42,41 @@ function asset(string $path): string
 <link href="<?= asset('movil.css') ?>" rel="stylesheet"/>
 <link href="<?= e(favor_static(FAVOR_LOGO)) ?>" rel="icon" type="image/webp"/><?php favor_head('Lanzador de dados · Favor de Jack'); ?>
 <link href="<?= asset('destino.css') ?>" rel="stylesheet"/>
+<link href="<?= asset('mano.css') ?>" rel="stylesheet"/>
 </head>
 <body>
 <?php favor_site_bar(); ?>
 <div class="jack-page-shell" data-historial="<?= (int)($diceUser['id']??0) ?>">
 <main>
 <div class="responsive" id="fast_dice_roller_block"><div class="jack-left-column"><div class="dice_attribute_container responsive" id="dice_attribute_container">
-<div id="mode-mobile"></div><section class="jack-expression-panel" id="jack_expression_panel">
+<div id="mode-mobile"></div><section class="jack-pool-panel" id="jack_pool_panel" aria-labelledby="jack_pool_title">
+<div class="jack-pool-copy">
+<span class="jack-control-eyebrow">Tirada rápida</span>
+<strong id="jack_pool_title">Mano de dados</strong>
+<small>Toca dados para juntarlos (ej. 1d20 + 2d6), ajusta el modificador y lánzalos todos a la vez.</small>
+</div>
+<div class="jack-pool-dice" role="group" aria-label="Añadir dados a la mano">
+<button class="jack-pool-add" data-sides="4" type="button" aria-label="Añadir un d4" title="Añadir un d4"><img alt="" src="<?= asset('images/dice_4.webp') ?>"/><span>d4</span></button>
+<button class="jack-pool-add" data-sides="6" type="button" aria-label="Añadir un d6" title="Añadir un d6"><img alt="" src="<?= asset('images/dice_6.webp') ?>"/><span>d6</span></button>
+<button class="jack-pool-add" data-sides="8" type="button" aria-label="Añadir un d8" title="Añadir un d8"><img alt="" src="<?= asset('images/dice_8.webp') ?>"/><span>d8</span></button>
+<button class="jack-pool-add" data-sides="10" type="button" aria-label="Añadir un d10" title="Añadir un d10"><img alt="" src="<?= asset('images/dice_10.webp') ?>"/><span>d10</span></button>
+<button class="jack-pool-add" data-sides="12" type="button" aria-label="Añadir un d12" title="Añadir un d12"><img alt="" src="<?= asset('images/dice_12.webp') ?>"/><span>d12</span></button>
+<button class="jack-pool-add" data-sides="20" type="button" aria-label="Añadir un d20" title="Añadir un d20"><img alt="" src="<?= asset('images/dice_20.webp') ?>"/><span>d20</span></button>
+<button class="jack-pool-add" data-sides="100" type="button" aria-label="Añadir un d100" title="Añadir un d100"><img alt="" src="<?= asset('images/dice_100.webp') ?>"/><span>d100</span></button>
+</div>
+<div class="jack-pool-hand">
+<div class="jack-pool-chips" id="jack_pool_chips" aria-live="polite"><span class="jack-pool-empty">Tu mano está vacía: toca un dado.</span></div>
+<div class="jack-pool-mod" role="group" aria-label="Modificador de la mano">
+<button type="button" data-mod="-1" aria-label="Restar 1 al modificador de la mano">−</button>
+<output id="jack_pool_mod" aria-label="Modificador de la mano">+0</output>
+<button type="button" data-mod="1" aria-label="Sumar 1 al modificador de la mano">+</button>
+</div>
+</div>
+<div class="jack-pool-actions">
+<button class="jack-pool-roll" id="jack_pool_roll" type="button" disabled>Lanzar la mano</button>
+<button class="jack-pool-clear" id="jack_pool_clear" type="button" disabled>Vaciar</button>
+</div>
+</section><section class="jack-expression-panel" id="jack_expression_panel">
 <div class="jack-expression-copy">
 <span class="jack-control-eyebrow">Tirada escrita</span>
 <strong>Escribe una fórmula</strong>
@@ -468,5 +496,5 @@ function asset(string $path): string
 <?php if ($diceUser): ?><script>window.FAVOR_DADOS = <?= json_encode(['csrf' => $diceCsrf, 'aviso' => 'aviso.php', 'tiradas' => 'guardadas.php'], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script><?php endif; ?>
 <script src="<?= asset('dice.js') ?>"></script>
 <script src="<?= asset('jack-features.js') ?>"></script>
-<script src="<?= asset('movil.js') ?>"></script><script src="<?= asset('destino.js') ?>"></script></body>
+<script src="<?= asset('movil.js') ?>"></script><script src="<?= asset('destino.js') ?>"></script><script src="<?= asset('mano.js') ?>"></script></body>
 </html>
