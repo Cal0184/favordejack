@@ -105,7 +105,7 @@
   .item-group .item-main__text small.item-main__desc{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font:italic 500 .74rem/1.25 Georgia,serif;color:#6f5c40;margin-top:2px}
   .item-group--combat .item-group__head{background:linear-gradient(180deg,#7a2430,#521620)}
   .item-group--magic .item-group__head{background:linear-gradient(180deg,#4b2d63,#2f1a42)}
-  .item-group--utility .item-group__head{background:linear-gradient(180deg,#2c5a43,#173a2a)}
+  .item-group--utility .item-group__head{background:linear-gradient(180deg,#514535,#332a1e)}
   .item-group--vanity .item-group__head{background:linear-gradient(180deg,#7a5420,#4f3410)}
   .item-group__body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease}
   .item-group.is-collapsed .item-group__body{grid-template-rows:0fr}
@@ -114,7 +114,7 @@
   .item-group:not(.is-collapsed) .item-group__inner:has(.is-menu-open){overflow:visible}
   .item-group .inventory-row{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;border-top:1px solid rgba(120,90,40,.22)!important}
   .item-group .inventory-row:first-child{border-top:0!important}
-  .item-group .inventory-row:has(.equip-button.is-equipped),.item-group .inventory-row:has(.equip-label.is-equipped){background:rgba(120,170,110,.18)!important}
+  .item-group .inventory-row:has(.equip-button.is-equipped),.item-group .inventory-row:has(.equip-label.is-equipped){background:rgba(159,142,121,.18)!important}
 
   /* Tarjetas: dos por fila también en teléfonos */
   .inventory-cards>div{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
