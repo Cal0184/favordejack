@@ -50,17 +50,6 @@ function asset(string $path): string
 <main>
 <div class="responsive" id="fast_dice_roller_block"><div class="jack-left-column"><div class="dice_attribute_container responsive" id="dice_attribute_container">
 <div id="mode-mobile"></div>
-<header class="mesa-cabecera">
-<div class="mesa-titulo">
-<span class="jack-control-eyebrow">Mesa de dados</span>
-<strong>Elige el dado del destino</strong>
-<small id="mesa_ayuda">Toca dados para juntarlos en tu mano (1d20 + 2d6…) y lánzalos todos a la vez.</small>
-</div>
-<div class="mesa-toque" role="group" aria-label="Al tocar un dado">
-<button type="button" data-toque="mano" aria-pressed="true">Añadir a la mano</button>
-<button type="button" data-toque="ya" aria-pressed="false">Tirar al instante</button>
-</div>
-</header>
 <div class="dice_roll_button_container responsive">
 <div class="dice_roll_button" onclick="rollDice(2)" title="d2">
 
@@ -119,7 +108,7 @@ function asset(string $path): string
 </div>
 </div>
 <div class="dice_attribute_container_element responsive mesa-mano">
-<div class="mesa-fichas" id="mesa_fichas" aria-live="polite" aria-label="Tu mano de dados"><span class="mesa-vacia">Tu mano está vacía: toca un dado.</span></div>
+<div class="mesa-fichas" id="mesa_fichas" aria-live="polite" aria-label="Tu mano de dados"></div>
 <div class="dice_attribute_button responsive mesa-cantidad-antigua" data-label="Cantidad de dados" hidden>
 <div class="left_right_dice_attribute_button" onclick="addDiceAmount(-1)" aria-label="Un dado menos">
 <p class="left_right_dice_attribute_button_text">-</p>
@@ -171,7 +160,6 @@ function asset(string $path): string
 </button>
 </div>
 <div class="mesa-ajustes">
-<button type="button" class="mesa-sonido" id="mesa_sonido" role="switch" aria-checked="true">Sonido de dados: <b>Sí</b></button>
 <label class="mesa-color">Dados <select id="mesa_color" aria-label="Color de los dados">
 <option value="rubi">Rubí y oro</option>
 <option value="obsidiana">Obsidiana</option>

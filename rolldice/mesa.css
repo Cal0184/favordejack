@@ -1,16 +1,8 @@
 /* Mesa de dados (V7): mano de dados + bandeja 3D. */
 [hidden],#fast_dice_roller_block .dice_attribute_button.mesa-cantidad-antigua{display:none!important}
 
-/* ---------- Cabecera de la mesa ---------- */
-.mesa-cabecera{width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:10px 14px;flex-wrap:wrap}
-.mesa-titulo{display:flex;flex-direction:column;gap:2px;min-width:0}
-.mesa-titulo strong{font-family:Cinzel,serif;color:#eee0bd;font-size:.98rem;letter-spacing:.04em}
-.mesa-titulo small{color:#8f846f;font-size:.7rem;line-height:1.35}
-.mesa-toque{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(226,190,109,.3);border-radius:10px;overflow:hidden;background:#0a0806;flex:0 0 auto}
-.mesa-toque button{min-height:34px;padding:0 12px;border:0;background:transparent;color:#cdbb95;font:700 .66rem Cinzel,serif;cursor:pointer;white-space:nowrap}
-.mesa-toque button+button{border-left:1px solid rgba(226,190,109,.22)}
-.mesa-toque button.activo{background:linear-gradient(#f0d782,#b78132);color:#241709}
-.mesa-toque button:focus-visible,.mesa-ficha:focus-visible,.mesa-acciones button:focus-visible,.mesa-sonido:focus-visible,.mesa-color select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* ---------- Foco con teclado ---------- */
+.mesa-ficha:focus-visible,.mesa-acciones button:focus-visible,.mesa-color select:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* ---------- Contador sobre cada dado del selector ---------- */
 .dice_roll_button_container .dice_roll_button.mesa-en-mano{border-color:#e0b75f!important;box-shadow:0 0 16px rgba(241,187,72,.22),inset 0 0 0 1px rgba(255,223,150,.3)!important}
@@ -32,7 +24,6 @@
   min-height:58px;padding:7px 9px;
   border:1px dashed rgba(226,190,109,.28);border-radius:10px;background:#050505;
 }
-.mesa-vacia{color:#7d7464;font-size:.76rem;font-style:italic}
 .mesa-ficha{
   display:inline-flex;align-items:center;gap:7px;
   height:32px;padding:0 7px 0 12px;
@@ -60,9 +51,7 @@
 
 /* ---------- Ajustes ---------- */
 .mesa-ajustes{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.mesa-sonido,.mesa-color select{min-height:34px;border:1px solid rgba(226,190,109,.28);border-radius:9px;background:#0b0907;color:#e6d6b0;font:600 .74rem Inter,sans-serif;padding:0 10px;cursor:pointer}
-.mesa-sonido b{color:#f0d782}
-.mesa-sonido[aria-checked="false"] b{color:#a2967f}
+.mesa-color select{min-height:34px;border:1px solid rgba(226,190,109,.28);border-radius:9px;background:#0b0907;color:#e6d6b0;font:600 .74rem Inter,sans-serif;padding:0 10px;cursor:pointer}
 .mesa-color{display:inline-flex;align-items:center;gap:6px;color:#a2967f;font:600 .74rem Inter,sans-serif}
 
 /* ---------- Bandeja 3D ---------- */
@@ -101,12 +90,9 @@
 #dice_animation_scene.mesa3d-activa #launch-stage{bottom:14px}
 
 @media (max-width:819px){
-  .mesa-cabecera{align-items:stretch}
-  .mesa-titulo small,.mesa-titulo .jack-control-eyebrow{display:none}
-  .mesa-toque{width:100%}
-  .mesa-toque button{min-height:38px;font-size:.68rem}
   .dice_attribute_container_element.mesa-mano{grid-template-columns:1fr!important}
   .mesa-fichas{min-height:48px}
+  .mesa-fichas:empty{display:none}
   .mesa-lanzar,.mesa-vaciar{min-height:48px}
   .dice_roll_button_container .dice_roll_button.mesa-en-mano::after{top:auto;bottom:3px;right:3px;min-width:20px;height:20px;font-size:.7rem;line-height:18px}
   .dice_log_container.con-mesa3d .dice_animation_scene{height:min(320px,44dvh)!important}

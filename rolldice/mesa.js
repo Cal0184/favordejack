@@ -20,8 +20,6 @@ const CON_3D = new Set([4, 6, 8, 10, 12, 20, 100]);
 const MAX_3D = 30; // por bandeja; con más dados se muestra el resumen escrito
 const CLAVES = {
     mano: 'favor-dados-mano',
-    toque: 'favor-dados-toque',
-    sonido: 'favor-dados-sonido',
     color: 'favor-dados-color'
 };
 const COLORES = {
@@ -74,7 +72,6 @@ window.jackRollParsedExpression = (parsed) => resolver(parsed, azar);
 
 // ---------- La mano ----------
 let mano = [];            // [{caras, cantidad}] en el orden en que se añadieron
-let toque = leer(CLAVES.toque, 'mano') === 'ya' ? 'ya' : 'mano';
 let ultimaAccion = 'mano'; // 'mano' (se editó) o 'tirada' (se lanzó algo)
 let ultimo = null;         // última expresión lanzada (parsed)
 
@@ -110,12 +107,6 @@ function pintarMano() {
     const fichas = $('mesa_fichas');
     if (fichas) {
         fichas.replaceChildren();
-        if (!mano.length) {
-            const vacia = document.createElement('span');
-            vacia.className = 'mesa-vacia';
-            vacia.textContent = toque === 'ya' ? 'Toca un dado para lanzarlo.' : 'Tu mano está vacía: toca un dado.';
-            fichas.append(vacia);
-        }
         mano.forEach((g) => {
             const b = document.createElement('button');
             b.type = 'button';
@@ -212,7 +203,6 @@ function manoDesde(parsed) {
 let motor = null;          // clase DiceBox, o false si no hay WebGL
 let cargandoMotor = null;
 const bandejas = {};       // A y B
-let sonido = leer(CLAVES.sonido, true) !== false;
 let color = COLORES[leer(CLAVES.color, 'rubi')] ? leer(CLAVES.color, 'rubi') : 'rubi';
 
 function hayWebGL() {
@@ -303,10 +293,9 @@ async function prepararColor(box, set) {
 }
 
 function activarSonido(box) {
-    if (!sonido) { box.sounds = false; return; }
     if (box.sounds || box._jackSonando) return;
     box._jackSonando = true;
-    box.loadSounds().then(() => { box.sounds = sonido; }).catch(() => {});
+    box.loadSounds().then(() => { box.sounds = true; }).catch(() => {});
 }
 
 // Notación para la bandeja: un d100 son dos dados (decenas + unidades).
@@ -702,6 +691,22 @@ async function quitarDado(set, indice) {
 }
 
 // ---------- Enganches con el lanzador existente ----------
+// En escritorio la página no se desplaza al lanzar ni al elegir dados: solo se acerca
+// lo justo si la bandeja (o el selector) no se ve. En móvil sigue la hoja inferior.
+const irOriginal = window.goToSection;
+window.goToSection = function (seccion) {
+    if (matchMedia('(max-width: 819px)').matches) return irOriginal(seccion);
+    const escena = $('dice_animation_scene');
+    const el = seccion === 'rollSection'
+        ? (escena && escena.offsetParent ? escena : $('dice_log_container'))
+        : $('dice_attribute_container');
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const alto = window.innerHeight;
+    const seVe = r.height > alto ? (r.top >= 0 && r.top < alto * 0.3) : (r.top >= 0 && r.bottom <= alto);
+    if (!seVe) el.scrollIntoView({ behavior: 'smooth', block: r.height > alto ? 'start' : 'nearest' });
+};
+
 window.rollDiceExpression = function () {
     const input = $('jack_expression_input');
     let parsed;
@@ -715,18 +720,12 @@ window.rollDiceExpression = function () {
     lanzar(parsed);
 };
 
-// Tocar un dado del selector: se añade a la mano o se lanza al instante.
+// Tocar un dado del selector lo añade a la mano.
 window.rollDice = function (caras) {
     if (caras === 'clickDice') return window.rollAgain();
     caras = Number(caras);
     if (!Number.isInteger(caras) || caras < 1) return;
-    if (toque === 'ya') {
-        mano = [{ caras, cantidad: 1 }];
-        pintarMano();
-        tirarMano();
-    } else {
-        anadir(caras);
-    }
+    anadir(caras);
 };
 
 window.rollAgain = function () {
@@ -797,36 +796,12 @@ window.loadSavedRoll = function (id, rollNow = false) {
 };
 
 // ---------- Controles de la mesa ----------
-function pintarToque() {
-    document.querySelectorAll('.mesa-toque [data-toque]').forEach((b) => {
-        b.setAttribute('aria-pressed', String(b.dataset.toque === toque));
-        b.classList.toggle('activo', b.dataset.toque === toque);
-    });
-    const ayuda = $('mesa_ayuda');
-    if (ayuda) ayuda.textContent = toque === 'ya'
-        ? 'Cada dado que toques se lanza al instante con el modificador.'
-        : 'Toca dados para juntarlos en tu mano (1d20 + 2d6…) y lánzalos todos a la vez.';
+function pintarTitulos() {
     document.querySelectorAll('.dice_roll_button_container .dice_roll_button').forEach((btn) => {
         const caras = carasDeBoton(btn);
-        if (caras) btn.title = toque === 'ya' ? `Lanzar d${caras}` : `Añadir un d${caras} (clic derecho: quitar uno)`;
+        if (caras) btn.title = `Añadir un d${caras} (clic derecho: quitar uno)`;
     });
 }
-
-function pintarSonido() {
-    const b = $('mesa_sonido');
-    if (!b) return;
-    b.setAttribute('aria-checked', String(sonido));
-    b.querySelector('b').textContent = sonido ? 'Sí' : 'No';
-}
-
-document.querySelector('.mesa-toque')?.addEventListener('click', (ev) => {
-    const b = ev.target.closest('[data-toque]');
-    if (!b) return;
-    toque = b.dataset.toque === 'ya' ? 'ya' : 'mano';
-    guardar(CLAVES.toque, toque);
-    pintarToque();
-    pintarMano();
-});
 
 $('mesa_fichas')?.addEventListener('click', (ev) => {
     const f = ev.target.closest('.mesa-ficha');
@@ -844,14 +819,7 @@ document.querySelectorAll('.dice_roll_button_container .dice_roll_button').forEa
 
 $('mesa_lanzar')?.addEventListener('click', tirarMano);
 $('mesa_vaciar')?.addEventListener('click', vaciarMano);
-$('dice_roll_button_custom_input')?.addEventListener('change', () => { pintarToque(); pintarMano(); });
-
-$('mesa_sonido')?.addEventListener('click', () => {
-    sonido = !sonido;
-    guardar(CLAVES.sonido, sonido);
-    pintarSonido();
-    Object.values(bandejas).forEach((box) => { if (sonido) activarSonido(box); else box.sounds = false; });
-});
+$('dice_roll_button_custom_input')?.addEventListener('change', () => { pintarTitulos(); pintarMano(); });
 
 const selColor = $('mesa_color');
 if (selColor) {
@@ -875,8 +843,7 @@ mesa?.addEventListener('mousemove', (ev) => {
     caja.style.cursor = box && dadoBajo(box, ev) >= 0 ? 'pointer' : '';
 });
 
-pintarToque();
-pintarSonido();
+pintarTitulos();
 pintarMano();
 
 // El motor se descarga cuando la página ya está quieta, para no retrasarla.
