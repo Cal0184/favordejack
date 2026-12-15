@@ -251,7 +251,9 @@ const editorShop=document.getElementById('editorShop');
 const readout=document.getElementById('coordinateReadout');
 const saveBtn=document.getElementById('editorSave');
 const editStatus=document.getElementById('editorStatus');
-const moved={},movedPlaces={};
+let simple=false;
+const editLink=document.querySelector('.edit-link');
+const moved={},movedPlaces={},movedSimple={};
 const cityPlaces=Array.isArray(window.WATERDEEP_CITY?.places)?window.WATERDEEP_CITY.places:[];
 const placeMarkers=[...document.querySelectorAll('.place-marker')];
 // Lo elegido en el editor: una tienda («id») o un lugar («lugar:id»).
@@ -266,12 +268,14 @@ function refreshEditor(value){
  const t=editTarget(value);if(!t||!readout)return;
  readout.textContent=`x: ${Number(t.data.x).toFixed(2)} · y: ${Number(t.data.y).toFixed(2)}`;
 }
+const pendingCount=()=>Object.keys(moved).length+Object.keys(movedPlaces).length+Object.keys(movedSimple).length;
 function markDirty(){
- const n=Object.keys(moved).length+Object.keys(movedPlaces).length;
+ const n=pendingCount();
  if(saveBtn){saveBtn.disabled=n===0;saveBtn.textContent=n?`Guardar posiciones (${n})`:'Guardar posiciones'}
 }
 function focusEditTarget(value){
  const t=editTarget(value);if(!t)return;
+ if(t.kind==='place'&&simple)return;
  if(t.kind==='shop'){setActive(t.data.id);centerShop(t.data.id,false)}
  else{setActive('');flyTo(t.data.x,t.data.y,Math.max(zoom,1.4))}
  placeMarkers.forEach(m=>m.classList.toggle('is-active',t.kind==='place'&&m===t.el));
@@ -298,29 +302,35 @@ if(editMode&&editorShop&&readout){
    const x=Number(clamp(((e.clientX-r.left)/r.width)*100,0,100).toFixed(2));
    const y=Number(clamp(((e.clientY-r.top)/r.height)*100,0,100).toFixed(2));
    const t=editTarget(editorShop.value);if(!t||!t.el)return;
+   // En la vista simple solo se ubican tiendas (y se guardan aparte, en «simple»).
+   if(t.kind==='place'&&simple){if(editStatus)editStatus.textContent='Los lugares se ubican en el mapa completo.';return}
    t.data.x=x;t.data.y=y;
    t.el.style.setProperty('--x',`${x}%`);t.el.style.setProperty('--y',`${y}%`);
-   if(t.kind==='shop'){t.el.dataset.shopX=String(x);t.el.dataset.shopY=String(y);moved[t.data.id]={x,y};setActive(t.data.id)}
+   if(t.kind==='shop'){
+     t.el.dataset.shopX=String(x);t.el.dataset.shopY=String(y);setActive(t.data.id);
+     if(simple){t.data.xs=x;t.data.ys=y;movedSimple[t.data.id]={x,y}}
+     else{t.data.xf=x;t.data.yf=y;moved[t.data.id]={x,y}}
+   }
    else movedPlaces[t.data.id]={x,y};
    markDirty();refreshEditor(editorShop.value);
    if(editStatus)editStatus.textContent='Sin guardar.';
  });
 
  saveBtn?.addEventListener('click',async()=>{
-   if(!Object.keys(moved).length&&!Object.keys(movedPlaces).length)return;
+   if(!pendingCount())return;
    saveBtn.disabled=true;if(editStatus)editStatus.textContent='Guardando…';
    try{
      const res=await fetch(editCfg.api||'api.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
-       body:JSON.stringify({action:'guardar_posiciones',csrf:editCfg.csrf||'',posiciones:moved,lugares:movedPlaces})});
+       body:JSON.stringify({action:'guardar_posiciones',csrf:editCfg.csrf||'',posiciones:moved,lugares:movedPlaces,simples:movedSimple})});
      const data=await res.json().catch(()=>({ok:false,error:'Respuesta no válida del servidor.'}));
      if(!data.ok)throw new Error(data.error||'No se pudo guardar.');
-     [moved,movedPlaces].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));markDirty();
+     [moved,movedPlaces,movedSimple].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));markDirty();
      if(editStatus)editStatus.textContent=`Guardado (${data.guardadas}). Ya lo ven todos.`;
    }catch(err){
      if(editStatus)editStatus.textContent=err.message||'No se pudo guardar.';markDirty();
    }
  });
- addEventListener('beforeunload',e=>{if(Object.keys(moved).length||Object.keys(movedPlaces).length){e.preventDefault();e.returnValue=''}});
+ addEventListener('beforeunload',e=>{if(pendingCount()){e.preventDefault();e.returnValue=''}});
 }
 
 // Arrastrar el plano con el ratón (en el ordenador).
@@ -379,7 +389,7 @@ const simpleBtn=document.getElementById('simpleToggle');
 const SIMPLE_KEY='wd-mapa-vista-simple';
 const fullImg={src:image.getAttribute('src'),srcset:image.getAttribute('srcset')||'',sizes:image.getAttribute('sizes')||'',w:image.getAttribute('width'),h:image.getAttribute('height')};
 shops.forEach(s=>{s.xf=s.x;s.yf=s.y});
-let simple=false;
+// «simple» se declara arriba (lo usa también el editor).
 function positionShopMarkers(){
  markers.forEach(m=>{
    const s=shopById(m.dataset.shopId);if(!s)return;
@@ -389,8 +399,8 @@ function positionShopMarkers(){
 }
 /** Cambia de plano. Devuelve una promesa que se cumple cuando la imagen nueva ya cargó. */
 function setSimple(on,remember=true){
- on=!!on&&!!image.dataset.simpleSrc&&!editMode;
- if(remember){try{localStorage.setItem(SIMPLE_KEY,on?'1':'0')}catch{}}
+ on=!!on&&!!image.dataset.simpleSrc;
+ if(remember&&!editMode){try{localStorage.setItem(SIMPLE_KEY,on?'1':'0')}catch{}}
  if(on===simple)return Promise.resolve();
  simple=on;
  board?.classList.toggle('simple-view',on);
@@ -398,6 +408,8 @@ function setSimple(on,remember=true){
    simpleBtn.setAttribute('aria-pressed',on?'true':'false');
    simpleBtn.querySelector('span').textContent=on?'Ver todo':'Vista simple';
  }
+ if(editLink)editLink.href=on?'?edit=1&vista=simple':'?edit=1';
+ if(editMode)syncEditorMode();
  shops.forEach(s=>{
    const xs=Number(s.xs),ys=Number(s.ys);
    s.x=on&&Number.isFinite(xs)?xs:s.xf;s.y=on&&Number.isFinite(ys)?ys:s.yf;
@@ -422,13 +434,23 @@ function setSimple(on,remember=true){
  });
 }
 simpleBtn?.addEventListener('click',()=>setSimple(!simple));
-if(editMode&&simpleBtn)simpleBtn.hidden=true;
+// En el editor, la vista simple ubica las tiendas sobre el mapa anterior (los lugares quedan fuera).
+function syncEditorMode(){
+ const mode=document.getElementById('editorMode');
+ if(mode)mode.innerHTML=simple
+   ?'Ubicando en el <b>mapa anterior</b> (vista simple): solo tiendas. Pulsa «Ver todo» para volver al mapa completo.'
+   :'Ubicando en el <b>mapa completo</b>. Con «Vista simple» (arriba del plano) ubicas las tiendas en el mapa anterior.';
+ editorShop?.querySelectorAll('option[value^="lugar:"]').forEach(o=>{o.disabled=simple});
+ if(simple&&String(editorShop?.value||'').startsWith('lugar:')){editorShop.value=shops[0]?.id||''}
+ focusEditTarget(editorShop?.value||'');
+}
 window.WDMap.setSimple=setSimple;
 window.WDMap.isSimple=()=>simple;
 let savedSimple=false;
 try{savedSimple=localStorage.getItem(SIMPLE_KEY)==='1'}catch{}
 // Un enlace a un lugar o distrito (#lugar=, #distrito=) necesita el plano completo.
-if(savedSimple&&!/^#(lugar|distrito)=/.test(location.hash))setSimple(true,false);
+if(editMode){if(params.get('vista')==='simple')setSimple(true,false)}
+else if(savedSimple&&!/^#(lugar|distrito)=/.test(location.hash))setSimple(true,false);
 
 function init(){
  syncCompact();

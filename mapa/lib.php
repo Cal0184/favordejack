@@ -8,6 +8,9 @@ declare(strict_types=1);
  * desde el editor del mapa y nunca se sube en un paquete). La primera vez se
  * copia de data/posiciones.semilla.json. Si una tienda no tiene posición
  * guardada se usa la de tiendas.json.
+ *
+ * Grupos: «tiendas» (plano completo), «lugares» (guía de la ciudad) y
+ * «simple» (las tiendas sobre el mapa anterior de la «Vista simple»).
  */
 
 require_once dirname(__DIR__) . '/includes/paths.php';
@@ -16,7 +19,7 @@ const MAPA_POSICIONES = __DIR__ . '/data/posiciones.json';
 const MAPA_TIENDAS = __DIR__ . '/tiendas.json';
 const MAPA_GUIA = __DIR__ . '/waterdeep.json';
 
-/** @return array<string, array{x: float, y: float}> Posiciones guardadas de «tiendas» o de «lugares» (guía de la ciudad). */
+/** @return array<string, array{x: float, y: float}> Posiciones guardadas de «tiendas», «lugares» (guía de la ciudad) o «simple» (vista simple). */
 function mapa_posiciones(string $grupo = 'tiendas'): array
 {
     favor_dato_vivo(MAPA_POSICIONES);
@@ -71,10 +74,10 @@ function mapa_punto_en_zona(float $x, float $y, array $zona): bool
 }
 
 /**
- * Guarda posiciones de tiendas y de lugares (solo las indicadas; el resto se conserva).
- * Con candado y reemplazo atómico.
+ * Guarda posiciones de tiendas, de lugares y de las tiendas en la vista simple
+ * (solo las indicadas; el resto se conserva). Con candado y reemplazo atómico.
  */
-function mapa_guardar_posiciones(array $nuevas, array $lugares = []): int
+function mapa_guardar_posiciones(array $nuevas, array $lugares = [], array $simples = []): int
 {
     $dir = dirname(MAPA_POSICIONES);
     if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) throw new RuntimeException('No pude crear mapa/data/. Revisa los permisos.');
@@ -88,7 +91,9 @@ function mapa_guardar_posiciones(array $nuevas, array $lugares = []): int
             $actual = is_string($semilla) && is_file($semilla) ? (json_decode((string)file_get_contents($semilla), true) ?: []) : [];
         }
         $n = 0;
-        foreach (['tiendas' => [$nuevas, mapa_ids_tiendas()], 'lugares' => [$lugares, mapa_ids_lugares()]] as $grupo => [$lista, $validos]) {
+        $idsTiendas = mapa_ids_tiendas();
+        $grupos = ['tiendas' => [$nuevas, $idsTiendas], 'lugares' => [$lugares, mapa_ids_lugares()], 'simple' => [$simples, $idsTiendas]];
+        foreach ($grupos as $grupo => [$lista, $validos]) {
             $actual[$grupo] = is_array($actual[$grupo] ?? null) ? $actual[$grupo] : [];
             foreach ($lista as $id => $pos) {
                 $id = (string)$id;

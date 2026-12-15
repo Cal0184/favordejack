@@ -29,10 +29,12 @@ $shops = array_values(array_filter($allShops, static function ($shop): bool {
 
 // Posiciones sobre el plano completo (mapa/data/posiciones.json, las guarda el admin desde el editor).
 $positions = mapa_posiciones();
+$simplePositions = mapa_posiciones('simple');
 foreach ($shops as $i => $shop) {
-    // «Vista simple»: el mapa anterior con las ubicaciones de siempre (las de tiendas.json).
-    $shops[$i]['xs'] = $shop['x'];
-    $shops[$i]['ys'] = $shop['y'];
+    // «Vista simple»: el mapa anterior; si el admin no movió la tienda ahí, la ubicación de tiendas.json.
+    $simple = $simplePositions[(string)($shop['id'] ?? '')] ?? null;
+    $shops[$i]['xs'] = $simple['x'] ?? $shop['x'];
+    $shops[$i]['ys'] = $simple['y'] ?? $shop['y'];
     $pos = $positions[(string)($shop['id'] ?? '')] ?? null;
     if ($pos) { $shops[$i]['x'] = $pos['x']; $shops[$i]['y'] = $pos['y']; }
 }
@@ -468,6 +470,7 @@ function guideIcon(string $icon): string {
 <div class="coordinate-panel" id="coordinatePanel" hidden>
     <strong>UBICAR EN EL PLANO</strong>
     <span id="editorHelp">Elige una tienda o un lugar y haz clic en el plano donde va. Repite con las que quieras y pulsa «Guardar».</span>
+    <span class="editor-mode" id="editorMode">Ubicando en el <b>mapa completo</b>. Con «Vista simple» (arriba del plano) ubicas las tiendas en el mapa anterior.</span>
     <select id="editorShop">
         <optgroup label="Tiendas">
         <?php foreach ($shops as $shop): ?>

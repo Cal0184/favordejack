@@ -27,7 +27,8 @@ try {
     if (($data['action'] ?? '') === 'guardar_posiciones') {
         $n = mapa_guardar_posiciones(
             is_array($data['posiciones'] ?? null) ? $data['posiciones'] : [],
-            is_array($data['lugares'] ?? null) ? $data['lugares'] : []
+            is_array($data['lugares'] ?? null) ? $data['lugares'] : [],
+            is_array($data['simples'] ?? null) ? $data['simples'] : []
         );
         mapa_respond(true, ['guardadas' => $n]);
     }
