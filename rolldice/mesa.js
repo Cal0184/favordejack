@@ -341,30 +341,39 @@ async function rodar(set, parsed) {
     // Los dados que la bandeja no tiene se sortean una sola vez y se reutilizan.
     const fuera = [];
     resolver(parsed, (caras) => { if (!CON_3D.has(caras)) fuera.push(azar(caras)); return 0; });
+    // valores: [tipo, cara, índice del dado en la bandeja]. El resultado guarda en
+    // «dados3d» qué dados de la bandeja forman cada tirada (para poder quitarlos).
     const calcular = (valores) => {
         const colas = {};
-        valores.forEach(([tipo, v]) => { (colas[tipo] = colas[tipo] || []).push(Number(v)); });
-        const sacar = (tipo, caras) => {
-            const v = (colas[tipo] || []).shift();
-            return Number.isInteger(v) && v >= 1 && v <= caras ? v : azar(caras);
-        };
+        valores.forEach(([tipo, v, i]) => { (colas[tipo] = colas[tipo] || []).push([Number(v), i]); });
         const otros = fuera.slice();
-        return resolver(parsed, (caras) => {
-            if (!CON_3D.has(caras)) return otros.shift();
-            if (caras === 100) {
+        const dados3d = [];
+        const res = resolver(parsed, (caras) => {
+            const usados = [];
+            const sacar = (tipo, max) => {
+                const par = (colas[tipo] || []).shift();
+                if (par) usados.push(par[1]);
+                const v = par && par[0];
+                return Number.isInteger(v) && v >= 1 && v <= max ? v : azar(max);
+            };
+            let v;
+            if (!CON_3D.has(caras)) v = otros.shift();
+            else if (caras === 100) {
                 const dec = sacar('d100', 100);  // 10…90, y 100 = «00»
                 const uni = sacar('d10', 10);    // 1…9, y 10 = «0»
-                const v = (dec % 100) + (uni % 10);
-                return v === 0 ? 100 : v;
-            }
-            return sacar(`d${caras}`, caras);
+                v = (dec % 100) + (uni % 10) || 100;
+            } else v = sacar(`d${caras}`, caras);
+            dados3d.push(usados);
+            return v;
         });
+        res.dados3d = dados3d;
+        return res;
     };
     // Lo que calculó la simulación (por si hay que mostrarlo antes de que paren)…
     const simulado = [];
-    box.getDiceResults().sets.forEach((s) => s.rolls.forEach((x) => simulado.push([s.type, x.value])));
+    box.getDiceResults().sets.forEach((s) => s.rolls.forEach((x) => simulado.push([s.type, x.value, x.id])));
     // …y la cara que de verdad quedó arriba al detenerse cada dado: lo que se ve es lo que cuenta.
-    const final = () => calcular(box.diceList.map((d) => [d.notation.type, d.getFaceValue().value]));
+    const final = () => calcular(box.diceList.map((d, i) => [d.notation.type, d.getFaceValue().value, i]));
     return { resultado: calcular(simulado), final, fin };
 }
 
@@ -412,6 +421,24 @@ function estado(texto) {
 
 // ---------- Lanzar ----------
 let pendiente = null;
+let enMesa = null; // última tirada que sigue en la bandeja 3D (para quitar dados)
+
+function pintarGanador(first, second, chosen) {
+    pintarExtras(chosen);
+    const gana = !second ? '' : (chosen === first ? 'A' : 'B');
+    $('mesa3d_a').classList.toggle('gana', gana === 'A');
+    $('mesa3d_a').classList.toggle('pierde', gana === 'B');
+    $('mesa3d_b').classList.toggle('gana', gana === 'B');
+    $('mesa3d_b').classList.toggle('pierde', gana === 'A');
+}
+
+function elegir(first, second, modo) {
+    if (!second) return { chosen: first, comparisonText: '' };
+    const chosen = modo === 'advantage'
+        ? (first.total >= second.total ? first : second)
+        : (first.total <= second.total ? first : second);
+    return { chosen, comparisonText: `${jackModeLabel(modo)}: A ${first.total} / B ${second.total} → ${chosen.total}` };
+}
 
 function revelar(datos) {
     if (datos.hecho) return;
@@ -420,14 +447,7 @@ function revelar(datos) {
     Object.values(bandejas).forEach((box) => { if (box._jackRedimensionar) setTimeout(() => ajustarTamano(box), 0); });
     if (pendiente === datos) pendiente = null;
     const { parsed, first, second, modo, con3D } = datos;
-    let chosen = first;
-    let comparisonText = '';
-    if (second) {
-        chosen = modo === 'advantage'
-            ? (first.total >= second.total ? first : second)
-            : (first.total <= second.total ? first : second);
-        comparisonText = `${jackModeLabel(modo)}: A ${first.total} / B ${second.total} → ${chosen.total}`;
-    }
+    const { chosen, comparisonText } = elegir(first, second, modo);
     jackLastRollKind = 'expression';
     jackLastExpression = parsed.normalized;
     jackLastExpressionResult = { parsed, first, second, chosen };
@@ -443,16 +463,11 @@ function revelar(datos) {
     if (detalle) detalle.textContent = comparisonText || `Fórmula: ${jackExpressionBreakdownText(chosen)}`;
 
     if (con3D) {
-        pintarExtras(chosen);
-        if (second) {
-            const gana = chosen === first ? 'A' : 'B';
-            $('mesa3d_a').classList.toggle('gana', gana === 'A');
-            $('mesa3d_a').classList.toggle('pierde', gana !== 'A');
-            $('mesa3d_b').classList.toggle('gana', gana === 'B');
-            $('mesa3d_b').classList.toggle('pierde', gana !== 'B');
-        }
-        estado(`Total ${chosen.total}`);
+        enMesa = { parsed, first, second, modo, deLaMano: esDeLaMano(parsed) };
+        pintarGanador(first, second, chosen);
+        estado(`Total ${chosen.total} · toca un dado para quitarlo`);
     } else {
+        enMesa = null;
         mostrarMesa(false);
         jackRenderExpressionStage(parsed, chosen, comparisonText);
     }
@@ -513,6 +528,7 @@ function lanzarClasico(parsed) {
 
 async function lanzar(parsed) {
     if (pendiente) revelar(pendiente);
+    enMesa = null;
     ultimo = parsed;
     ultimaAccion = 'tirada';
     jackExpressionError('');
@@ -566,6 +582,123 @@ async function lanzar(parsed) {
         mostrarMesa(false);
         revelar({ parsed, modo, con3D: false, first: resolver(parsed, azar), second: modo !== 'normal' ? resolver(parsed, azar) : null });
     }
+}
+
+// ---------- Quitar un dado tocándolo en la bandeja ----------
+function dadoBajo(box, ev) {
+    const canvas = box.renderer.domElement;
+    const r = canvas.getBoundingClientRect();
+    const x = ev.clientX - r.left;
+    const y = ev.clientY - r.top;
+    const enPantalla = (v) => { const p = v.clone().project(box.camera); return [(p.x + 1) / 2 * r.width, (1 - p.y) / 2 * r.height]; };
+    let mejor = -1;
+    let dist = Infinity;
+    box.diceList.forEach((d, i) => {
+        if (!d.parent || d.getLastValue().reason === 'remove') return;
+        const [cx, cy] = enPantalla(d.position);
+        const borde = d.position.clone();
+        borde.x += box.DiceFactory.baseScale;
+        const [bx, by] = enPantalla(borde);
+        const radio = Math.max(18, Math.hypot(bx - cx, by - cy));
+        const dd = Math.hypot(x - cx, y - cy);
+        if (dd <= radio && dd < dist) { dist = dd; mejor = i; }
+    });
+    return mejor;
+}
+
+// Ubica la tirada (grupo, posición) que formó un dado de la bandeja.
+function tiradaDe(res, indice) {
+    let k = 0;
+    for (let gi = 0; gi < res.groups.length; gi++) {
+        const g = res.groups[gi];
+        if (g.type !== 'dice') continue;
+        for (let ri = 0; ri < g.rolls.length; ri++, k++) {
+            if ((res.dados3d[k] || []).includes(indice)) return { gi, ri, k };
+        }
+    }
+    return null;
+}
+
+function sinTirada(res, gi, ri) {
+    const groups = res.groups.map((g) => (g.type === 'dice' ? { ...g, rolls: g.rolls.slice() } : { ...g }));
+    const g = groups[gi];
+    let k = 0;
+    for (let i = 0; i < gi; i++) if (groups[i].type === 'dice') k += groups[i].rolls.length;
+    k += ri;
+    const dados3d = res.dados3d.slice();
+    const quitados = dados3d.splice(k, 1)[0] || [];
+    const [v] = g.rolls.splice(ri, 1);
+    g.amount -= 1;
+    g.rawSubtotal -= v;
+    g.contribution = g.sign * g.rawSubtotal;
+    const quedan = groups.filter((x) => x.type !== 'dice' || x.amount > 0);
+    const total = quedan.reduce((sum, x) => sum + x.contribution, 0);
+    return { res: { total, groups: quedan, dados3d }, quitados };
+}
+
+function esDeLaMano(parsed) {
+    const f = formulaMano();
+    if (!f) return false;
+    try { return jackParseExpression(f).normalized === parsed.normalized; } catch (e) { return false; }
+}
+
+function parsedDe(res) {
+    const terms = res.groups.map((g) => (g.type === 'dice'
+        ? { type: 'dice', sign: g.sign, amount: g.amount, sides: g.sides }
+        : { type: 'constant', sign: g.sign, value: g.value }));
+    const normalized = terms.map((t, i) => {
+        const pre = t.sign < 0 ? '-' : (i === 0 ? '' : '+');
+        return t.type === 'dice' ? `${pre}${t.amount}d${t.sides}` : `${pre}${t.value}`;
+    }).join('') || '0';
+    return { terms, normalized, totalDice: terms.reduce((n, t) => n + (t.type === 'dice' ? t.amount : 0), 0) };
+}
+
+let quitando = false;
+
+function puedeQuitar(set) {
+    const box = bandejas[set];
+    return !quitando && !pendiente && enMesa && box && !box.rolling ? box : null;
+}
+
+async function quitarDadoEn(set, ev) {
+    const box = puedeQuitar(set);
+    if (!box) return;
+    const indice = dadoBajo(box, ev);
+    if (indice < 0) return;
+    quitando = true;
+    try { await quitarDado(set, indice); } finally { quitando = false; }
+}
+
+async function quitarDado(set, indice) {
+    const propio = set === 'A' ? enMesa.first : enMesa.second;
+    if (!propio) return;
+    const pos = tiradaDe(propio, indice);
+    if (!pos) return;
+    const caras = propio.groups[pos.gi].sides;
+
+    // En ventaja/desventaja se quita el mismo dado de los dos juegos.
+    const cambios = [['A', enMesa.first], ['B', enMesa.second]].filter(([, r]) => r).map(([s, r]) => [s, sinTirada(r, pos.gi, pos.ri)]);
+    for (const [s, { quitados }] of cambios) {
+        const b = bandejas[s];
+        const vivos = quitados.filter((i) => b.diceList[i] && b.diceList[i].parent);
+        if (vivos.length) await b.remove(vivos);
+    }
+    const first = cambios[0][1].res;
+    const second = cambios[1] ? cambios[1][1].res : null;
+    const parsed = parsedDe(first);
+    const { chosen, comparisonText } = elegir(first, second, enMesa.modo);
+    // Si la tirada salió de la mano, la mano también pierde ese dado (así «Lanzar» lo repite sin él).
+    if (enMesa.deLaMano) quitar(caras);
+    enMesa = { parsed, first, second, modo: enMesa.modo, deLaMano: enMesa.deLaMano };
+    ultimo = parsed.totalDice ? parsed : null;
+    jackLastExpression = parsed.normalized;
+    jackLastExpressionResult = { parsed, first, second, chosen };
+
+    jackPopulateExpressionResultPanels(parsed, chosen);
+    const detalle = $('jack_roll_mode_detail')?.querySelector('span:last-child');
+    if (detalle) detalle.textContent = comparisonText || `Fórmula: ${jackExpressionBreakdownText(chosen)}`;
+    pintarGanador(first, second, chosen);
+    estado(`Quitaste un d${caras} · total ${chosen.total}`);
 }
 
 // ---------- Enganches con el lanzador existente ----------
@@ -729,8 +862,18 @@ if (selColor) {
     });
 }
 
-// Tocar la bandeja repite la última tirada (como tocar el dado antes).
-mesa?.addEventListener('click', () => { if (!pendiente) window.rollAgain(); });
+// Tocar un dado de la bandeja lo quita (como en el lanzador de Google).
+mesa?.addEventListener('click', (ev) => {
+    const caja = ev.target.closest('.mesa3d-bandeja');
+    if (caja) quitarDadoEn(caja.dataset.set, ev);
+});
+// Con ratón, la mano del cursor avisa de qué dado se puede quitar.
+mesa?.addEventListener('mousemove', (ev) => {
+    const caja = ev.target.closest('.mesa3d-bandeja');
+    if (!caja) return;
+    const box = puedeQuitar(caja.dataset.set);
+    caja.style.cursor = box && dadoBajo(box, ev) >= 0 ? 'pointer' : '';
+});
 
 pintarToque();
 pintarSonido();
