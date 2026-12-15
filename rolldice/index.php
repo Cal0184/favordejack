@@ -42,96 +42,68 @@ function asset(string $path): string
 <link href="<?= asset('movil.css') ?>" rel="stylesheet"/>
 <link href="<?= e(favor_static(FAVOR_LOGO)) ?>" rel="icon" type="image/webp"/><?php favor_head('Lanzador de dados · Favor de Jack'); ?>
 <link href="<?= asset('destino.css') ?>" rel="stylesheet"/>
-<link href="<?= asset('mano.css') ?>" rel="stylesheet"/>
+<link href="<?= asset('mesa.css') ?>" rel="stylesheet"/>
 </head>
 <body>
 <?php favor_site_bar(); ?>
 <div class="jack-page-shell" data-historial="<?= (int)($diceUser['id']??0) ?>">
 <main>
 <div class="responsive" id="fast_dice_roller_block"><div class="jack-left-column"><div class="dice_attribute_container responsive" id="dice_attribute_container">
-<div id="mode-mobile"></div><section class="jack-pool-panel" id="jack_pool_panel" aria-labelledby="jack_pool_title">
-<div class="jack-pool-copy">
-<span class="jack-control-eyebrow">Tirada rápida</span>
-<strong id="jack_pool_title">Mano de dados</strong>
-<small>Toca dados para juntarlos (ej. 1d20 + 2d6), ajusta el modificador y lánzalos todos a la vez.</small>
+<div id="mode-mobile"></div>
+<header class="mesa-cabecera">
+<div class="mesa-titulo">
+<span class="jack-control-eyebrow">Mesa de dados</span>
+<strong>Elige el dado del destino</strong>
+<small id="mesa_ayuda">Toca dados para juntarlos en tu mano (1d20 + 2d6…) y lánzalos todos a la vez.</small>
 </div>
-<div class="jack-pool-dice" role="group" aria-label="Añadir dados a la mano">
-<button class="jack-pool-add" data-sides="4" type="button" aria-label="Añadir un d4" title="Añadir un d4"><img alt="" src="<?= asset('images/dice_4.webp') ?>"/><span>d4</span></button>
-<button class="jack-pool-add" data-sides="6" type="button" aria-label="Añadir un d6" title="Añadir un d6"><img alt="" src="<?= asset('images/dice_6.webp') ?>"/><span>d6</span></button>
-<button class="jack-pool-add" data-sides="8" type="button" aria-label="Añadir un d8" title="Añadir un d8"><img alt="" src="<?= asset('images/dice_8.webp') ?>"/><span>d8</span></button>
-<button class="jack-pool-add" data-sides="10" type="button" aria-label="Añadir un d10" title="Añadir un d10"><img alt="" src="<?= asset('images/dice_10.webp') ?>"/><span>d10</span></button>
-<button class="jack-pool-add" data-sides="12" type="button" aria-label="Añadir un d12" title="Añadir un d12"><img alt="" src="<?= asset('images/dice_12.webp') ?>"/><span>d12</span></button>
-<button class="jack-pool-add" data-sides="20" type="button" aria-label="Añadir un d20" title="Añadir un d20"><img alt="" src="<?= asset('images/dice_20.webp') ?>"/><span>d20</span></button>
-<button class="jack-pool-add" data-sides="100" type="button" aria-label="Añadir un d100" title="Añadir un d100"><img alt="" src="<?= asset('images/dice_100.webp') ?>"/><span>d100</span></button>
+<div class="mesa-toque" role="group" aria-label="Al tocar un dado">
+<button type="button" data-toque="mano" aria-pressed="true">Añadir a la mano</button>
+<button type="button" data-toque="ya" aria-pressed="false">Tirar al instante</button>
 </div>
-<div class="jack-pool-hand">
-<div class="jack-pool-chips" id="jack_pool_chips" aria-live="polite"><span class="jack-pool-empty">Tu mano está vacía: toca un dado.</span></div>
-<div class="jack-pool-mod" role="group" aria-label="Modificador de la mano">
-<button type="button" data-mod="-1" aria-label="Restar 1 al modificador de la mano">−</button>
-<output id="jack_pool_mod" aria-label="Modificador de la mano">+0</output>
-<button type="button" data-mod="1" aria-label="Sumar 1 al modificador de la mano">+</button>
-</div>
-</div>
-<div class="jack-pool-actions">
-<button class="jack-pool-roll" id="jack_pool_roll" type="button" disabled>Lanzar la mano</button>
-<button class="jack-pool-clear" id="jack_pool_clear" type="button" disabled>Vaciar</button>
-</div>
-</section><section class="jack-expression-panel" id="jack_expression_panel">
-<div class="jack-expression-copy">
-<span class="jack-control-eyebrow">Tirada escrita</span>
-<strong>Escribe una fórmula</strong>
-<small>Combina dados y modificadores: 2d6+5+3d4+2d6</small>
-</div>
-<div class="jack-expression-controls">
-<input aria-label="Fórmula de tirada" autocomplete="off" id="jack_expression_input" placeholder="Ej. 2d6+5+3d4+2d6" spellcheck="false"/>
-<button id="jack_expression_roll" onclick="rollDiceExpression()" type="button">Lanzar fórmula</button>
-</div>
-<p aria-live="polite" class="jack-expression-error" id="jack_expression_error"></p>
-</section>
-<p class="dice_roll_button_container_title">Elige el dado del destino</p>
+</header>
 <div class="dice_roll_button_container responsive">
-<div class="dice_roll_button" onclick="rollDice(2)" title="Lanzar d2">
+<div class="dice_roll_button" onclick="rollDice(2)" title="d2">
 
 <p class="dice_roll_button_text">d2</p>
 <img alt="" class="dice_roll_button_img" src="<?= asset('images/dice_2.webp') ?>"/>
 </div>
-<div class="dice_roll_button" onclick="rollDice(4)" title="Lanzar d4">
+<div class="dice_roll_button" onclick="rollDice(4)" title="d4">
 
 <p class="dice_roll_button_text">d4</p>
 <img alt="" class="dice_roll_button_img" src="<?= asset('images/dice_4.webp') ?>"/>
 </div>
-<div class="dice_roll_button" onclick="rollDice(6)" title="Lanzar d6">
+<div class="dice_roll_button" onclick="rollDice(6)" title="d6">
 
 <p class="dice_roll_button_text">d6</p>
 <img alt="" class="dice_roll_button_img" src="<?= asset('images/dice_6.webp') ?>"/>
 </div>
-<div class="dice_roll_button" onclick="rollDice(8)" title="Lanzar d8">
+<div class="dice_roll_button" onclick="rollDice(8)" title="d8">
 
 <p class="dice_roll_button_text">d8</p>
 <img alt="" class="dice_roll_button_img" src="<?= asset('images/dice_8.webp') ?>"/>
 </div>
-<div class="dice_roll_button" onclick="rollDice(10)" title="Lanzar d10">
+<div class="dice_roll_button" onclick="rollDice(10)" title="d10">
 
 <p class="dice_roll_button_text">d10</p>
 <img alt="" class="dice_roll_button_img" src="<?= asset('images/dice_10.webp') ?>"/>
 </div>
-<div class="dice_roll_button" onclick="rollDice(12)" title="Lanzar d12">
+<div class="dice_roll_button" onclick="rollDice(12)" title="d12">
 
 <p class="dice_roll_button_text">d12</p>
 <img alt="" class="dice_roll_button_img" src="<?= asset('images/dice_12.webp') ?>"/>
 </div>
-<div class="dice_roll_button" onclick="rollDice(20)" title="Lanzar d20">
+<div class="dice_roll_button" onclick="rollDice(20)" title="d20">
 
 <p class="dice_roll_button_text">d20</p>
 <img alt="" class="dice_roll_button_img" src="<?= asset('images/dice_20.webp') ?>"/>
 </div>
-<div class="dice_roll_button" onclick="rollDice(100)" title="Lanzar d100">
+<div class="dice_roll_button" onclick="rollDice(100)" title="d100">
 
 <p class="dice_roll_button_text">d100</p>
 <img alt="" class="dice_roll_button_img" src="<?= asset('images/dice_100.webp') ?>"/>
 </div>
 <div class="dice_roll_button_custom_block responsive">
-<div class="dice_roll_button" onclick="customRollDice()" aria-label="Lanzar dado personalizado">
+<div class="dice_roll_button" onclick="customRollDice()" aria-label="Dado personalizado">
 
 <p class="dice_roll_button_text" id="dice_roll_button_custom_text">d16</p>
 <p class="dice_roll_button_custom_text_1">Personalizado</p>
@@ -146,8 +118,9 @@ function asset(string $path): string
 </div>
 </div>
 </div>
-<div class="dice_attribute_container_element responsive">
-<div class="dice_attribute_button responsive" data-label="Cantidad de dados">
+<div class="dice_attribute_container_element responsive mesa-mano">
+<div class="mesa-fichas" id="mesa_fichas" aria-live="polite" aria-label="Tu mano de dados"><span class="mesa-vacia">Tu mano está vacía: toca un dado.</span></div>
+<div class="dice_attribute_button responsive mesa-cantidad-antigua" data-label="Cantidad de dados" hidden>
 <div class="left_right_dice_attribute_button" onclick="addDiceAmount(-1)" aria-label="Un dado menos">
 <p class="left_right_dice_attribute_button_text">-</p>
 </div>
@@ -170,7 +143,23 @@ function asset(string $path): string
 <p class="left_right_dice_attribute_button_text">+</p>
 </div>
 </div>
-</div><div class="jack-settings"><div class="dice_reset_button" onclick="resetDiceAttributes()">
+</div>
+<div class="mesa-acciones">
+<button class="mesa-lanzar" id="mesa_lanzar" type="button" disabled>Lanzar</button>
+<button class="mesa-vaciar" id="mesa_vaciar" type="button" disabled>Vaciar</button>
+</div>
+<section class="jack-expression-panel" id="jack_expression_panel">
+<div class="jack-expression-copy">
+<span class="jack-control-eyebrow">Fórmula avanzada</span>
+<strong>Escribe una fórmula</strong>
+<small>Combina dados y modificadores: 2d6+5+3d4+2d6</small>
+</div>
+<div class="jack-expression-controls">
+<input aria-label="Fórmula de tirada" autocomplete="off" id="jack_expression_input" placeholder="Ej. 2d6+5+3d4+2d6" spellcheck="false"/>
+<button id="jack_expression_roll" onclick="rollDiceExpression()" type="button">Lanzar fórmula</button>
+</div>
+<p aria-live="polite" class="jack-expression-error" id="jack_expression_error"></p>
+</section><div class="jack-settings"><div class="dice_reset_button" onclick="resetDiceAttributes()">
 <p class="dice_reset_button_text">Reiniciar</p>
 </div>
 <div class="dice_roll_other_option_container responsive" id="dice_roll_other_option_container">
@@ -180,6 +169,15 @@ function asset(string $path): string
 <div class="dice_roll_style_check_box selected" id="dice_roll_style_check_box_toggle_animation_history"></div>
 <p class="dice_roll_style_text" id="dice_roll_style_text_toggle_animation_history">Animación <span class="dice_roll_style_text_span">/ Tirada instantánea</span></p>
 </button>
+</div>
+<div class="mesa-ajustes">
+<button type="button" class="mesa-sonido" id="mesa_sonido" role="switch" aria-checked="true">Sonido de dados: <b>Sí</b></button>
+<label class="mesa-color">Dados <select id="mesa_color" aria-label="Color de los dados">
+<option value="rubi">Rubí y oro</option>
+<option value="obsidiana">Obsidiana</option>
+<option value="esmeralda">Esmeralda</option>
+<option value="hueso">Hueso</option>
+</select></label>
 </div>
 </div></div><section class="jack-saved-rolls" id="jack_saved_rolls_section">
 <div class="jack-section-heading">
@@ -216,6 +214,12 @@ function asset(string $path): string
 </div>
 <div class="dice_animation_scene" id="dice_animation_scene">
 <button type="button" id="launch-stage" onclick="rollAgain()">Lanzar</button>
+<div class="mesa3d" id="mesa3d" hidden data-motor="<?= asset('vendor/dados3d/dice-box-threejs.es.js') ?>">
+<div class="mesa3d-bandeja" id="mesa3d_a" data-set="A"></div>
+<div class="mesa3d-bandeja" id="mesa3d_b" data-set="B" hidden></div>
+<div class="mesa3d-extra" id="mesa3d_extra"></div>
+<p class="mesa3d-estado" id="mesa3d_estado" aria-live="polite"></p>
+</div>
 <div class="s_d_container">
 <div class="s_d"></div>
 </div>
@@ -496,5 +500,5 @@ function asset(string $path): string
 <?php if ($diceUser): ?><script>window.FAVOR_DADOS = <?= json_encode(['csrf' => $diceCsrf, 'aviso' => 'aviso.php', 'tiradas' => 'guardadas.php'], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script><?php endif; ?>
 <script src="<?= asset('dice.js') ?>"></script>
 <script src="<?= asset('jack-features.js') ?>"></script>
-<script src="<?= asset('movil.js') ?>"></script><script src="<?= asset('destino.js') ?>"></script><script src="<?= asset('mano.js') ?>"></script></body>
+<script src="<?= asset('movil.js') ?>"></script><script src="<?= asset('destino.js') ?>"></script><script src="<?= asset('mesa.js') ?>" type="module"></script></body>
 </html>

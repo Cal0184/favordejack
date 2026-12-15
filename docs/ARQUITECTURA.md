@@ -39,7 +39,7 @@ armeria/              Armas y Armaduras (compendio, admin) + data/armamento.json
 regulaciones/         Reglamento (data/regulations.json) + Patch Notes
 cronicas/             Línea temporal (data/cronicas.json, media/cronicas/)
 mapa/                 Mapa de Waterdeep + tiendas.json (registro de tiendas para el mapa)
-rolldice/             Dados (tiradas guardadas, aviso de críticos a Discord)
+rolldice/             Dados (mano de dados + bandeja 3D con física en vendor/dados3d/, tiradas guardadas, aviso de críticos a Discord)
 timetoplay/           Wiki privada del DM (solo admin)
 instalar/             Instalador web + esquema.sql (instalación nueva)
 media/                Imágenes de personajes, iconos, perfiles, miniaturas (subidas: fuera de Git)
