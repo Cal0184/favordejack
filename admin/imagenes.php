@@ -21,6 +21,7 @@ require_once dirname(__DIR__) . '/includes/auth.php';
 require_once dirname(__DIR__) . '/includes/assets.php';
 require_once dirname(__DIR__) . '/includes/imagenes.php';
 require_once dirname(__DIR__) . '/includes/auth-widget.php';
+require_once dirname(__DIR__) . '/tiendas/emporio/miniaturas.php';
 
 favor_session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -184,7 +185,62 @@ const IMG_REPLACED = [
     'tiendas/lavaritaeconomica/assets/cartas/ira-del-barbaro.png' => 'tiendas/lavaritaeconomica/assets/cartas/ira-del-barbaro.webp',
     'tiendas/lavaritaeconomica/assets/cartas/mentas-del-bardo.png' => 'tiendas/lavaritaeconomica/assets/cartas/mentas-del-bardo.webp',
     'tiendas/lavaritaeconomica/assets/cartas/acelerador.png' => 'tiendas/lavaritaeconomica/assets/cartas/acelerador.webp',
+    'media/shops/ecix/ecix.png' => 'media/shops/ecix/ecix.webp',
+    'media/shops/ecix/interior.png' => 'media/shops/ecix/interior.webp',
 ];
+
+/**
+ * Sobrantes que se calculan al momento (auditoría de imágenes, 15-12-2026):
+ *  - carteles del Memorial (y su fondo mesa) en PNG/JPG que ya tienen su WebP
+ *    con el mismo nombre; memorial.php usa el WebP;
+ *  - miniaturas antiguas del Emporio (240 px y nombres con tildes rotas), que
+ *    la tienda no usa y vuelve a crear si faltara alguna.
+ * Devuelve [ruta => ruta que la reemplaza, o '' si no hace falta reemplazo].
+ */
+function img_replaced_auto(): array
+{
+    $out = [];
+    foreach (glob(IMG_ROOT . '/archivosdelgremio/memorial/*') ?: [] as $abs) {
+        if (!is_file($abs) || !preg_match('/^(.+)\.(png|jpe?g)$/iD', basename($abs), $m)) continue;
+        $webp = 'archivosdelgremio/memorial/' . $m[1] . '.webp';
+        if (is_file(IMG_ROOT . '/' . $webp)) $out['archivosdelgremio/memorial/' . basename($abs)] = $webp;
+    }
+    $emporio = realpath(IMG_ROOT . '/tiendas/emporio');
+    foreach (emporio_old_copies() as $abs) {
+        $real = realpath($abs);
+        if ($emporio !== false && $real !== false && str_starts_with($real, $emporio . DIRECTORY_SEPARATOR)) {
+            $out['tiendas/emporio/' . str_replace('\\', '/', substr($real, strlen($emporio) + 1))] = '';
+        }
+    }
+    return $out;
+}
+
+/** Carpetas de respaldos/ que dejó esta página hace más de 30 días: [carpeta => bytes]. */
+function img_old_backups(): array
+{
+    $out = [];
+    foreach (glob(IMG_ROOT . '/respaldos/imagenes-*', GLOB_ONLYDIR) ?: [] as $abs) {
+        if (!preg_match('/^imagenes-(?:retiradas|originales)-(\d{4}-\d{2}-\d{2})$/D', basename($abs), $m)) continue;
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $m[1]);
+        if (!$date || $date > new DateTimeImmutable('-30 days')) continue;
+        $out['respaldos/' . basename($abs)] = img_tree_bytes('respaldos/' . basename($abs));
+    }
+    return $out;
+}
+
+/** Borra una carpeta de respaldos/ con todo su contenido (solo las que da img_old_backups). */
+function img_delete_tree(string $relative): bool
+{
+    $root = realpath(IMG_ROOT . '/respaldos');
+    $abs = realpath(IMG_ROOT . '/' . $relative);
+    if ($root === false || $abs === false || !str_starts_with($abs, $root . DIRECTORY_SEPARATOR) || is_link(IMG_ROOT . '/' . $relative)) return false;
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($abs, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($it as $f) {
+        if ($f->isDir() && !$f->isLink()) { if (!@rmdir($f->getPathname())) return false; }
+        elseif (!@unlink($f->getPathname())) return false;
+    }
+    return @rmdir($abs);
+}
 
 /** Carpetas que no se revisan al buscar duplicados (copias de seguridad, git). */
 const IMG_VERSIONES = 'media/characters/versiones';
@@ -214,6 +270,9 @@ function img_replaced(): array
             if ($real !== false && ($path === $real || str_starts_with($path, $real . DIRECTORY_SEPARATOR))) $inUse = true;
         }
         if (!$inUse) $out[$old] = img_tree_bytes($old);
+    }
+    foreach (img_replaced_auto() as $old => $new) {
+        if (is_file(IMG_ROOT . '/' . $old) && ($new === '' || is_file(IMG_ROOT . '/' . $new))) $out[$old] = img_tree_bytes($old);
     }
     return $out;
 }
@@ -321,7 +380,22 @@ $notice = '';
 $error = '';
 $continue = false;
 $log = [];
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'borrar-respaldos') {
+    // Borrado definitivo, solo de las carpetas que lista img_old_backups() y con la casilla marcada.
+    try {
+        favor_verify_csrf((string)($_POST['csrf'] ?? ''));
+        if (($_POST['confirmo'] ?? '') !== '1') throw new RuntimeException('Marca la casilla para confirmar que ya no necesitas esas copias.');
+        @set_time_limit(120);
+        $freed = 0;
+        foreach (img_old_backups() as $dir => $bytes) {
+            if (img_delete_tree($dir)) { $freed += $bytes; $log[] = "Borrado $dir"; }
+            else { $error = "No pude borrar todo $dir: revisa sus permisos en el File Manager."; $log[] = "No pude borrar $dir"; }
+        }
+        if (!$error) $notice = 'Listo: se liberaron ' . mb_label($freed) . ' de respaldos antiguos de imágenes.';
+    } catch (Throwable $e) {
+        $error = $e->getMessage();
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         favor_verify_csrf((string)($_POST['csrf'] ?? ''));
         if (!favor_image_gd_ready()) throw new RuntimeException('Este servidor no tiene GD con WebP: no puedo reducir imágenes.');
@@ -428,6 +502,14 @@ try {
 <p><b>✓ Ninguna imagen está guardada dos veces.</b></p>
 <?php endif; ?>
 <p class="help">Las cartas del Emporio se revisan aparte (también por ilustración): <a href="<?= h(favor_url('tiendas/emporio/admin.php?vista=limpieza')) ?>">Admin del Emporio → Duplicados y limpieza</a>.</p>
+<?php endif; ?>
+<?php if ($plan !== null && ($oldBackups = img_old_backups())): ?>
+<h2>Respaldos antiguos de imágenes</h2>
+<p>Estas carpetas de <code>respaldos/</code> las dejó esta página hace más de 30 días (<b><?= mb_label(array_sum($oldBackups)) ?></b>). La web no las usa. Si quieres guardarlas, descárgalas antes desde el File Manager (Comprimir → Descargar). <b>Borrar no se puede deshacer.</b></p>
+<ul><?php foreach ($oldBackups as $dir => $bytes): ?><li><code><?= h($dir) ?></code> (<?= mb_label($bytes) ?>)</li><?php endforeach; ?></ul>
+<form method="post" onsubmit="return confirm('¿Borrar para siempre estas carpetas de respaldos/?')"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="accion" value="borrar-respaldos">
+<label><input type="checkbox" name="confirmo" value="1" required> Ya las descargué o no las necesito</label><br><br>
+<button class="btn" type="submit">Borrar respaldos antiguos</button></form>
 <?php endif; ?>
 <?php if ($log): ?><details><summary>Detalle</summary><ul><?php foreach (array_slice($log, 0, 300) as $l): ?><li><code><?= h($l) ?></code></li><?php endforeach; ?></ul></details><?php endif; ?>
 </main></div>
