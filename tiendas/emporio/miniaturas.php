@@ -13,8 +13,10 @@ declare(strict_types=1);
 const MINI_DIR = __DIR__ . '/Cartas/mini';
 const MINI_WIDTH = 480;
 const EMPORIO_MASTER_QUALITY = 90;
-/** Copias de versiones anteriores que ya no se usan (se retiran en la limpieza). */
-const EMPORIO_OLD_COPY_GLOBS = ['Cartas/webp/*.webp', 'Cartas/mini/*-240.webp'];
+/** Copias de versiones anteriores que ya no se usan (se retiran en la limpieza).
+ *  Las miniaturas con tildes rotas («-u00f3n») vienen de un zip mal descomprimido; la tienda
+ *  usa las de nombre correcto y, si faltara alguna, la vuelve a crear. */
+const EMPORIO_OLD_COPY_GLOBS = ['Cartas/webp/*.webp', 'Cartas/mini/*-240.webp', 'Cartas/mini/*-u00[0-9a-f][0-9a-f]*.webp'];
 
 function emporio_mini_path(string $id): string
 {
@@ -122,7 +124,7 @@ function emporio_cards_pending_webp(array $cards): int
         || emporio_mini_url((string)$c['id'], (string)$c['file']) === null));
 }
 
-/** Archivos de versiones anteriores (Cartas/webp/, miniaturas de 240 px). */
+/** Archivos de versiones anteriores (Cartas/webp/, miniaturas de 240 px o con tildes rotas). */
 function emporio_old_copies(): array
 {
     $out = [];
