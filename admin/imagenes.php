@@ -187,7 +187,8 @@ const IMG_REPLACED = [
 ];
 
 /** Carpetas que no se revisan al buscar duplicados (copias de seguridad, git). */
-const IMG_SCAN_SKIP = ['respaldos', '.git', 'media/mini', 'tiendas/emporio/data/retirados', 'tiendas/emporio/Cartas/mini'];
+const IMG_VERSIONES = 'media/characters/versiones';
+const IMG_SCAN_SKIP = ['respaldos', '.git', 'media/mini', 'tiendas/emporio/data/retirados', 'tiendas/emporio/Cartas/mini', IMG_VERSIONES];
 
 function img_tree_bytes(string $relative): int
 {
@@ -250,7 +251,10 @@ function img_identical_groups(): array
 /** Calcula el plan sin tocar nada. */
 function img_plan(): array
 {
-    $media = array_merge(img_list('media/icons'), img_list('media/characters'), img_list('media/profiles'));
+    // media/characters/versiones/ guarda copias fijas para el historial de versiones (PersonajeVersion.Retrato):
+    // son iguales al retrato actual a propósito y nunca se apartan, renombran ni reducen.
+    $media = array_values(array_filter(array_merge(img_list('media/icons'), img_list('media/characters'), img_list('media/profiles')),
+        static fn(string $f): bool => !str_starts_with($f, IMG_VERSIONES . '/')));
     $legacy = array_merge(img_list('bancadigital/icons'), img_list('bancadigital/characters'));
     $refs = img_db_refs();
     $mediaSet = array_flip($media);

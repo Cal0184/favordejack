@@ -88,4 +88,6 @@ tiendas/emporio/data/huellas.json
 
 # --- Carteles del Memorial: los pone el DM en el servidor (no se suben en paquetes) ---
 archivosdelgremio/memorial/*.png
+archivosdelgremio/memorial/*.webp
 !archivosdelgremio/memorial/mesa.png
+!archivosdelgremio/memorial/mesa.webp

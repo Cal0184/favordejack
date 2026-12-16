@@ -11,6 +11,8 @@ function memorialCatalog(): array {
     $files=[];
     foreach (scandir(__DIR__.'/memorial')?:[] as $file) {
         if(!preg_match('/^([\pL\pN_ .\x27()-]+)\.(png|webp|jpe?g)$/iuD',$file,$m) || !is_file(__DIR__.'/memorial/'.$file)) continue;
+        // Si el mismo cartel está también en WebP (más liviano), se usa solo el WebP.
+        if(strtolower($m[2])!=='webp' && is_file(__DIR__.'/memorial/'.$m[1].'.webp')) continue;
         $key=memorialKey($m[1]);
         if(in_array($key,['mesa','libro','tomo','fondo','portada','pergamino'],true))continue;
         $base=preg_replace('/ (lost|death|dead|muerto|desaparecido|[0-9]+)$/uD','',$key);
@@ -53,7 +55,10 @@ function category(array $r,array $v): string {
 function posterPath(string $v): string {
     $path=ltrim($v,'/');
     if (!preg_match('~^(media/memorial|archivosdelgremio/(memorial|assets|img))/[\pL\pN_ .\x27()/-]+\.(?:png|webp|jpe?g)$~iuD',$path) || str_contains($path,'..')) return '';
-    return is_file(dirname(__DIR__).'/'.$path)?$path:'';
+    if (is_file(dirname(__DIR__).'/'.$path)) return $path;
+    // Carteles guardados como PNG/JPG que luego se pasaron a WebP con el mismo nombre.
+    $webp=preg_replace('/\.(?:png|jpe?g)$/iD','.webp',$path);
+    return $webp!==$path && is_file(dirname(__DIR__).'/'.$webp)?$webp:'';
 }
 // Lectura de la edición anterior, si está instalada. Nunca se escribe en esa tabla.
 function prior(mysqli $db): array {
