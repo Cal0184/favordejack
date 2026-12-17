@@ -1,0 +1,93 @@
+<?php
+declare(strict_types=1);
+
+/*
+ * Wikidot · compendio de D&D 5e (reglas de 2014) en español, ordenado como dnd5e.wikidot.com.
+ *
+ * Contenido: System Reference Document 5.1 de Wizards of the Coast (licencia CC BY 4.0),
+ * traducción comunitaria al español. Lo que no está en el SRD solo aparece como índice
+ * con enlace a la página original. Los datos son archivos estáticos de solo lectura en
+ * data/ (se generan con herramientas/construir.py); esta página no usa la base de datos.
+ */
+
+require_once dirname(__DIR__) . '/includes/paths.php';
+require_once dirname(__DIR__) . '/includes/auth-widget.php';
+require_once dirname(__DIR__) . '/includes/auth.php';
+require_once dirname(__DIR__) . '/includes/site.php';
+require_once __DIR__ . '/lib.php';
+
+// Consulta abierta; la biblioteca privada solo existe para el admin.
+favor_session_start();
+try {
+    $user = favor_current_user();
+} catch (Throwable $e) {
+    $user = null;
+}
+$isAdmin = ($user['role'] ?? '') === 'admin';
+$csrf = $isAdmin ? favor_csrf() : '';
+favor_session_close();
+
+// Los .json no se sirven directo (Nginx los bloquea): pasan por api.php con ?v= para la caché.
+$datos = [];
+foreach (WD_CATEGORIAS as $c) {
+    $archivo = WD_DATOS . '/' . $c . '.json';
+    $datos[$c] = 'api.php?datos=' . $c . '&v=' . (is_file($archivo) ? substr(sha1_file($archivo) ?: '', 0, 10) : '0');
+}
+$boot = [
+    'datos' => $datos,
+    'api' => 'api.php',
+    'admin' => $isAdmin,
+    'csrf' => $csrf,
+];
+?>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#120c08">
+<title>Wikidot · Favor de Jack</title>
+<?php favor_head('Wikidot · Favor de Jack', 'Compendio de D&D 5e en español: conjuros, clases, razas, objetos mágicos y reglas.'); ?>
+<link rel="stylesheet" href="assets/wikidot.css<?= favor_v(__DIR__ . '/assets/wikidot.css') ?>">
+<script src="assets/wikidot.js<?= favor_v(__DIR__ . '/assets/wikidot.js') ?>" defer></script>
+</head>
+<body class="wd-body">
+<?php favor_site_bar(); ?>
+
+<main class="wd" id="wd">
+    <header class="wd-head">
+        <a class="wd-title" href="#/">
+            <span class="wd-seal" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M24 12c-5-4-12-5-19-4v29c7-1 14 0 19 4 5-4 12-5 19-4V8c-7-1-14 0-19 4Z"/><path d="M24 12v29"/></svg></span>
+            <span>
+                <h1>Wikidot</h1>
+                <small>Compendio de D&amp;D 5e · reglas de 2014</small>
+            </span>
+        </a>
+        <label class="wd-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <span class="wd-sr">Buscar en todo el compendio</span>
+            <input type="search" id="wd-q" placeholder="Buscar conjuros, objetos, reglas…" autocomplete="off">
+        </label>
+    </header>
+
+    <nav class="wd-tabs" id="wd-tabs" aria-label="Categorías"></nav>
+
+    <section id="wd-vista" class="wd-vista" aria-live="polite">
+        <p class="wd-cargando">Abriendo el compendio…</p>
+    </section>
+
+    <footer class="wd-pie">
+        <p>Contiene material del <strong>System Reference Document 5.1</strong> de Wizards of the Coast LLC, disponible con licencia
+        <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener" target="_blank">Creative Commons Attribution 4.0</a>.
+        Traducción al español de la comunidad de Foundry VTT
+        (<a href="https://github.com/HonzoNebro/dnd5e-es-compendium" rel="noopener" target="_blank">dnd5e-es-compendium</a>), con cambios de formato.
+        Lo que no forma parte del SRD aparece solo como índice con enlace a
+        <a href="https://dnd5e.wikidot.com/" rel="noopener" target="_blank">dnd5e.wikidot.com</a>.
+        Proyecto sin fines de lucro, sin relación con Wizards of the Coast.</p>
+    </footer>
+</main>
+
+<div class="wd-toast" id="wd-toast" role="status" hidden></div>
+<script type="application/json" id="wd-boot"><?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+</body>
+</html>
