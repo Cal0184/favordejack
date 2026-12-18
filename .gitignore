@@ -96,3 +96,11 @@ mapa/data/*.tmp
 
 # --- Tiendas: fotos de productos que sube el admin (van en el respaldo con media/) ---
 media/tiendas/
+
+# Caza de Pieles: carteles y encargos/pieles que escribe la web (semilla: carteles.semilla.json)
+tiendas/cazadepieles/data/carteles.json
+tiendas/cazadepieles/data/encargos.json
+tiendas/cazadepieles/data/*.lock
+tiendas/cazadepieles/data/*.tmp
+# Imágenes de las cazas del Tablón (las sube el DM o las copia Caza de Pieles al aceptar un cartel)
+media/cazas/

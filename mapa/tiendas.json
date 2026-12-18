@@ -128,5 +128,24 @@
         "image": "../media/shops/gremio/lady-gena-260.webp"
       }
     ]
+  },
+  {
+    "id": "caza-de-pieles",
+    "name": "Caza de Pieles",
+    "category": "Curtiduría · Trampas · Encargos de caza",
+    "description": "Mathius «el Curtidor» vende equipo de rastreo, trampas, cebos y medallas, compra pieles y cuelga carteles de caza.",
+    "url": "tiendas/cazadepieles/",
+    "x": 41.0,
+    "y": 16.5,
+    "barrio": "campo",
+    "enabled": true,
+    "marker": "P",
+    "theme": "hunt",
+    "sellers": [
+      {
+        "name": "Mathius «el Curtidor»",
+        "image": "../media/shops/cazadepieles/mathius-260.webp"
+      }
+    ]
   }
 ]

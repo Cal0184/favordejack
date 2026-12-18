@@ -7,7 +7,7 @@ require_once __DIR__ . '/discord.php';
 
 /*
  * Compras al instante en las tiendas temáticas (Balas y Sangre, La Dama de
- * las Llamas, La Poción Picante y La Varita Económica).
+ * las Llamas, La Poción Picante, La Varita Económica y Caza de Pieles).
  *
  * Al pulsar «Comprar» se cobra en la Banca y el objeto entra al Inventario del
  * personaje (includes/compras.php). Cada compra queda en tiendas/compras.json
@@ -21,6 +21,8 @@ const FAVOR_TIENDAS = [
     'dama-de-las-llamas' => ['dir' => 'ladamadelasllamas', 'name' => 'La Dama de las Llamas', 'armeria' => true],
     'pocion-picante' => ['dir' => 'lapocionpicante', 'name' => 'La Poción Picante'],
     'varita-economica' => ['dir' => 'lavaritaeconomica', 'name' => 'La Varita Económica'],
+    // Mathius «el Curtidor»: además del mostrador, carteles de caza y compra de pieles (includes/caza.php).
+    'caza-de-pieles' => ['dir' => 'cazadepieles', 'name' => 'Caza de Pieles'],
 ];
 const FAVOR_COMPRAS_FILE = __DIR__ . '/../tiendas/compras.json';
 /** Fotos de productos que sube el admin desde la ficha: media/tiendas/<carpeta>/<id>.webp (dato vivo, va en el respaldo). */

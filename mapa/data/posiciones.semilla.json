@@ -7,6 +7,7 @@
         "pocion-picante": {"x": 61.0, "y": 73.0},
         "varita-economica": {"x": 51.0, "y": 19.0},
         "coruvs-carozus": {"x": 36.0, "y": 31.0},
-        "tienda-del-gremio": {"x": 44.5, "y": 47.0}
+        "tienda-del-gremio": {"x": 44.5, "y": 47.0},
+        "caza-de-pieles": {"x": 41.0, "y": 16.5}
     }
 }

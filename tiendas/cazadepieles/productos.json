@@ -1,0 +1,401 @@
+[
+  {
+    "id": "cdp-polvo-huellas",
+    "name": "Polvo revelador de huellas",
+    "category": "Rastreo y detección",
+    "price": "20 Oro",
+    "lore": "Un fino polvo blanco que se dispersa sobre el suelo para revelar las huellas recientes de las criaturas.",
+    "efecto": "Durante 10 minutos tienes ventaja en las tiradas de Sabiduría (Supervivencia) para seguir rastros en un área de 10 pies.",
+    "duracion": "10 minutos",
+    "tags": [
+      "Ventaja en Supervivencia",
+      "10 pies"
+    ],
+    "description": "Un fino polvo blanco que se dispersa sobre el suelo para revelar las huellas recientes de las criaturas.\nDurante 10 minutos tienes ventaja en las tiradas de Sabiduría (Supervivencia) para seguir rastros en un área de 10 pies.\nDuración: 10 minutos.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/rastreo.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-lente-rastreador",
+    "name": "Lente de rastreador",
+    "category": "Rastreo y detección",
+    "price": "35 Oro",
+    "lore": "Una lupa reforzada con cristal de aumento. Realza pequeños rastros de pelo, plumas, sangre o marcas.",
+    "efecto": "+5 a las tiradas de Percepción o Supervivencia para buscar rastros físicos.",
+    "tags": [
+      "+5 Percepción",
+      "+5 Supervivencia"
+    ],
+    "description": "Una lupa reforzada con cristal de aumento. Realza pequeños rastros de pelo, plumas, sangre o marcas.\n+5 a las tiradas de Percepción o Supervivencia para buscar rastros físicos.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/rastreo.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-brujula-corrientes",
+    "name": "Brújula de corrientes",
+    "category": "Rastreo y detección",
+    "price": "55 Oro",
+    "lore": "Un disco metálico cuyo imán está influenciado por las fluctuaciones del aire.",
+    "efecto": "Señala la dirección aproximada de la criatura de mayor masa a 300 pies o menos, sin revelar la distancia. Consultarla cuesta una acción: obtienes «norte», «sur», «este» u «oeste» respecto al objetivo mayor.",
+    "uso": "Una acción para consultarla.",
+    "tags": [
+      "300 pies",
+      "Acción"
+    ],
+    "description": "Un disco metálico cuyo imán está influenciado por las fluctuaciones del aire.\nUso: Una acción para consultarla.\nSeñala la dirección aproximada de la criatura de mayor masa a 300 pies o menos, sin revelar la distancia. Consultarla cuesta una acción: obtienes «norte», «sur», «este» u «oeste» respecto al objetivo mayor.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/rastreo.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-antorcha-detective",
+    "name": "Antorcha del detective",
+    "category": "Rastreo y detección",
+    "price": "50 Oro",
+    "lore": "Su llama emite una luz que hace brillar la sangre fresca, como si iluminara todo lo que sucedió.",
+    "efecto": "Ventaja para investigar escenas de caza de las últimas 2 horas, con la posibilidad de conseguir más información de lo ocurrido.",
+    "tags": [
+      "Ventaja en Investigación",
+      "Últimas 2 h"
+    ],
+    "description": "Su llama emite una luz que hace brillar la sangre fresca, como si iluminara todo lo que sucedió.\nVentaja para investigar escenas de caza de las últimas 2 horas, con la posibilidad de conseguir más información de lo ocurrido.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/rastreo.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-trampa-cuerda",
+    "name": "Trampa de cuerda reforzada",
+    "category": "Trampas y mecanismos",
+    "price": "10 Oro",
+    "lore": "Una cuerda trenzada con fibras tratadas para resistir la humedad y la tensión. Al colocarla forma un lazo corredizo que salta al activarse.",
+    "efecto": "La criatura que pise el lazo hace una salvación de Destreza CD 13. Si falla, queda Restringida colgando a 1,5 m del suelo.",
+    "uso": "Una acción + prueba de Destreza CD 10 para instalarla.",
+    "duracion": "hasta que se corte",
+    "tags": [
+      "Salvación DES CD 13",
+      "Restringida"
+    ],
+    "description": "Una cuerda trenzada con fibras tratadas para resistir la humedad y la tensión. Al colocarla forma un lazo corredizo que salta al activarse.\nUso: Una acción + prueba de Destreza CD 10 para instalarla.\nLa criatura que pise el lazo hace una salvación de Destreza CD 13. Si falla, queda Restringida colgando a 1,5 m del suelo.\nDuración: hasta que se corte.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/trampa.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-trampa-foso",
+    "name": "Trampa de foso plegable",
+    "category": "Trampas y mecanismos",
+    "price": "30 Oro",
+    "lore": "Tablillas plegables que crean un pozo falso con una lona camuflada encima.",
+    "efecto": "Salvación de Destreza CD 12 para no caer. Caída de 3 m (1d6 de daño).",
+    "uso": "1 minuto para armarla.",
+    "nota": "Se puede camuflar con tierra u hojas (Supervivencia CD 13).",
+    "tags": [
+      "Salvación DES CD 12",
+      "1d6"
+    ],
+    "description": "Tablillas plegables que crean un pozo falso con una lona camuflada encima.\nUso: 1 minuto para armarla.\nSalvación de Destreza CD 12 para no caer. Caída de 3 m (1d6 de daño).\nSe puede camuflar con tierra u hojas (Supervivencia CD 13).",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/trampa.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-red-pesada",
+    "name": "Red pesada",
+    "category": "Trampas y mecanismos",
+    "price": "25 Oro",
+    "lore": "Red gruesa reforzada con plomo en los bordes, diseñada para bestias grandes.",
+    "efecto": "El objetivo hace una salvación de Fuerza CD 15 o queda Restringido. Romperla requiere una acción y superar una prueba de Fuerza CD 15.",
+    "uso": "Una acción para lanzarla.",
+    "tags": [
+      "Salvación FUE CD 15",
+      "Restringido"
+    ],
+    "description": "Red gruesa reforzada con plomo en los bordes, diseñada para bestias grandes.\nUso: Una acción para lanzarla.\nEl objetivo hace una salvación de Fuerza CD 15 o queda Restringido. Romperla requiere una acción y superar una prueba de Fuerza CD 15.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/trampa.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-trampa-olor",
+    "name": "Trampa de olor dulce",
+    "category": "Trampas y mecanismos",
+    "price": "15 Oro",
+    "lore": "Un vial que libera un aroma denso y dulce.",
+    "efecto": "Las bestias de VD 2 o menor a 30 pies o menos hacen una salvación de Sabiduría CD 12 o se acercan a investigar (no las vuelve dóciles).",
+    "uso": "Una acción para romperlo en el suelo.",
+    "duracion": "10 minutos",
+    "tags": [
+      "Salvación SAB CD 12",
+      "30 pies"
+    ],
+    "description": "Un vial que libera un aroma denso y dulce.\nUso: Una acción para romperlo en el suelo.\nLas bestias de VD 2 o menor a 30 pies o menos hacen una salvación de Sabiduría CD 12 o se acercan a investigar (no las vuelve dóciles).\nDuración: 10 minutos.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/trampa.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-trampa-antimagia",
+    "name": "Trampa antimagia simple",
+    "category": "Trampas y mecanismos",
+    "price": "40 Oro",
+    "lore": "Una runa con un mecanismo activador.",
+    "efecto": "Durante 1 minuto, en un área de 5 pies, cualquier truco (cantrip) lanzado falla automáticamente. No afecta a los conjuros de nivel 1 o superior.",
+    "uso": "Una acción para colocarla.",
+    "duracion": "1 minuto",
+    "tags": [
+      "Anula trucos",
+      "5 pies"
+    ],
+    "description": "Una runa con un mecanismo activador.\nUso: Una acción para colocarla.\nDurante 1 minuto, en un área de 5 pies, cualquier truco (cantrip) lanzado falla automáticamente. No afecta a los conjuros de nivel 1 o superior.\nDuración: 1 minuto.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/trampa.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-cebo-carne",
+    "name": "Cebo de carne enriquecida",
+    "category": "Cebos y atractivos",
+    "price": "8 Oro",
+    "lore": "Carne tratada con especias olorosas.",
+    "efecto": "Mantiene su olor 2 horas, incluso bajo la lluvia. Ventaja en Supervivencia para atraer criaturas carnívoras. Las bestias de VD 1 o menor se acercan a 30 pies si tienen hambre.",
+    "duracion": "2 horas",
+    "tags": [
+      "Carnívoros",
+      "Ventaja en Supervivencia"
+    ],
+    "description": "Carne tratada con especias olorosas.\nMantiene su olor 2 horas, incluso bajo la lluvia. Ventaja en Supervivencia para atraer criaturas carnívoras. Las bestias de VD 1 o menor se acercan a 30 pies si tienen hambre.\nDuración: 2 horas.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/cebo.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-cebo-grano",
+    "name": "Cebo de grano dulce",
+    "category": "Cebos y atractivos",
+    "price": "5 Oro",
+    "lore": "Grano húmedo con aroma dulce.",
+    "efecto": "Atrae a las criaturas herbívoras no hostiles y otorga ventaja en Interacción con animales.",
+    "tags": [
+      "Herbívoros",
+      "Ventaja con animales"
+    ],
+    "description": "Grano húmedo con aroma dulce.\nAtrae a las criaturas herbívoras no hostiles y otorga ventaja en Interacción con animales.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/cebo.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-feromonas",
+    "name": "Feromonas de rutina",
+    "category": "Cebos y atractivos",
+    "price": "15 Oro",
+    "lore": "Atrae a los animales durante la época de cría.",
+    "efecto": "Permite detectar criaturas en celo en un radio de 60 pies (Percepción con ventaja).",
+    "tags": [
+      "60 pies",
+      "Ventaja en Percepción"
+    ],
+    "description": "Atrae a los animales durante la época de cría.\nPermite detectar criaturas en celo en un radio de 60 pies (Percepción con ventaja).",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/cebo.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-cebo-pestilente",
+    "name": "Cebo pestilente",
+    "category": "Cebos y atractivos",
+    "price": "10 Oro",
+    "lore": "Olor putrefacto concentrado.",
+    "efecto": "Atrae a carroñeros y muertos vivientes.",
+    "tags": [
+      "Carroñeros",
+      "Muertos vivientes"
+    ],
+    "description": "Olor putrefacto concentrado.\nAtrae a carroñeros y muertos vivientes.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/cebo.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-cuchillos-maestro",
+    "name": "Juego de cuchillos de desollar de maestro",
+    "category": "Herramientas de desuello",
+    "price": "40 Oro",
+    "lore": "Acero afilado y mango ergonómico.",
+    "efecto": "Las tiradas de desollar en criaturas normales se hacen con ventaja y la piel se consigue en mejor calidad.",
+    "tags": [
+      "Ventaja al desollar",
+      "Mejor calidad"
+    ],
+    "description": "Acero afilado y mango ergonómico.\nLas tiradas de desollar en criaturas normales se hacen con ventaja y la piel se consigue en mejor calidad.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/desuello.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-kit-curtiduria",
+    "name": "Kit de curtiduría de viaje",
+    "category": "Herramientas de desuello",
+    "price": "15 Oro",
+    "lore": "Incluye raspadores, tensahílos y alumbre.",
+    "efecto": "En los descansos puedes curtir pieles para obtener mejores precios.",
+    "tags": [
+      "Pieles curtidas",
+      "Mejor precio"
+    ],
+    "description": "Incluye raspadores, tensahílos y alumbre.\nEn los descansos puedes curtir pieles para obtener mejores precios.",
+    "inventoryCategory": "Utilidad",
+    "fallback": "assets/placeholders/desuello.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-kit-preservacion",
+    "name": "Kit de preservación mágica",
+    "category": "Herramientas de desuello",
+    "price": "35 Oro",
+    "lore": "Una runa menor mantiene una piel fresca 24 horas sin deterioro.",
+    "efecto": "Las pieles preservadas mantienen su precio durante más tiempo.",
+    "duracion": "24 horas",
+    "tags": [
+      "Piel fresca 24 h"
+    ],
+    "description": "Una runa menor mantiene una piel fresca 24 horas sin deterioro.\nLas pieles preservadas mantienen su precio durante más tiempo.\nDuración: 24 horas.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/desuello.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-medalla-musculo",
+    "name": "Medalla del músculo",
+    "category": "Medallas",
+    "price": "100 Oro",
+    "lore": "Una medalla de bronce que pide ser apretada con fuerza.",
+    "efecto": "Puedes apretar esta medalla con fuerza en la palma de tu mano como acción. Hacerlo te da ventaja en las pruebas de Fuerza y en las tiradas de salvación de Fuerza durante 1 hora.",
+    "duracion": "1 hora",
+    "nota": "Una vez que se ha usado esta propiedad, no se puede volver a usar y la medalla deja de ser mágica.",
+    "usos": "1 uso",
+    "tags": [
+      "Ventaja en FUE",
+      "1 uso"
+    ],
+    "description": "Una medalla de bronce que pide ser apretada con fuerza.\nPuedes apretar esta medalla con fuerza en la palma de tu mano como acción. Hacerlo te da ventaja en las pruebas de Fuerza y en las tiradas de salvación de Fuerza durante 1 hora.\nDuración: 1 hora.\nUna vez que se ha usado esta propiedad, no se puede volver a usar y la medalla deja de ser mágica.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/medalla.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-medalla-caracola",
+    "name": "Medalla de la caracola",
+    "category": "Medallas",
+    "price": "80 Oro",
+    "lore": "Una medalla con una caracola grabada que huele a sal.",
+    "efecto": "Cuando usas una acción para frotar esta medalla, ganas una velocidad de nado igual a tu velocidad al caminar durante 1 hora.",
+    "duracion": "1 hora",
+    "nota": "Una vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "usos": "1 uso",
+    "tags": [
+      "Velocidad de nado",
+      "1 uso"
+    ],
+    "description": "Una medalla con una caracola grabada que huele a sal.\nCuando usas una acción para frotar esta medalla, ganas una velocidad de nado igual a tu velocidad al caminar durante 1 hora.\nDuración: 1 hora.\nUna vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/medalla.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-medalla-horizonback",
+    "name": "Medalla del Horizonback",
+    "category": "Medallas",
+    "price": "120 Oro",
+    "lore": "Una medalla pesada con la silueta de una tortuga gigante.",
+    "efecto": "Cuando te golpea un ataque, puedes usar tu reacción para aumentar tu CA en 5 hasta el comienzo de tu próximo turno, incluso contra el ataque desencadenante. Debes llevar la medalla y poder ver a la criatura que hizo el ataque.",
+    "nota": "Una vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "usos": "1 uso",
+    "tags": [
+      "+5 CA (reacción)",
+      "1 uso"
+    ],
+    "description": "Una medalla pesada con la silueta de una tortuga gigante.\nCuando te golpea un ataque, puedes usar tu reacción para aumentar tu CA en 5 hasta el comienzo de tu próximo turno, incluso contra el ataque desencadenante. Debes llevar la medalla y poder ver a la criatura que hizo el ataque.\nUna vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/medalla.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-medalla-laberinto",
+    "name": "Medalla del laberinto",
+    "category": "Medallas",
+    "price": "90 Oro",
+    "lore": "Una medalla con un laberinto diminuto inscrito en su cara.",
+    "efecto": "Cuando usas una acción para trazar el laberinto inscrito en esta medalla, obtienes ventaja en las pruebas de Sabiduría y conoces la ruta más rápida hasta el final de cualquier camino o laberinto no mágico durante 1 hora.",
+    "duracion": "1 hora",
+    "nota": "Una vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "usos": "1 uso",
+    "tags": [
+      "Ventaja en SAB",
+      "1 uso"
+    ],
+    "description": "Una medalla con un laberinto diminuto inscrito en su cara.\nCuando usas una acción para trazar el laberinto inscrito en esta medalla, obtienes ventaja en las pruebas de Sabiduría y conoces la ruta más rápida hasta el final de cualquier camino o laberinto no mágico durante 1 hora.\nDuración: 1 hora.\nUna vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/medalla.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-medalla-pastel",
+    "name": "Medalla del pastel de carne",
+    "category": "Medallas",
+    "price": "70 Oro",
+    "lore": "Mientras es mágica, esta medalla está ligeramente tibia al tacto (como recién salida del horno) y huele levemente a masa de pastel horneada.",
+    "efecto": "Obtienes 2d4 + 2 puntos de golpe temporales cuando usas una acción para presionar esta medalla contra tu boca.",
+    "nota": "Una vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "usos": "1 uso",
+    "tags": [
+      "2d4+2 PG temporales",
+      "1 uso"
+    ],
+    "description": "Mientras es mágica, esta medalla está ligeramente tibia al tacto (como recién salida del horno) y huele levemente a masa de pastel horneada.\nObtienes 2d4 + 2 puntos de golpe temporales cuando usas una acción para presionar esta medalla contra tu boca.\nUna vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/medalla.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-medalla-humedales",
+    "name": "Medalla de los humedales",
+    "category": "Medallas",
+    "price": "80 Oro",
+    "lore": "Una medalla con el borde ondulado como la orilla de un pantano.",
+    "efecto": "Cuando usas una acción para trazar el borde de esta medalla, el terreno difícil no te cuesta movimiento adicional durante 1 hora.",
+    "duracion": "1 hora",
+    "nota": "Una vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "usos": "1 uso",
+    "tags": [
+      "Ignora terreno difícil",
+      "1 uso"
+    ],
+    "description": "Una medalla con el borde ondulado como la orilla de un pantano.\nCuando usas una acción para trazar el borde de esta medalla, el terreno difícil no te cuesta movimiento adicional durante 1 hora.\nDuración: 1 hora.\nUna vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/medalla.svg",
+    "available": true
+  },
+  {
+    "id": "cdp-medalla-ingenio",
+    "name": "Medalla de ingenio",
+    "category": "Medallas",
+    "price": "100 Oro",
+    "lore": "Una medalla fina, fría como una idea repentina.",
+    "efecto": "Puedes presionar esta medalla contra tu sien como acción. Hacerlo te da ventaja en las pruebas de Inteligencia y en las tiradas de salvación de Inteligencia durante 1 hora.",
+    "duracion": "1 hora",
+    "nota": "Una vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "usos": "1 uso",
+    "tags": [
+      "Ventaja en INT",
+      "1 uso"
+    ],
+    "description": "Una medalla fina, fría como una idea repentina.\nPuedes presionar esta medalla contra tu sien como acción. Hacerlo te da ventaja en las pruebas de Inteligencia y en las tiradas de salvación de Inteligencia durante 1 hora.\nDuración: 1 hora.\nUna vez que se ha utilizado esta propiedad, no se puede volver a utilizar y la medalla deja de ser mágica.",
+    "inventoryCategory": "Objeto mágico",
+    "fallback": "assets/placeholders/medalla.svg",
+    "available": true
+  }
+]
