@@ -34,11 +34,15 @@ function favor_backup_paths(): array
         'tiendas/descuentos.json',
         'tiendas/compras.json',
         'tiendas/lavaritaeconomica/productos.json',
+        'tiendas/cazadepieles/data/',
         'regulaciones/data/regulations.json',
         'cronicas/data/cronicas.json',
         'mapa/tiendas.json',
         'mapa/data/posiciones.json',
         'admin/data/',
+        // Biblioteca privada de Wikidot (PR #36): va también aquí para que subir otra
+        // sección no la saque del respaldo. Si la carpeta no existe, se salta.
+        'wikidot/privado/',
     ];
 }
 

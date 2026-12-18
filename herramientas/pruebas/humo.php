@@ -98,7 +98,7 @@ $publicas = [
     'bancadigital/', 'archivosdelgremio/', 'archivosdelgremio/relaciones.php',
     'inventario/', 'tablon/', 'regulaciones/', 'regulaciones/parches.php', 'cronicas/', 'mapa/', 'rolldice/', 'armeria/',
     'tiendas/lavaritaeconomica/', 'tiendas/lapocionpicante/', 'tiendas/ladamadelasllamas/', 'tiendas/balas-y-sangre/',
-    'tiendas/emporio/', 'tiendas/gremio/',
+    'tiendas/emporio/', 'tiendas/gremio/', 'tiendas/cazadepieles/',
 ];
 
 $anon = new Navegador($base);
@@ -110,6 +110,8 @@ $estado = api($anon, 'bancadigital/api.php?action=state');
 prueba('Banca devuelve jugadores y personajes', !empty($estado['players']) && !empty($estado['characters']));
 api($anon, 'inventario/api.php?action=bootstrap');
 api($anon, 'armeria/api.php?action=catalogo');
+$caza = api($anon, 'tiendas/cazadepieles/api.php?action=estado');
+prueba('Caza de Pieles muestra sus carteles (sin secretos del DM)', !empty($caza['carteles']) && !isset($caza['pendientes']) && !isset($caza['carteles'][0]['secreto']));
 
 echo "\n3. Páginas de admin sin sesión: no deben abrirse\n";
 foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'admin/migraciones.php', 'admin/identidad.php', 'admin/fusion.php', 'tiendas/descuentos.php', 'timetoplay/'] as $p) {
@@ -126,6 +128,7 @@ if ($produccion) {
         'herramientas/datos-vivos.txt', 'version.txt', 'CLAUDE.md', 'docs/ARQUITECTURA.md', 'armeria/data/armamento.json',
         'inventario/CHECKSUMS-SHA256.txt', '.git/config', 'config.example.php',
         'instalar/migrar.php', 'instalar/migraciones/001-esquema-inicial.php',
+        'tiendas/cazadepieles/data/carteles.json', 'tiendas/cazadepieles/data/encargos.json',
     ];
     foreach ($privados as $p) {
         [$c, $b] = $anon->pedir($p);
@@ -167,6 +170,25 @@ prueba('no puede tocar el inventario de otro jugador (403)', $c === 403, "códig
 prueba('sin CSRF válido se rechaza (403)', $c === 403, "código $c");
 [$c] = $jug->pedir('admin/verificar.php');
 prueba('un jugador no entra al panel de admin (403)', $c === 403, "código $c");
+
+// Caza de Pieles: aceptar un encargo crea su misión en el Tablón; al dejarlo, se cancela.
+pagina($jug, 'tiendas/cazadepieles/');
+$cazaApi = 'tiendas/cazadepieles/api.php';
+[$c] = $jug->pedir($cazaApi, ['action' => 'aceptar', 'cartel' => 'zorro', 'character' => $propio], ['X-CSRF-Token: token-falso']);
+prueba('Caza de Pieles: sin CSRF válido se rechaza (403)', $c === 403, "código $c");
+[$c, $b] = $jug->pedir($cazaApi, ['action' => 'aceptar', 'cartel' => 'zorro', 'character' => $ajeno], ['X-CSRF-Token: ' . $csrf]);
+prueba('Caza de Pieles: no acepta encargos con un personaje ajeno', $c === 400 && str_contains($b, '"ok":false'), "código $c");
+$r = api($jug, $cazaApi, ['action' => 'aceptar', 'cartel' => 'zorro', 'character' => $propio], ['X-CSRF-Token: ' . $csrf]);
+$mision = 0;
+foreach (($r['carteles'] ?? []) as $ct) if (($ct['id'] ?? '') === 'zorro') $mision = (int)($ct['activa']['mision'] ?? 0);
+prueba('Caza de Pieles: el encargo queda como misión en curso', $mision > 0);
+if ($mision) {
+    $tab = api($jug, 'tablon/?datos=1');
+    $enTablon = false;
+    foreach (($tab['missions'] ?? []) as $m) if ((int)($m['id'] ?? 0) === $mision) $enTablon = true;
+    prueba('Caza de Pieles: la misión aparece en el Tablón', $enTablon);
+    api($jug, $cazaApi, ['action' => 'salir', 'mision' => $mision, 'character' => $propio], ['X-CSRF-Token: ' . $csrf]);
+}
 
 echo "\n5. DM (admin)\n";
 $dm = new Navegador($base);

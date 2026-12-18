@@ -24,6 +24,8 @@ mapa/data/posiciones.json
 regulaciones/data/regulations.json
 tiendas/compras.json
 tiendas/descuentos.json
+tiendas/cazadepieles/data/carteles.json
+tiendas/cazadepieles/data/encargos.json
 tiendas/emporio/Cartas/   en-git  (contenido en Git, pero el admin retira cartas en el servidor: no se sube)
 tiendas/emporio/data/catalog.json
 tiendas/emporio/data/huellas.json
