@@ -238,7 +238,7 @@
             </section>${extrasPrivadas('clases')}`;
     }
 
-    async function vistaClase(id, ancla) {
+    async function vistaClase(id) {
         pestañas('clases');
         const c = (await cargar('clases')).srd.find((x) => x.id === id);
         if (!c) return error('No encontré esa clase.');
@@ -252,11 +252,6 @@
                 ${indice(c.otras, `Subclases de ${c.n} en la wiki`, new Set(), 'clases')}
                 <footer>${enlaceOriginal(c.wikidot)}</footer>
             </article>`;
-        if (ancla) {
-            const el = document.getElementById(ancla);
-            if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('wd-resalte'); return true; }
-        }
-        return false;
     }
 
     /* -------------------------------------------------------------- razas, trasfondos, dotes */
@@ -691,13 +686,13 @@
     }
 
     /* -------------------------------------------------------------- búsqueda global */
-    const BUSCABLES = ['conjuros', 'objetos', 'reglas', 'clases', 'razas', 'trasfondos', 'dotes'];
+    const BUSCABLES = ['conjuros', 'objetos', 'monstruos', 'reglas', 'clases', 'razas', 'trasfondos', 'dotes'];
     async function vistaBuscar(texto) {
         pestañas('');
         titulo('Buscar');
         const t = norm(texto.trim());
         if (t.length < 2) { $vista.innerHTML = '<p class="wd-vacio">Escribe al menos dos letras.</p>'; return; }
-        const datos = await Promise.all(BUSCABLES.map((c) => cargar(c).catch(() => null)));
+        const [idx, ...datos] = await Promise.all(['indice', ...BUSCABLES].map((c) => cargar(c).catch(() => null)));
         const res = [];
         BUSCABLES.forEach((cat, i) => {
             const d = datos[i]; if (!d) return;
@@ -713,6 +708,12 @@
         privadas.forEach((e) => { if (norm(e.n).includes(t) || norm(e.en).includes(t)) res.push({ cat: e.cat, x: e, p: 1, priv: true }); });
         res.sort((a, b) => a.p - b.p || a.x.n.localeCompare(b.x.n, 'es'));
         const top = res.slice(0, 80);
+        // Encabezados dentro de los textos (reglas, rasgos de clase, rasgos de monstruos…).
+        const titulos = ((idx && idx.h) || []).filter((h) => norm(h[3]).includes(t))
+            .sort((a, b) => (norm(b[3]).startsWith(t) - norm(a[3]).startsWith(t)) || a[3].length - b[3].length || a[3].localeCompare(b[3], 'es'));
+        const enTextos = titulos.length ? `<h2 class="wd-subt">En los textos <small>${titulos.length}${titulos.length > 60 ? ' (se muestran 60)' : ''}</small></h2>
+            <ul class="wd-resultados">${titulos.slice(0, 60).map(([cat, id, a, tit, padre]) => `<li><a href="#/${cat}/${esc(id)}/${esc(a)}">${esc(tit)}</a>
+                <span class="wd-tag">${esc(CAT[cat] ? CAT[cat].n : cat)}</span> <small>en ${esc(padre)}</small></li>`).join('')}</ul>` : '';
         $vista.innerHTML = `${migas([[`Buscar «${texto.trim()}»`]])}
             ${top.length ? `<p class="wd-cuenta">${res.length} resultados${res.length > 80 ? ' (se muestran 80)' : ''}</p><ul class="wd-resultados">${top.map(({ cat, x, ext, priv }) => priv
                 ? `<li><a href="#/p/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · tu biblioteca</span></li>`
@@ -720,8 +721,9 @@
                 ? `<li><a href="#/p/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · índice</span></li>`
                 : ext
                 ? `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · wiki ↗</span></li>`
-                : `<li><a href="#/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)}</span>${x.nivel !== undefined ? ` <small>${esc(NIVEL(x.nivel))}</small>` : ''}${x.rareza ? ` <small>${esc(x.rareza)}</small>` : ''}</li>`).join('')}</ul>`
-                : '<p class="wd-vacio">Sin resultados.</p>'}`;
+                : `<li><a href="#/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)}</span>${x.nivel !== undefined ? ` <small>${esc(NIVEL(x.nivel))}</small>` : ''}${x.rareza ? ` <small>${esc(x.rareza)}</small>` : ''}${x.vd !== undefined ? ` <small>VD ${esc(x.vd)} · ${esc(x.tipo)}</small>` : ''}</li>`).join('')}</ul>`
+                : (enTextos ? '' : '<p class="wd-vacio">Sin resultados.</p>')}
+            ${enTextos}`;
     }
 
     /* -------------------------------------------------------------- dados */
@@ -762,14 +764,39 @@
         }, 250);
     });
 
+    // Salta a un ancla del artículo (#/reglas/combate/h-agarre) y la resalta un momento.
+    function irAncla(marca) {
+        const el = marca ? document.getElementById(marca) : null;
+        if (!el || !$vista.contains(el)) return false;
+        el.scrollIntoView({ block: 'start' });
+        el.classList.remove('wd-resalte');
+        void el.offsetWidth; // reinicia la animación
+        el.classList.add('wd-resalte');
+        return true;
+    }
+    // Encabezados de los textos con id estable («h-» + texto sin tildes), igual que herramientas/indice.py.
+    function anclarTitulos(raiz) {
+        const usadas = new Set();
+        raiz.querySelectorAll('.wd-texto h2, .wd-texto h3, .wd-texto h4, .wd-texto h5').forEach((h) => {
+            const base = `h-${ancla(h.textContent)}`;
+            let a = base;
+            for (let k = 2; usadas.has(a); k++) a = `${base}-${k}`;
+            usadas.add(a);
+            if (!h.id) h.id = a;
+        });
+    }
+
     let ultimaVista = '';
     async function router() {
         const partes = (location.hash || '#/').split('/');
-        const [, cat = '', id = '', ancla = ''] = partes;
+        const [, cat = '', id = '', marca = ''] = partes;
         const vista = `${cat}/${id}`;
+        const conMarca = Boolean(CAT[cat] && id && marca);
+        // Mismo artículo con otra ancla: solo se desplaza.
+        if (conMarca && vista === ultimaVista && irAncla(marca)) return;
         try {
             await cargarPrivadas();
-            if (cat === 'p') await vistaPrivada(id, ancla, partes[4] === 'editar');
+            if (cat === 'p') await vistaPrivada(id, marca, partes[4] === 'editar');
             else if (cat === 'nueva') await vistaPrivada(id, '', true);
             else if (cat === 'biblioteca') await vistaBiblioteca();
             else if (cat === 'buscar') {
@@ -778,26 +805,21 @@
                 await vistaBuscar(t);
             } else if (!cat) await vistaInicio();
             else if (cat === 'conjuros') await (id ? vistaConjuro(id) : vistaConjuros());
-            else if (cat === 'clases') {
-                if (id && vista === ultimaVista && ancla) {
-                    const el = document.getElementById(ancla);
-                    if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('wd-resalte'); return; }
-                }
-                ultimaVista = vista;
-                const enAncla = id ? await vistaClase(id, ancla) : (await vistaClases(), false);
-                if (!enAncla) window.scrollTo(0, 0);
-                return;
-            } else if (['razas', 'trasfondos', 'dotes'].includes(cat)) await vistaSimple(cat, id);
+            else if (cat === 'clases') await (id ? vistaClase(id) : vistaClases());
+            else if (['razas', 'trasfondos', 'dotes'].includes(cat)) await vistaSimple(cat, id);
             else if (cat === 'objetos') await (id ? vistaObjeto(id) : vistaObjetos());
+            else if (cat === 'monstruos') await (id ? vistaMonstruo(id) : vistaMonstruos());
             else if (cat === 'reglas') await vistaReglas(id);
             else if (cat === 'varios') await vistaVarios();
             else await vistaInicio();
+            anclarTitulos($vista);
         } catch (err) {
             console.error(err);
             error('No pude abrir esta parte del compendio. Revisa tu conexión e inténtalo de nuevo.');
         }
         ultimaVista = vista;
-        if (cat !== 'buscar') window.scrollTo(0, 0);
+        if (cat === 'buscar') return;
+        if (!(conMarca && irAncla(marca))) window.scrollTo(0, 0);
     }
     window.addEventListener('hashchange', router);
     router();

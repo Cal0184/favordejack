@@ -151,6 +151,36 @@
 .wd-resalte{animation:wd-brillo 1.6s ease-out}
 @keyframes wd-brillo{from{background:rgba(228,194,127,.65)}to{background:rgba(120,80,30,.06)}}
 
+/* ---------------------------------------------------------------- bestiario
+   Perfil al estilo del libro: líneas rojas que se afinan, nombres de rasgos en cursiva. */
+.wd-lista-mon .wd-mon-en{display:block;color:var(--wd-muted);font-size:.8rem;font-style:italic;font-weight:400}
+.wd-lista .wd-c-num,.wd-lista .wd-c-vd{text-align:right;white-space:nowrap}
+.wd-mon{max-width:900px}
+.wd-mon-bloque,.wd-mon-car{position:relative;padding:8px 0 6px}
+.wd-mon-bloque::before,.wd-mon-car::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;
+    background:linear-gradient(90deg,#8e2a19,rgba(142,42,25,.55) 60%,rgba(142,42,25,0))}
+.wd-mon-bloque p{margin:2px 0}
+.wd-mon-bloque strong{color:var(--wd-red)}
+.wd-mon-car{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center}
+.wd-mon-car div{display:flex;flex-direction:column;align-items:center;gap:1px}
+.wd-mon-car strong{font:600 .8rem var(--wd-title);letter-spacing:.06em;color:var(--wd-red)}
+.wd-mon-car span:not(.wd-dado){font-size:1.15rem;font-weight:600}
+.wd-mon-texto{position:relative;padding-top:10px}
+.wd-mon-texto::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#8e2a19,rgba(142,42,25,.55) 60%,rgba(142,42,25,0))}
+.wd-mon-sec{margin:18px 0 8px!important;padding-bottom:3px;border-bottom:1px solid #8e2a19;font:600 1.2rem var(--wd-title)!important;color:var(--wd-red)}
+.wd-mon-item{margin:0 0 4px;padding:2px 6px;border-radius:4px;scroll-margin-top:70px}
+.wd-mon-item p{margin:0 0 .45em}
+/* Opciones de un rasgo (los alientos de los dragones): con sangría, como en el SRD. */
+.wd-mon-item p:not(:first-child):has(> strong:first-child){padding-left:16px}
+.wd-mon-n{color:var(--wd-parch-ink)}
+.wd-mon-variante,.wd-mon-desc{margin:16px 0 8px;padding:10px 14px;border:1px solid #b99a5c;border-radius:var(--wd-r);background:rgba(120,80,30,.08)}
+.wd-mon-variante h3,.wd-mon-desc h3{margin:0 0 6px;font:600 1.05rem var(--wd-title);color:var(--wd-red)}
+.wd-mon-desc{font-style:italic}
+.wd-dado.wd-mod{padding:0 4px}
+.wd-dado.wd-mod::before{content:none}
+.wd-texto h2[id],.wd-texto h3[id],.wd-texto h4[id],.wd-texto h5[id]{scroll-margin-top:70px;border-radius:4px}
+.wd-body kbd{display:inline-block;padding:0 5px;border:1px solid var(--wd-gold-line);border-bottom-width:2px;border-radius:4px;font:600 .82rem var(--wd-font);color:var(--wd-gold-2);background:rgba(0,0,0,.3)}
+
 /* ---------------------------------------------------------------- índice externo */
 .wd-indice{margin-top:22px}
 .wd-indice h2{margin:0 0 4px;font:600 1.15rem var(--wd-title);letter-spacing:.04em;color:var(--wd-gold-2)}
@@ -214,5 +244,6 @@
     .wd-lateral{position:static;max-height:none;flex-direction:row;flex-wrap:wrap}
     .wd-lateral strong{width:100%}
     .wd-lista th:nth-child(4),.wd-lista td:nth-child(4),.wd-lista th:nth-child(5),.wd-lista td:nth-child(5){display:none}
+    .wd-mon-car{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px}
 }
 @media(prefers-reduced-motion:reduce){.wd-carta{transition:none}.wd-resalte{animation:none}}

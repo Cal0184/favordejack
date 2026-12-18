@@ -141,7 +141,33 @@ function favor_head(string $title = '', string $description = ''): void
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=EB+Garamond:wght@400;600&display=swap">
 <link rel="stylesheet" href="<?= favor_h(favor_static('assets/favor-ui.css')) ?>">
 <script src="<?= favor_h(favor_static('assets/favor-ui.js')) ?>" defer></script>
+<?= favor_consulta_tags() ?>
 <?php
+}
+
+/**
+ * Consulta rápida de la Wikidot en todas las páginas: fichas emergentes de conjuros,
+ * objetos, estados y monstruos, y el buscador Ctrl + K (wikidot/assets/consulta.js).
+ * Si la Wikidot no está en el servidor no se añade nada. Las direcciones de los datos
+ * llevan la fecha de cada archivo, igual que wd_datos_url(), para que el navegador
+ * reutilice lo que ya bajó en la Wikidot.
+ */
+function favor_consulta_tags(): string
+{
+    $raiz = dirname(__DIR__) . '/wikidot';
+    if (!is_file($raiz . '/assets/consulta.js') || !is_file($raiz . '/data/indice.json')) {
+        return '';
+    }
+    $versiones = [];
+    foreach (['indice', 'conjuros', 'objetos', 'monstruos', 'reglas', 'clases', 'razas', 'trasfondos', 'dotes'] as $nombre) {
+        $archivo = $raiz . '/data/' . $nombre . '.json';
+        if (is_file($archivo)) {
+            $versiones[$nombre] = (int)filemtime($archivo);
+        }
+    }
+    $cfg = (string)json_encode(['base' => favor_base_path(), 'v' => $versiones], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    return '<link rel="stylesheet" href="' . favor_h(favor_static('wikidot/assets/consulta.css')) . "\">\n"
+        . '<script src="' . favor_h(favor_static('wikidot/assets/consulta.js')) . '" data-consulta="' . favor_h($cfg) . "\" defer></script>\n";
 }
 
 function favor_nav_icon(string $name): string

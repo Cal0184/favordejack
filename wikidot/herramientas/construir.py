@@ -205,16 +205,27 @@ def duracion(t):
 
 # ------------------------------------------------------------------ conjuros
 
+# La traducción de la comunidad repite algunos nombres; se usa el del SRD 5.1 oficial en español.
+NOMBRES_CONJUROS = {
+    'Arcane Hand': 'Mano arcana',  # la comunidad la llama «Mano de mago», igual que Mage Hand
+}
+
+
 def construir_conjuros():
     es = cargar_es('spells')
     idx = {norm_en(k): k for k in es}
     datos = cargar_db('Spells')
     salida = []
+    usados = {}
     for s in datos:
         k = idx.get(norm_en(s['name']))
         e = es[k] if k else None
-        nombre = e['name'] if e else s['name']
+        nombre = NOMBRES_CONJUROS.get(s['name']) or (e['name'] if e else s['name'])
         ident = slug(nombre)
+        if ident in usados:  # dos conjuros con la misma dirección: uno taparía al otro
+            sys.exit(f'Conjuros con el mismo nombre: {usados[ident]} y {s["name"]} → «{nombre}». '
+                     'Añade uno a NOMBRES_CONJUROS.')
+        usados[ident] = s['name']
         registrar('spells', nombre, f'conjuros:{ident}')
         salida.append({'_e': e, '_s': s, 'id': ident, 'n': nombre})
 
