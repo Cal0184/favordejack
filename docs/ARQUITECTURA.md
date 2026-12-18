@@ -34,7 +34,7 @@ bancadigital/         Banca Digital: app.php (página, ~2800 líneas con CSS/JS 
 archivosdelgremio/    Archivos del Gremio: expedientes, misiones (biblioteca), relaciones.php, hoja.php, importar-ficha.php
 inventario/           Inventario por personaje: index.php, api.php, assets/
 tablon/               Tablón de misiones (y «Caza de cabezas»)
-tiendas/              5 tiendas antiguas + Emporio de Ecix's (emporio/) + Tienda del Gremio (gremio/); comprar.php, descuentos.php
+tiendas/              5 tiendas antiguas + Emporio de Ecix's (emporio/) + Tienda del Gremio (gremio/) + Caza de Pieles (cazadepieles/); comprar.php, descuentos.php
 armeria/              Armas y Armaduras (compendio, admin) + data/armamento.json + img/armas/
 regulaciones/         Reglamento (data/regulations.json) + Patch Notes
 cronicas/             Línea temporal (data/cronicas.json, media/cronicas/)
@@ -59,6 +59,7 @@ respaldos/            Paquetes de exportación (fuera de Git)
 | Tiendas antiguas | `tiendas/<tienda>/`, `tiendas/comprar.php`, `includes/tiendas.php` | Catálogo fijo y compra → cobra en Banca + objeto en Inventario | `productos.json` (lectura), `tiendas/compras.json`, `tiendas/descuentos.json` + BD | Comprar: dueño o admin |
 | Emporio | `tiendas/emporio/` | Cartas con stock, pedidos, duplicados de imagen | `data/catalog.json` (stock), `data/pedidos.json`, `huellas*.json` + BD | Comprar: dueño o admin; gestionar: admin |
 | Tienda del Gremio | `tiendas/gremio/`, `includes/gremio.php` | Comprar del almacén y vender al gremio | `GremioAlmacen`, `GremioTarifa`, `GremioOferta`, `GremioRegistro` | Dueño o admin |
+| Caza de Pieles | `tiendas/cazadepieles/`, `includes/caza.php` | Mostrador (motor común), carteles de caza que crean misiones del Tablón, compra de pieles tasadas por el DM, trofeos | `data/carteles.json`, `data/encargos.json` (semilla `carteles.semilla.json`) + `Mision`, `MisionPersonaje`, `MisionPago`, `InventarioItem`, Banca | Aceptar/unirse/ofrecer: dueño o admin; terminar, tasar y editar carteles: admin |
 | Descuentos del DM | `includes/descuentos.php`, `tiendas/descuentos.php` | Un descuento por personaje y tienda | `tiendas/descuentos.json` | Admin |
 | Tablón de misiones | `tablon/`, `includes/tablon.php`, `includes/recompensas.php` | Misiones (borrador → tablón → en curso → completada), pago automático de recompensas | `Mision`, `MisionPersonaje`, `MisionPago` | Ver: público; gestionar: admin |
 | Armas y Armaduras | `armeria/`, `includes/armeria.php` | Compendio de armas con atributo de ataque | `Arma*` (8 tablas), importa `data/armamento.json` | Ver: público; editar: admin |

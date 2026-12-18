@@ -34,6 +34,7 @@ location ^~ /archivosdelgremio/fichas/  { deny all; }
 location ^~ /cronicas/data/             { deny all; }
 location ^~ /regulaciones/data/         { deny all; }
 location ^~ /tiendas/emporio/data/      { deny all; }
+location ^~ /tiendas/cazadepieles/data/ { deny all; }
 
 location = /config.local.php            { deny all; }
 location = /config.example.php          { deny all; }
