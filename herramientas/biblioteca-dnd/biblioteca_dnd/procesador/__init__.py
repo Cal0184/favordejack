@@ -31,6 +31,17 @@ VERSION_PROCESADOR = 3
 TIPOS = {".html": "html", ".htm": "html", ".xhtml": "html", ".md": "md", ".markdown": "md",
          ".txt": "txt", ".pdf": "pdf"}
 
+
+def archivos_entrada(carpeta: Path) -> list[Path]:
+    """Archivos que se procesan: los de TIPOS, menos los que (o cuya carpeta) empiezan por «_», «.» o «~$»."""
+    if not carpeta.exists():
+        return []
+    return sorted(
+        p for p in carpeta.rglob("*")
+        if p.is_file() and p.suffix.lower() in TIPOS
+        and not any(parte.startswith(("_", ".", "~$")) for parte in p.relative_to(carpeta).parts)
+    )
+
 PALABRAS_EN = set("the and of to you your a in is that it for on with as can this be or an if each its are "
                   "creature target spell damage".split())
 PALABRAS_ES = set("el la de que y en los las un una por con para se su al del lo como es o sus "
@@ -180,11 +191,7 @@ class Procesador:
                 self.log.info("  La herramienta cambió desde la última vez: se procesa todo de nuevo.")
             forzar = True
             self.registro["version"] = VERSION_PROCESADOR
-        archivos = sorted(
-            p for p in self.carpeta_entrada.rglob("*")
-            if p.is_file() and p.suffix.lower() in TIPOS
-            and not any(parte.startswith(("_", ".", "~$")) for parte in p.relative_to(self.carpeta_entrada).parts)
-        )
+        archivos = archivos_entrada(self.carpeta_entrada)
         cuenta: Counter = Counter()
         self.log.info(f"Fase 2 · Procesando {len(archivos)} archivos de «{self.carpeta_entrada.name}»…")
         if not archivos:

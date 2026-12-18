@@ -162,7 +162,7 @@ def cmd_todo(cfg, log, args) -> int:
 
 def lineas_estado(cfg) -> list[str]:
     from .indexador import cargar_indice
-    from .procesador import TIPOS
+    from .procesador import TIPOS, archivos_entrada
 
     l = [f"Biblioteca D&D {__version__} · {cfg.base}",
          f"Configuración: {cfg.archivo.name if cfg.archivo else 'valores por defecto (no hay config.toml)'}"]
@@ -176,8 +176,7 @@ def lineas_estado(cfg) -> list[str]:
         l.append("Índice de la wiki: todavía no (opción 1 del menú)")
 
     entrada = cfg.ruta("entrada")
-    tipos = Counter(p.suffix.lower().lstrip(".") for p in entrada.rglob("*")
-                    if p.is_file() and p.suffix.lower() in TIPOS) if entrada.exists() else Counter()
+    tipos = Counter(TIPOS[p.suffix.lower()] for p in archivos_entrada(entrada))
     l.append(f"Archivos en «entrada»: {sum(tipos.values())}"
              + (f" ({', '.join(f'{k} {v}' for k, v in sorted(tipos.items()))})" if tipos else ""))
 

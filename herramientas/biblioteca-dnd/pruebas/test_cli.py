@@ -40,6 +40,8 @@ class Ordenes(unittest.TestCase):
         with contextlib.redirect_stdout(salida):
             self.assertEqual(cli.main(["--config", self.config, "estado"]), 0)
         texto = salida.getvalue()
+        # _LEEME.txt (lo escribe «preparar») no cuenta: la fase 2 no lo procesa.
+        self.assertIn("Archivos en «entrada»: 3 (html 1, md 1, txt 1)", texto)
         self.assertIn("Entradas procesadas: 3", texto)
         self.assertIn("Traducidas: 3", texto)
         self.assertTrue((self.tmp / "diccionario" / "personal.json").exists())
