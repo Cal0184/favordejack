@@ -77,6 +77,8 @@ function favor_caza_actualizar(string $file, callable $change): mixed
     if (!$lock) throw new RuntimeException('No pude abrir el candado de los datos de Mathius. En aaPanel, la carpeta tiendas/cazadepieles/data/ necesita permiso 755 y dueño www.');
     try {
         flock($lock, LOCK_EX);
+        // Antes de tocar la base: si luego no se pudiera guardar, quedaría una misión sin su cartel.
+        if (!is_writable($dir)) throw new RuntimeException('No puedo escribir en tiendas/cazadepieles/data/. En aaPanel: permiso 755 y dueño www.');
         $data = favor_caza_leer($file);
         $result = null;
         $data = $change($data, $result);
