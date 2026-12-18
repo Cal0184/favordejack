@@ -77,6 +77,19 @@
         return `<img class="${extra}" src="${esc(src)}" alt="${esc(character.name || '')}" loading="lazy" onerror="this.outerHTML='<div class=&quot;placeholder-art&quot; aria-hidden=&quot;true&quot;>✦</div>'">`;
     }
 
+    // Descarga del retrato a tamaño completo (cualquiera que vea el expediente).
+    function portraitDownloadName(c, src) {
+        const ext = (String(src).split(/[?#]/)[0].match(/\.(webp|png|jpe?g|gif)$/i) || ['', 'webp'])[1].toLowerCase();
+        const base = String(c?.name || 'retrato').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'retrato';
+        return `${base}.${ext}`;
+    }
+    function portraitDownloadLink(c, buttonClass = 'portrait-download') {
+        const src = resolveAssetSrc(c?.portrait || c?.icon || '');
+        if (!src) return '';
+        return `<a class="${buttonClass}" href="${esc(src)}" download="${esc(portraitDownloadName(c, src))}" title="Descargar el retrato de ${esc(c.name || '')}">⤓ Descargar retrato</a>`;
+    }
+
     // El historial usa un diálogo independiente: no modifica las dimensiones del folio.
     function portraitHistory(c) {
         const list = Array.isArray(c?.imageHistory) ? c.imageHistory : [];
@@ -298,36 +311,57 @@
             };
         }catch(e){showToast(e.message,true)}
     }
-    const inbox=document.createElement('button');
-    async function refreshInbox(open=false){
-        try{
-            const {items}=await archiveApi('list');
-            inbox.textContent='Solicitudes de edición ('+items.length+')';
-            if(!open)return;
-            archiveOpen('Solicitudes de edición',items.length?items.map((p,i)=>`<article><strong>${esc(p.name)}</strong> · ${esc(p.author)}
-              ${Object.entries(p.changes).map(([k,v])=>{
-                const old=k==='portrait'?characters.find(c=>c.id===p.id)?.portrait:p.before[k];
-                const print=x=>!x?'—':k==='portrait'?'<img alt="Retrato" src="'+esc(x)+'">':esc(x);
-                return '<h3>'+esc(archiveLabels[k])+'</h3><div class="diff"><span><b>Actual al enviar</b>'+print(old)+'</span><span><b>Propuesta</b>'+print(k==='portrait'?p.preview:v)+'</span></div>';
-              }).join('')}
-              <footer><button class="ink-button" data-i="${i}" value="approve">Aprobar</button><button class="ink-button subtle" data-i="${i}" value="reject">Rechazar</button></footer>
-              <p role="alert"></p></article>`).join(''):'<p>No hay solicitudes pendientes.</p>');
-            $$('[data-i]',archiveDialog).forEach(btn=>btn.onclick=async()=>{
-                const p=items[btn.dataset.i],article=btn.closest('article');
-                if(!confirm((btn.value==='approve'?'¿Aprobar':'¿Rechazar')+' los cambios de '+p.name+'?'))return;
-                const fd=new FormData();fd.set('request',p.request);
-                $$('button',article).forEach(b=>b.disabled=true);
-                try{
-                    await archiveApi(btn.value,p.id,fd);
-                    if(btn.value==='approve')location.reload();else refreshInbox(true);
-                }catch(e){$('[role=alert]',article).textContent=e.message;$$('button',article).forEach(b=>b.disabled=false)}
+    // Propuestas de los jugadores: se revisan dentro de la Mesa del Archivero
+    // (pestaña «Propuestas de jugadores»); la pestaña lateral muestra cuántas hay.
+    function setRequestBadges(n) {
+        const count = $('#adminRequestCount');
+        if (count) { count.textContent = n; count.hidden = !n; }
+        const tab = $('.book-tab.admin-tab');
+        if (tab) {
+            let badge = $('.admin-tab-count', tab);
+            if (!badge) { badge = document.createElement('span'); badge.className = 'admin-tab-count'; tab.append(badge); }
+            badge.textContent = n; badge.hidden = !n;
+            badge.title = n + (n === 1 ? ' propuesta pendiente' : ' propuestas pendientes');
+        }
+    }
+    async function refreshInbox() {
+        const list = $('#adminRequestList');
+        try {
+            const {items} = await archiveApi('list');
+            setRequestBadges(items.length);
+            if (!list) return;
+            list.innerHTML = items.length ? items.map((p, i) => {
+                const c = characters.find(x => x.id === p.id);
+                const thumb = c ? resolveAssetSrc(c.thumb || c.portrait || c.icon) : '';
+                const n = Object.keys(p.changes).length;
+                return `<article class="admin-request">
+                    <header>${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy">` : '<span class="admin-thumb admin-thumb-empty" aria-hidden="true">✦</span>'}
+                        <div><h3>${esc(p.name)}</h3><p>Propuesta de ${esc(p.author)} · ${n} ${n === 1 ? 'cambio' : 'cambios'}</p></div></header>
+                    ${Object.entries(p.changes).map(([k, v]) => {
+                        const old = k === 'portrait' ? resolveAssetSrc(c?.portrait || '') : p.before[k];
+                        const print = x => !x ? '—' : k === 'portrait' ? '<img alt="Retrato" src="' + esc(x) + '">' : esc(x);
+                        return '<h4>' + esc(archiveLabels[k]) + '</h4><div class="diff"><span><b>Actual al enviar</b>' + print(old) + '</span><span><b>Propuesta</b>' + print(k === 'portrait' ? p.preview : v) + '</span></div>';
+                    }).join('')}
+                    <footer><button class="ink-button" type="button" data-i="${i}" value="approve">Aprobar</button><button class="ink-button subtle" type="button" data-i="${i}" value="reject">Rechazar</button></footer>
+                    <p role="alert"></p></article>`;
+            }).join('') : '<div class="admin-request-empty"><strong>No hay propuestas pendientes.</strong><span>Cuando un jugador envíe información de su personaje aparecerá aquí.</span></div>';
+            $$('[data-i]', list).forEach(btn => btn.onclick = async () => {
+                const p = items[btn.dataset.i], article = btn.closest('article');
+                if (!confirm((btn.value === 'approve' ? '¿Aprobar' : '¿Rechazar') + ' los cambios de ' + p.name + '?')) return;
+                const fd = new FormData(); fd.set('request', p.request);
+                $$('button', article).forEach(b => b.disabled = true);
+                try {
+                    await archiveApi(btn.value, p.id, fd);
+                    if (btn.value === 'approve') { sessionStorage.setItem('guildReturnView', 'admin-requests'); location.reload(); }
+                    else { showToast('Propuesta rechazada.'); refreshInbox(); }
+                } catch (e) { $('[role=alert]', article).textContent = e.message; $$('button', article).forEach(b => b.disabled = false); }
             });
-        }catch(e){showToast(e.message,true)}
+        } catch (e) {
+            if (list) list.innerHTML = '<div class="notice-sheet">' + esc(e.message) + '</div>';
+            else showToast(e.message, true);
+        }
     }
-    if(isAdmin){
-        inbox.className='ink-button';inbox.id='solicitudes';inbox.type='button';inbox.textContent='Solicitudes de edición';
-        $('#resultCount').after(inbox);inbox.onclick=()=>refreshInbox(true);refreshInbox();
-    }
+    if (isAdmin) refreshInbox();
 
     const resultCount = $('#resultCount');
     const emptyState = $('#emptyState');
@@ -489,7 +523,7 @@
         const text = c.biography || c.description;
         characterModalContent.innerHTML = `
             <div class="folio-grid">
-                <div class="folio-art${isActiveCharacter(c) ? '' : ' is-inactive'}">${imageHtml(c, '', true)}</div>
+                <div class="folio-art${isActiveCharacter(c) ? '' : ' is-inactive'}">${imageHtml(c, '', true)}${portraitDownloadLink(c)}</div>
                 <div class="folio-content">
                     <p class="folio-kicker">Archivo de ${esc(c.player || 'miembro desconocido')}</p>
                     <h2 class="folio-name" id="characterModalName">${esc(c.name)}</h2>
@@ -525,11 +559,19 @@
                     ${c.updated ? `<p class="folio-footer">Última anotación: ${esc(c.updated)}</p>` : ''}
                 </div>
             </div>`;
-        if(isLogged && c.category!=='NPC' && S.user?.playerId && c.playerId===S.user.playerId){
-            const edit=document.createElement('button');
-            edit.className='folio-action primary';edit.type='button';
-            edit.textContent='Modificar archivo';edit.onclick=()=>proposeFile(c);
-            $('.stats-grid',characterModalContent).after(edit);
+        // «Sugerir o enviar información»: el dueño propone cambios que revisa el DM;
+        // el DM puede completar el expediente de cualquier personaje (también NPC).
+        const isOwner = isLogged && c.category !== 'NPC' && S.user?.playerId && c.playerId === S.user.playerId;
+        if (isOwner || isAdmin) {
+            const box = document.createElement('div');
+            box.className = 'folio-contribute';
+            box.innerHTML = `<button class="folio-action primary" type="button">✎ Sugerir o enviar información</button>
+                <small>${isAdmin ? 'Como DM, lo que guardes queda en el expediente al instante.' : 'El DM revisará tu propuesta antes de añadirla al expediente.'}</small>`;
+            $('button', box).onclick = () => {
+                if (isAdmin) { closeCharacter(); openCharacterAdminForm(c, {volverAlFolio: true}); }
+                else proposeFile(c);
+            };
+            $('.stats-grid', characterModalContent).after(box);
         }
         // Si el retrato aún no ha llegado, al cargar no debe agrandar el folio
         // (movía "Ir a su Banca" bajo el cursor y sacaba una barra de scroll).
@@ -954,6 +996,8 @@
         if ($('#adminMissingImage')) $('#adminMissingImage').checked = !!saved.missingImage;
         if ($('#adminIncomplete')) $('#adminIncomplete').checked = !!saved.incomplete;
 
+        const more = $('#adminMoreFilters');
+        if (more && (saved.player || saved.state || saved.className || saved.category || saved.missingImage || saved.incomplete || (saved.sort && saved.sort !== 'name-asc'))) more.open = true;
         const savedPage = Number(saved.page);
         adminPage = Number.isFinite(savedPage) && savedPage > 0 ? savedPage : 1;
     }
@@ -1009,6 +1053,8 @@
                 </div>
                 <div class="admin-row-actions">
                     <button class="mini-button admin-edit-button" type="button" data-edit-character="${esc(c.id)}">Editar expediente</button>
+                    <button class="mini-button" type="button" data-view-character="${esc(c.id)}">Ver expediente</button>
+                    ${portraitDownloadLink(c, 'mini-button')}
                     ${portraitHistory(c).length ? `<button class="mini-button" type="button" data-image-history="${esc(c.id)}">Historial de imágenes (${portraitHistory(c).length})</button>` : ''}
                 </div>
             </div>`;
@@ -1084,22 +1130,44 @@
         if (!el) return;
         const countState = state => characters.filter(c => normalize(c.state) === normalize(state)).length;
         const stats = [
-            ['Total', characters.length, 'Todos los expedientes'],
-            ['Activos', characters.filter(isActiveCharacter).length, 'Personajes actuales'],
-            ['Retirados', countState('Retirado'), 'Fuera de actividad'],
-            ['Muertos', countState('Muerto'), 'Archivo histórico'],
-            ['Schrödinger', countState('Schrödinger'), 'Estado incierto'],
-            ['NPC', characters.filter(c => (c.category || 'Personaje') === 'NPC').length, 'Expedientes no jugadores'],
-            ['Sin imagen', characters.filter(c => !hasCharacterImage(c)).length, 'Pendientes de retrato'],
-            ['Incompletos', characters.filter(isIncompleteCharacter).length, 'Faltan datos base'],
+            ['Total', characters.length, 'Todos los expedientes', 'all'],
+            ['Activos', characters.filter(isActiveCharacter).length, 'Personajes actuales', 'state:Activo'],
+            ['Retirados', countState('Retirado'), 'Fuera de actividad', 'state:Retirado'],
+            ['Muertos', countState('Muerto'), 'Archivo histórico', 'state:Muerto'],
+            ['Schrödinger', countState('Schrödinger'), 'Estado incierto', 'state:Schrödinger'],
+            ['NPC', characters.filter(c => (c.category || 'Personaje') === 'NPC').length, 'Expedientes no jugadores', 'npc'],
+            ['Sin imagen', characters.filter(c => !hasCharacterImage(c)).length, 'Pendientes de retrato', 'noimage'],
+            ['Incompletos', characters.filter(isIncompleteCharacter).length, 'Faltan datos base', 'incomplete'],
         ];
-        el.innerHTML = stats.map(([label, value, note]) => `
-            <div class="admin-stat-card">
+        el.innerHTML = stats.map(([label, value, note, filter]) => `
+            <button class="admin-stat-card" type="button" data-quick-filter="${esc(filter)}" title="Mostrar: ${esc(label.toLowerCase())}">
                 <span>${esc(label)}</span>
                 <strong>${value}</strong>
                 <small>${esc(note)}</small>
-            </div>`).join('');
+            </button>`).join('');
     }
+
+    // Las cifras del resumen funcionan como filtros rápidos de la lista.
+    $('#adminCharacterStats')?.addEventListener('click', e => {
+        const card = e.target.closest('[data-quick-filter]');
+        if (!card) return;
+        $('#adminClearFilters')?.click();
+        $('#adminCharacterSearch')?.blur(); // «Limpiar filtros» enfoca la búsqueda: en el móvil abría el teclado.
+        const f = card.dataset.quickFilter;
+        if (f.startsWith('state:')) {
+            const select = $('#adminStateFilter');
+            const option = [...(select?.options || [])].find(o => o.value && normalize(o.value) === normalize(f.slice(6)));
+            if (option) { select.value = option.value; select.dispatchEvent(new Event('change')); }
+        } else if (f === 'npc') {
+            const select = $('#adminCategoryFilter');
+            if (select) { select.value = 'NPC'; select.dispatchEvent(new Event('change')); }
+        } else if (f === 'noimage' || f === 'incomplete') {
+            const box = $(f === 'noimage' ? '#adminMissingImage' : '#adminIncomplete');
+            if (box) { box.checked = true; box.dispatchEvent(new Event('change')); }
+        }
+        if (f !== 'all') { const more = $('#adminMoreFilters'); if (more) more.open = true; }
+        $('#adminCharacterList')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
 
     function filteredAdminCharacters() {
         const q = normalize($('#adminCharacterSearch')?.value || '');
@@ -1343,7 +1411,7 @@
         });
     }
 
-    function openCharacterAdminForm(c = null) {
+    function openCharacterAdminForm(c = null, opciones = {}) {
         openAdminModal(characterEditForm(c));
         $('[data-modal-cancel]')?.addEventListener('click', closeAdminModal);
         bindPortraitUpload();
@@ -1362,8 +1430,13 @@
             try {
                 const data = await postForm(fd);
                 saveAdminFilterState();
-                sessionStorage.setItem('guildReturnView', 'admin');
                 showToast(data.message || (c ? 'Expediente actualizado.' : 'Personaje creado.'));
+                if (opciones.volverAlFolio && c?.id) {
+                    // Desde el expediente: al recargar se vuelve a abrir el mismo folio.
+                    history.replaceState(null, '', `${location.pathname}${location.search}#personaje=${encodeURIComponent(c.id)}`);
+                } else {
+                    sessionStorage.setItem('guildReturnView', 'admin');
+                }
                 location.reload();
             } catch (err) {
                 showToast(err.message, true);
@@ -1378,6 +1451,12 @@
     $('#newCharacter')?.addEventListener('click', () => openCharacterAdminForm(null));
 
     $('#adminCharacterList')?.addEventListener('click', e => {
+        const view = e.target.closest('[data-view-character]');
+        if (view) {
+            const c = characters.find(x => x.id === view.dataset.viewCharacter);
+            if (c) openCharacter(c);
+            return;
+        }
         const edit = e.target.closest('[data-edit-character]');
         if (!edit) return;
         const c = characters.find(x => x.id === edit.dataset.editCharacter);
@@ -1879,6 +1958,7 @@
     if (returnView) {
         sessionStorage.removeItem('guildReturnView');
         if (returnView === 'admin' && isAdmin) switchView('admin');
+        if (returnView === 'admin-requests' && isAdmin) { switchView('admin'); $('[data-admin-panel="requests"]')?.click(); }
     }
 
     if (isAdmin && new URLSearchParams(location.search).get('view') === 'admin') switchView('admin');

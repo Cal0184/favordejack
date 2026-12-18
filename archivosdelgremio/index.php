@@ -490,22 +490,19 @@ SQL;
         <section class="view" id="view-admin" data-view-panel="admin" hidden>
             <div class="admin-desk parchment">
                 <div class="admin-heading">
-                    <div>
+                    <div class="admin-heading-seal" aria-hidden="true">✒</div>
+                    <div class="admin-heading-text">
                         <p class="overline">Acceso del archivero</p>
-                        <h2>Mesa de Administración</h2>
-                        <p>Sesión: <strong><?= h((string)($adminUser['username'] ?? 'admin')) ?></strong></p>
+                        <h2>Mesa del Archivero</h2>
+                        <p>Expedientes, propuestas de los jugadores y misiones, en un solo escritorio. Sesión: <strong><?= h((string)($adminUser['username'] ?? 'admin')) ?></strong></p>
                     </div>
                     <button class="ink-button danger-outline" id="adminLogout" type="button">Cerrar sesión</button>
                 </div>
 
-                <?php if (!$versionesDisponibles): ?>
-                <div class="notice-sheet"><strong>Historial pendiente de activar.</strong> Aplica la migración 006 en <a href="<?= h(favor_url('admin/migraciones.php')) ?>">Panel del DM → Migraciones</a>.</div>
-                <?php else: ?>
-                <div class="notice-sheet">Al cambiar el retrato de un personaje se conserva el anterior. El botón «Historial de imágenes» aparece solo cuando hay imágenes distintas guardadas.</div>
-                <?php endif; ?>
-                <div class="admin-tabs">
-                    <button class="admin-section-tab active" type="button" data-admin-panel="characters">Editar personajes</button>
-                    <button class="admin-section-tab" type="button" data-admin-panel="missions">Administrar misiones</button>
+                <div class="admin-tabs" role="tablist" aria-label="Secciones de la mesa">
+                    <button class="admin-section-tab active" type="button" data-admin-panel="characters">Expedientes</button>
+                    <button class="admin-section-tab" type="button" data-admin-panel="requests">Propuestas de jugadores <span class="admin-tab-count" id="adminRequestCount" hidden>0</span></button>
+                    <button class="admin-section-tab" type="button" data-admin-panel="missions">Misiones</button>
                 </div>
 
                 <div class="admin-panel active" data-admin-content="characters">
@@ -517,6 +514,11 @@ SQL;
                             <a class="ink-button" href="importar-ficha.php">📜 Importar ficha PDF</a>
                             <span>Crear el personaje, su expediente y su retrato desde una sola pantalla, o leerlo de su ficha PDF.</span>
                         </div>
+                        <?php if (!$versionesDisponibles): ?>
+                        <p class="admin-desk-note"><strong>Historial de retratos pendiente de activar.</strong> Aplica la migración 006 en <a href="<?= h(favor_url('admin/migraciones.php')) ?>">Panel del DM → Migraciones</a>.</p>
+                        <?php else: ?>
+                        <p class="admin-desk-note">Al cambiar un retrato se conserva el anterior: «Historial de imágenes» aparece cuando hay imágenes distintas guardadas. Toca una cifra del resumen para filtrar la lista.</p>
+                        <?php endif; ?>
 
                         <div class="admin-filter-panel">
                             <label class="admin-search-box">
@@ -524,6 +526,8 @@ SQL;
                                 <input id="adminCharacterSearch" type="search" placeholder="Buscar nombre, jugador, raza o clase…" autocomplete="off">
                             </label>
 
+                            <details class="admin-more-filters" id="adminMoreFilters">
+                            <summary>Más filtros</summary>
                             <div class="admin-filter-grid">
                                 <label>
                                     <span>Jugador</span>
@@ -558,6 +562,7 @@ SQL;
                                 <label class="admin-check"><input id="adminIncomplete" type="checkbox"> <span>Solo datos incompletos</span></label>
                                 <button class="ink-button subtle" id="adminClearFilters" type="button">Limpiar filtros</button>
                             </div>
+                            </details>
                         </div>
 
                         <div class="admin-list-heading">
@@ -579,6 +584,11 @@ SQL;
                         </div>
                         <div class="admin-pagination" id="adminPagination" aria-label="Paginación de expedientes"></div>
                     </div>
+                </div>
+
+                <div class="admin-panel" data-admin-content="requests" hidden>
+                    <p class="admin-desk-note">Lo que los jugadores envían con «Sugerir o enviar información» desde el expediente de su personaje. Nada cambia hasta que lo apruebas.</p>
+                    <div class="admin-request-list" id="adminRequestList"><p class="admin-desk-note">Cargando propuestas…</p></div>
                 </div>
 
                 <div class="admin-panel" data-admin-content="missions" hidden>
@@ -660,7 +670,7 @@ window.GUILD_STATE = <?= json_encode([
     'libraryCapacity' => FAVOR_BIBLIOTECA_CAPACIDAD,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
-<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=galeria-ampliada-4"></script>
+<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=mesa-archivero-1"></script>
 <script src="biblioteca.js<?= favor_v(__DIR__ . '/biblioteca.js') ?>"></script>
 </body>
 </html>
