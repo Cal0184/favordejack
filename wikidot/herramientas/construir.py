@@ -546,6 +546,9 @@ def main():
     escribir('objetos', {'srd': objetos, 'indice': indice['objetos']})
     escribir('reglas', reglas)
     escribir('varios', indice['varios'])
+    # El bestiario (monstruos.json) lo hace bestiario.py; el índice de consulta rápida junta todo.
+    import indice as indice_rapido  # mismo directorio
+    indice_rapido.main()
 
 
 if __name__ == '__main__':

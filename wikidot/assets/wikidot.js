@@ -12,6 +12,8 @@
 
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const norm = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    // Igual que ancla() de herramientas/indice.py: el índice de búsqueda enlaza a estas anclas.
+    const ancla = (v) => norm(v).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
     /* -------------------------------------------------------------- categorías */
     const CATS = [
@@ -21,6 +23,7 @@
         { id: 'trasfondos', n: 'Trasfondos', d: 'Trasfondos de personaje.', icono: 'M5 4h11l3 3v13H5zM9 10h6M9 14h6' },
         { id: 'dotes', n: 'Dotes', d: 'Dotes generales y raciales.', icono: 'M12 3l3 6 6 1-4.5 4 1 6L12 17l-5.5 3 1-6L3 10l6-1z' },
         { id: 'objetos', n: 'Objetos mágicos', d: 'Unos 240 objetos mágicos, por tipo y rareza.', icono: 'M12 3l7 6-7 12L5 9zM5 9h14M9 9l3 12 3-12' },
+        { id: 'monstruos', n: 'Bestiario', d: 'Los 317 monstruos del SRD, con filtros por tipo, tamaño y desafío.', icono: 'M5 20c2-5 4-10 8-16M10 21c2-4 4-8 8-13M15 21c1.5-2.5 3-5 5-8' },
         { id: 'reglas', n: 'Reglas', d: 'Combate, magia, condiciones, equipo y herramientas del DM.', icono: 'M12 3v18M7 21h10M5 7h14M5 7l-3 6h6zM19 7l-3 6h6z' },
         { id: 'varios', n: 'Varios', d: 'Compañeros y otras secciones de la wiki.', icono: 'M4 6h16M4 12h16M4 18h10' },
     ];
@@ -43,7 +46,7 @@
     // Lista plana de entradas con página propia, por categoría.
     function entradas(cat, d) {
         if (cat === 'clases') return d.srd;
-        if (['razas', 'trasfondos', 'dotes', 'objetos'].includes(cat)) return d.srd;
+        if (['razas', 'trasfondos', 'dotes', 'objetos', 'monstruos'].includes(cat)) return d.srd;
         if (cat === 'varios') return [];
         return d;
     }
@@ -122,13 +125,18 @@
         titulo('');
         $vista.innerHTML = `<div class="wd-portada">
             <p class="wd-intro">Bienvenido a la biblioteca del gremio. Aquí está el <strong>SRD de D&amp;D 5e</strong> (reglas de 2014) traducido al español,
-            ordenado como <em>dnd5e.wikidot.com</em>. Lo que pertenece a otros libros aparece como índice con enlace a la wiki original.</p>
+            ordenado como <em>dnd5e.wikidot.com</em>, con un bestiario de 317 monstruos. Lo que pertenece a otros libros aparece como índice con enlace a la wiki original.</p>
+            <p class="wd-nota">Consulta rápida: pulsa <kbd>Ctrl</kbd> + <kbd>K</kbd> en cualquier página del sitio para buscar aquí, y pasa el ratón
+            (o toca, en el móvil) por un conjuro, objeto mágico, estado o monstruo para ver su ficha sin salir de la página.</p>
             <div class="wd-cartas">${CATS.map((c) => `<a class="wd-carta" href="#/${c.id}">
                 <span class="wd-carta-icono">${svg(c.icono)}</span>
                 <span class="wd-carta-txt"><strong>${esc(c.n)}</strong><small>${esc(c.d)}</small></span>
                 <span class="wd-carta-num" data-num="${c.id}"></span></a>`).join('')}</div></div>`;
-        // Cuentas sin bloquear la portada.
-        CATS.forEach((c) => cargar(c.id).then((d) => {
+        // Cuentas sin bloquear la portada (el bestiario se cuenta con el índice, que pesa menos).
+        const datosDe = (c) => (c === 'monstruos'
+            ? cargar('indice').then((d) => ({ srd: d.e.filter((x) => x[0] === 'monstruos') }))
+            : cargar(c));
+        CATS.forEach((c) => datosDe(c.id).then((d) => {
             const el = $vista.querySelector(`[data-num="${c.id}"]`);
             if (!el) return;
             const srd = entradas(c.id, d).length;
@@ -324,6 +332,163 @@
                 <div class="wd-texto">${seguro(x.html)}</div>
                 ${x.variantes.length ? `<p class="wd-listas"><strong>Variantes:</strong> ${x.variantes.map(esc).join(', ')}</p>` : ''}
             </article>`;
+    }
+
+    /* -------------------------------------------------------------- bestiario */
+    const TAMANOS = ['Diminuto', 'Pequeño', 'Mediano', 'Grande', 'Enorme', 'Gargantuesco'];
+    const VDS = ['0', '1/8', '1/4', '1/2', ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
+    const vdNum = (v) => (String(v).includes('/') ? 1 / Number(String(v).split('/')[1]) : Number(v));
+    const ORDEN_MON = { n: 'Nombre', vd: 'Desafío', tipo: 'Tipo', tam: 'Tamaño' };
+    const filtroMon = { texto: '', tipo: '', tam: '', min: '0', max: '30', grupo: '', seccion: '', leg: false, conj: false, orden: 'n' };
+    const CARS = ['FUE', 'DES', 'CON', 'INT', 'SAB', 'CAR'];
+    const modif = (v) => Math.floor((v - 10) / 2);
+    const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
+    // «18d8 + 54» → dado que se tira con un clic (el texto ya viene escapado).
+    const conDados = (t) => t.replace(/\b(\d+d\d+(?:\s?[+−-]\s?\d+)?)\b/g, (m) => `<span class="wd-dado" data-tirada="${m.replace(/\s+/g, '').replace(/−/g, '-')}">${m}</span>`);
+    // «Des +5, Sigilo +7» → cada bonificador tira 1d20 con un clic.
+    const conBonos = (t) => t.replace(/([+−-])(\d+)\b(?![^<]*>)/g, (m, sg, n) => `<span class="wd-dado wd-mod" data-tirada="1d20${sg === '+' ? '+' : '-'}${n}">${m}</span>`);
+
+    function filaMonstruo(m) {
+        return `<tr>
+            <td><a href="#/monstruos/${esc(m.id)}">${esc(m.n)}</a>${m.legendarias.length ? ' <span class="wd-tag" title="Acciones legendarias">L</span>' : ''}${m.conjuros ? ' <span class="wd-tag" title="Lanza conjuros">C</span>' : ''}<small class="wd-mon-en">${esc(m.en)}</small></td>
+            <td class="wd-c-vd">${esc(m.vd)}</td><td>${esc(m.tipo)}</td><td class="wd-c-tam">${esc(m.tam)}</td>
+            <td class="wd-c-num">${m.ca}</td><td class="wd-c-num">${m.pg}</td></tr>`;
+    }
+
+    async function vistaMonstruos() {
+        pestañas('monstruos'); titulo('Bestiario');
+        const d = await cargar('monstruos');
+        const lista = d.srd;
+        const tipos = [...new Set(lista.map((m) => m.tipo))].sort((a, b) => a.localeCompare(b, 'es'));
+        const grupos = [...new Set(lista.map((m) => m.grupo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+        const secciones = [...new Set(lista.map((m) => m.seccion))];
+        const opciones = (xs, actual, todos) => `<option value="">${esc(todos)}</option>${xs.map((x) => `<option${x === actual ? ' selected' : ''}>${esc(x)}</option>`).join('')}`;
+        $vista.innerHTML = `${migas([['Bestiario']])}
+            <div class="wd-barra">
+                <div class="wd-chips" role="group" aria-label="Tamaño">
+                    <button type="button" data-tam="">Todos</button>${TAMANOS.map((t) => `<button type="button" data-tam="${esc(t)}">${esc(t)}</button>`).join('')}
+                </div>
+                <div class="wd-filtros">
+                    <input type="search" id="wd-mq" placeholder="Filtrar por nombre (español o inglés)" value="${esc(filtroMon.texto)}" aria-label="Filtrar monstruos por nombre">
+                    <select id="wd-mtipo" aria-label="Tipo">${opciones(tipos, filtroMon.tipo, 'Todos los tipos')}</select>
+                    <select id="wd-mgrupo" aria-label="Familia">${opciones(grupos, filtroMon.grupo, 'Todas las familias')}</select>
+                    <select id="wd-msec" aria-label="Parte del SRD">${opciones(secciones, filtroMon.seccion, 'Monstruos, animales y PNJ')}</select>
+                </div>
+                <div class="wd-filtros">
+                    <label class="wd-check">Desafío de <select id="wd-mmin" aria-label="Desafío mínimo">${VDS.map((v) => `<option${v === filtroMon.min ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+                    <label class="wd-check">a <select id="wd-mmax" aria-label="Desafío máximo">${VDS.map((v) => `<option${v === filtroMon.max ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+                    <label class="wd-check"><input type="checkbox" id="wd-mleg"${filtroMon.leg ? ' checked' : ''}> Legendario</label>
+                    <label class="wd-check"><input type="checkbox" id="wd-mconj"${filtroMon.conj ? ' checked' : ''}> Lanza conjuros</label>
+                    <label class="wd-check">Ordenar por <select id="wd-morden" aria-label="Ordenar por">${Object.entries(ORDEN_MON).map(([k, t]) => `<option value="${k}"${k === filtroMon.orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+                    <button type="button" class="wd-btn" id="wd-mlimpiar">Quitar filtros</button>
+                </div>
+            </div>
+            <div id="wd-res"></div>
+            ${extrasPrivadas('monstruos')}
+            <p class="wd-nota">Abre un monstruo para ver su perfil completo: los dados, las tiradas de salvación y los ataques se tiran con un clic.</p>`;
+        const pintar = () => {
+            $vista.querySelectorAll('[data-tam]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tam === filtroMon.tam)));
+            const t = norm(filtroMon.texto.trim());
+            const [lo, hi] = [vdNum(filtroMon.min), vdNum(filtroMon.max)].sort((a, b) => a - b);
+            const xs = lista.filter((m) => (!filtroMon.tipo || m.tipo === filtroMon.tipo) && (!filtroMon.tam || m.tam === filtroMon.tam)
+                && (!filtroMon.grupo || m.grupo === filtroMon.grupo) && (!filtroMon.seccion || m.seccion === filtroMon.seccion)
+                && m.vdn >= lo && m.vdn <= hi && (!filtroMon.leg || m.legendarias.length) && (!filtroMon.conj || m.conjuros)
+                && (!t || norm(m.n).includes(t) || norm(m.en).includes(t)));
+            const porNombre = (a, b) => a.n.localeCompare(b.n, 'es');
+            const orden = {
+                n: porNombre,
+                vd: (a, b) => a.vdn - b.vdn || porNombre(a, b),
+                tipo: (a, b) => a.tipo.localeCompare(b.tipo, 'es') || porNombre(a, b),
+                tam: (a, b) => TAMANOS.indexOf(a.tam) - TAMANOS.indexOf(b.tam) || porNombre(a, b),
+            }[filtroMon.orden] || porNombre;
+            xs.sort(orden);
+            document.getElementById('wd-res').innerHTML = xs.length ? `<p class="wd-cuenta">${xs.length} de ${lista.length} monstruos</p>
+                <div class="wd-tabla"><table class="wd-lista wd-lista-mon">
+                    <thead><tr><th>Monstruo</th><th class="wd-c-vd">VD</th><th>Tipo</th><th class="wd-c-tam">Tamaño</th><th class="wd-c-num">CA</th><th class="wd-c-num">PG</th></tr></thead>
+                    <tbody>${xs.map(filaMonstruo).join('')}</tbody>
+                </table></div>` : '<p class="wd-vacio">Ningún monstruo coincide con esos filtros.</p>';
+        };
+        const enlazar = (sel, ev, fn) => document.getElementById(sel).addEventListener(ev, (e) => { fn(e.target); pintar(); });
+        $vista.querySelectorAll('[data-tam]').forEach((b) => b.addEventListener('click', () => { filtroMon.tam = b.dataset.tam; pintar(); }));
+        enlazar('wd-mq', 'input', (el) => { filtroMon.texto = el.value; });
+        enlazar('wd-mtipo', 'change', (el) => { filtroMon.tipo = el.value; });
+        enlazar('wd-mgrupo', 'change', (el) => { filtroMon.grupo = el.value; });
+        enlazar('wd-msec', 'change', (el) => { filtroMon.seccion = el.value; });
+        enlazar('wd-mmin', 'change', (el) => { filtroMon.min = el.value; });
+        enlazar('wd-mmax', 'change', (el) => { filtroMon.max = el.value; });
+        enlazar('wd-mleg', 'change', (el) => { filtroMon.leg = el.checked; });
+        enlazar('wd-mconj', 'change', (el) => { filtroMon.conj = el.checked; });
+        enlazar('wd-morden', 'change', (el) => { filtroMon.orden = el.value; });
+        document.getElementById('wd-mlimpiar').addEventListener('click', () => {
+            Object.assign(filtroMon, { texto: '', tipo: '', tam: '', min: '0', max: '30', grupo: '', seccion: '', leg: false, conj: false, orden: 'n' });
+            vistaMonstruos();
+        });
+        pintar();
+    }
+
+    // Rasgo o acción: el nombre va al principio del primer párrafo, como en el libro.
+    function bloqueMon(i, legendaria) {
+        const cuerpo = seguro(i.html);
+        const nombre = `<strong class="wd-mon-n">${legendaria ? esc(i.n) : `<em>${esc(i.n)}</em>`}.</strong> `;
+        return `<div class="wd-mon-item" id="${esc(i.a)}">${cuerpo.startsWith('<p>') ? cuerpo.replace('<p>', `<p>${nombre}`) : `<p>${nombre}</p>${cuerpo}`}</div>`;
+    }
+    // «+12 a impactar» dentro de las acciones → se tira 1d20+12 con un clic.
+    function tiradasDeAtaque(raiz) {
+        const caminante = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+        const nodos = [];
+        while (caminante.nextNode()) if (/[+−-]\d+ a impactar/.test(caminante.currentNode.nodeValue)) nodos.push(caminante.currentNode);
+        nodos.forEach((n) => {
+            if (n.parentElement.closest('.wd-dado')) return;
+            const span = document.createElement('span');
+            span.innerHTML = esc(n.nodeValue).replace(/([+−-])(\d+)( a impactar)/g, (m, sg, v, resto) => `<span class="wd-dado wd-mod" data-tirada="1d20${sg === '+' ? '+' : '-'}${v}">${sg}${v}</span>${resto}`);
+            n.replaceWith(...span.childNodes);
+        });
+    }
+
+    async function vistaMonstruo(id) {
+        pestañas('monstruos');
+        const d = await cargar('monstruos');
+        const m = d.srd.find((x) => x.id === id);
+        if (!m) return error('No encontré ese monstruo.');
+        titulo(m.n);
+        const campo = (k) => (m.campos.find(([n]) => n === k) || [])[1];
+        const arriba = ['Clase de Armadura', 'Puntos de golpe', 'Velocidad'];
+        const linea = (k, v) => `<p><strong>${esc(k)}</strong> ${v}</p>`;
+        const resto = m.campos.filter(([k]) => !arriba.includes(k)).map(([k, v]) => linea(k, ['Tiradas de salvación', 'Habilidades'].includes(k) ? conBonos(esc(v)) : esc(v))).join('');
+        const familia = m.grupo ? d.srd.filter((x) => x.grupo === m.grupo && x.id !== m.id)
+            .sort((a, b) => (a.sub === m.sub ? 0 : 1) - (b.sub === m.sub ? 0 : 1) || a.vdn - b.vdn || a.n.localeCompare(b.n, 'es')) : [];
+        const extras = [];
+        if (m.grupo && d.grupos[m.grupo]) extras.push([`Sobre ${m.grupo.toLowerCase()}`, d.grupos[m.grupo]]);
+        if (m.seccion === 'Personajes no jugadores' && d.grupos['Personalizar un PNJ']) extras.push(['Personalizar un PNJ', d.grupos['Personalizar un PNJ']]);
+        $vista.innerHTML = `${migas([['Bestiario', '#/monstruos'], ...(m.grupo ? [[m.grupo, '#/monstruos']] : []), [m.n]])}
+            <article class="wd-ficha wd-mon">
+                <header><h2>${esc(m.n)}</h2><p class="wd-en">${esc(m.en)}</p><p class="wd-linea">${esc(m.linea)}</p></header>
+                <div class="wd-mon-bloque">
+                    ${linea('Clase de Armadura', esc(campo('Clase de Armadura') || String(m.ca)))}
+                    ${linea('Puntos de golpe', conDados(esc(campo('Puntos de golpe') || String(m.pg))))}
+                    ${linea('Velocidad', esc(campo('Velocidad') || '—'))}
+                </div>
+                <div class="wd-mon-car" role="table" aria-label="Características">
+                    ${CARS.map((c, k) => `<div role="cell"><strong>${c}</strong><span>${m.car[k]}</span>
+                        <span class="wd-dado wd-mod" data-tirada="1d20${modif(m.car[k]) >= 0 ? '+' : '-'}${Math.abs(modif(m.car[k]))}" title="Tirar 1d20 ${signo(modif(m.car[k]))}">(${signo(modif(m.car[k]))})</span></div>`).join('')}
+                </div>
+                <div class="wd-mon-bloque">
+                    ${resto}
+                    ${linea('Desafío', `${esc(m.vd)} (${Number(m.px).toLocaleString('es')} PX)${m.bc ? ` · bonificador por competencia ${signo(m.bc)}` : ''}`)}
+                </div>
+                <div class="wd-texto wd-mon-texto">
+                    ${m.rasgos.map((i) => bloqueMon(i)).join('')}
+                    ${m.acciones.length ? `<h3 class="wd-mon-sec">Acciones</h3>${m.acciones.map((i) => bloqueMon(i)).join('')}` : ''}
+                    ${m.reacciones.length ? `<h3 class="wd-mon-sec">Reacciones</h3>${m.reacciones.map((i) => bloqueMon(i)).join('')}` : ''}
+                    ${m.legendarias.length ? `<h3 class="wd-mon-sec">Acciones legendarias</h3>${m.leg_intro ? `<p>${esc(m.leg_intro)}</p>` : ''}${m.legendarias.map((i) => bloqueMon(i, true)).join('')}` : ''}
+                </div>
+                ${(m.variantes || []).map((v) => `<aside class="wd-mon-variante"><h3>${esc(v.n)}</h3><div class="wd-texto">${seguro(v.html)}</div></aside>`).join('')}
+                ${m.desc ? `<section class="wd-mon-desc"><h3>Descripción</h3><div class="wd-texto">${seguro(m.desc)}</div></section>` : ''}
+                ${extras.map(([t, h]) => `<details class="wd-original"><summary>${esc(t)}</summary><div class="wd-texto">${seguro(h)}</div></details>`).join('')}
+                ${familia.length ? `<p class="wd-listas"><strong>${esc(m.grupo)}:</strong> ${familia.map((x) => `<a href="#/monstruos/${esc(x.id)}">${esc(x.n)}</a>`).join(' · ')}</p>` : ''}
+                <footer><small class="wd-nota">SRD 5.1 en español, página ${m.pag} · ${esc(m.seccion)} · distancias en pies.</small></footer>
+            </article>`;
+        tiradasDeAtaque($vista.querySelector('.wd-mon-texto'));
     }
 
     /* -------------------------------------------------------------- reglas */

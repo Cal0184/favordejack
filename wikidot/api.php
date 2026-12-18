@@ -4,8 +4,8 @@ declare(strict_types=1);
 /*
  * Wikidot · API.
  *
- *  GET  ?datos=<categoria>  → el JSON público del SRD (data/<categoria>.json). Pasa por PHP
- *                             porque Nginx bloquea todos los .json al navegador.
+ *  GET  ?datos=<categoria>  → el JSON público del SRD (data/<categoria>.json, o indice.json de la
+ *                             consulta rápida). Pasa por PHP porque Nginx bloquea los .json.
  *  POST {action, csrf, …}   → biblioteca privada, solo admin:
  *                             lista · leer {cat,id} · guardar {cat,id,entrada} · borrar {cat,id}
  */
@@ -27,7 +27,7 @@ $metodo = $_SERVER['REQUEST_METHOD'] ?? '';
 if ($metodo === 'GET' && isset($_GET['datos'])) {
     $cat = (string)$_GET['datos'];
     $ruta = WD_DATOS . '/' . $cat . '.json';
-    if (!wd_cat_valida($cat) || !is_file($ruta)) wd_responder(false, ['error' => 'Categoría no encontrada.'], 404);
+    if (!wd_dato_publico($cat) || !is_file($ruta)) wd_responder(false, ['error' => 'Categoría no encontrada.'], 404);
     $etag = '"' . substr(sha1_file($ruta) ?: '', 0, 16) . '"';
     header('Content-Type: application/json; charset=utf-8');
     header('ETag: ' . $etag);

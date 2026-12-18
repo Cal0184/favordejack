@@ -11,7 +11,9 @@ declare(strict_types=1);
  */
 
 const WD_PRIVADO = __DIR__ . '/privado';
-const WD_CATEGORIAS = ['conjuros', 'clases', 'razas', 'trasfondos', 'dotes', 'objetos', 'reglas', 'varios'];
+const WD_CATEGORIAS = ['conjuros', 'clases', 'razas', 'trasfondos', 'dotes', 'objetos', 'monstruos', 'reglas', 'varios'];
+/** Archivos públicos de data/ que no son una categoría: el índice de la consulta rápida. */
+const WD_DATOS_EXTRA = ['indice'];
 const WD_DATOS = __DIR__ . '/data';
 /** Tamaño máximo de cada texto (original o traducción): 400 KB, de sobra para un capítulo. */
 const WD_TEXTO_MAX = 400000;
@@ -24,6 +26,22 @@ function wd_id_valido(string $id): bool
 function wd_cat_valida(string $cat): bool
 {
     return in_array($cat, WD_CATEGORIAS, true);
+}
+
+/** ¿Se puede pedir data/<nombre>.json por api.php? */
+function wd_dato_publico(string $nombre): bool
+{
+    return wd_cat_valida($nombre) || in_array($nombre, WD_DATOS_EXTRA, true);
+}
+
+/**
+ * Dirección de data/<nombre>.json con ?v=<fecha del archivo> (la misma que arma
+ * includes/site.php para la consulta rápida, así el navegador lo descarga una sola vez).
+ */
+function wd_datos_url(string $nombre): string
+{
+    $t = @filemtime(WD_DATOS . '/' . $nombre . '.json');
+    return 'api.php?datos=' . rawurlencode($nombre) . '&v=' . ($t !== false ? $t : '0');
 }
 
 function wd_slug(string $texto): string

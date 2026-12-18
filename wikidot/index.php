@@ -29,9 +29,8 @@ favor_session_close();
 
 // Los .json no se sirven directo (Nginx los bloquea): pasan por api.php con ?v= para la caché.
 $datos = [];
-foreach (WD_CATEGORIAS as $c) {
-    $archivo = WD_DATOS . '/' . $c . '.json';
-    $datos[$c] = 'api.php?datos=' . $c . '&v=' . (is_file($archivo) ? substr(sha1_file($archivo) ?: '', 0, 10) : '0');
+foreach (array_merge(WD_CATEGORIAS, WD_DATOS_EXTRA) as $c) {
+    $datos[$c] = wd_datos_url($c);
 }
 $boot = [
     'datos' => $datos,
@@ -47,7 +46,7 @@ $boot = [
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#120c08">
 <title>Wikidot · Favor de Jack</title>
-<?php favor_head('Wikidot · Favor de Jack', 'Compendio de D&D 5e en español: conjuros, clases, razas, objetos mágicos y reglas.'); ?>
+<?php favor_head('Wikidot · Favor de Jack', 'Compendio de D&D 5e en español: conjuros, clases, razas, objetos mágicos, bestiario y reglas.'); ?>
 <link rel="stylesheet" href="assets/wikidot.css<?= favor_v(__DIR__ . '/assets/wikidot.css') ?>">
 <script src="assets/wikidot.js<?= favor_v(__DIR__ . '/assets/wikidot.js') ?>" defer></script>
 </head>
@@ -66,7 +65,7 @@ $boot = [
         <label class="wd-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
             <span class="wd-sr">Buscar en todo el compendio</span>
-            <input type="search" id="wd-q" placeholder="Buscar conjuros, objetos, reglas…" autocomplete="off">
+            <input type="search" id="wd-q" placeholder="Buscar conjuros, monstruos, reglas…" autocomplete="off">
         </label>
     </header>
 
@@ -77,9 +76,12 @@ $boot = [
     </section>
 
     <footer class="wd-pie">
-        <p>Contiene material del <strong>System Reference Document 5.1</strong> de Wizards of the Coast LLC, disponible con licencia
-        <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener" target="_blank">Creative Commons Attribution 4.0</a>.
-        Traducción al español de la comunidad de Foundry VTT
+        <p>Esta obra incluye materiales extraídos del Documento de referencia del sistema 5.1 (“SRD 5.1”) de Wizards of the Coast LLC,
+        que está disponible en <a href="https://dnd.wizards.com/es/resources/systems-reference-document" rel="noopener" target="_blank">https://dnd.wizards.com/es/resources/systems-reference-document</a>.
+        El SRD 5.1 tiene la licencia Creative Commons Atribución/Reconocimiento 4.0 Licencia Pública Internacional, que está disponible en
+        <a href="https://creativecommons.org/licenses/by/4.0/legalcode.es" rel="noopener" target="_blank">https://creativecommons.org/licenses/by/4.0/legalcode.es</a>.</p>
+        <p>El bestiario usa la traducción oficial del SRD 5.1 al español, con las distancias pasadas de metros a pies.
+        El resto usa la traducción de la comunidad de Foundry VTT
         (<a href="https://github.com/HonzoNebro/dnd5e-es-compendium" rel="noopener" target="_blank">dnd5e-es-compendium</a>), con cambios de formato.
         Lo que no forma parte del SRD aparece solo como índice con enlace a
         <a href="https://dnd5e.wikidot.com/" rel="noopener" target="_blank">dnd5e.wikidot.com</a>.
