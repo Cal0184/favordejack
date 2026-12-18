@@ -200,7 +200,13 @@ class Config(dict):
 
 
 def cargar(archivo: str | Path | None = None, base: Path | None = None, crear: bool = True) -> Config:
-    base = Path(base) if base else BASE
+    """Con «--config otro.toml», las carpetas relativas se cuentan desde la carpeta de ese archivo."""
+    if base:
+        base = Path(base)
+    elif archivo:
+        base = Path(archivo).expanduser().resolve().parent
+    else:
+        base = BASE
     ruta = Path(archivo) if archivo else base / "config.toml"
     ejemplo = base / "config.ejemplo.toml"
     if not ruta.exists() and crear and ejemplo.exists() and archivo is None:
@@ -208,10 +214,14 @@ def cargar(archivo: str | Path | None = None, base: Path | None = None, crear: b
     datos = copy.deepcopy(DEFECTO)
     if ruta.exists():
         try:
-            with open(ruta, "rb") as f:
-                _mezclar(datos, tomllib.load(f))
+            # «UTF-8 con BOM» del Bloc de notas también sirve.
+            texto = ruta.read_bytes().removeprefix(b"\xef\xbb\xbf").decode("utf-8")
+            _mezclar(datos, tomllib.loads(texto))
         except tomllib.TOMLDecodeError as e:
             raise ErrorConfig(f"Hay un error en {ruta.name}: {e}. Revisa comillas y corchetes en esa línea.") from e
+        except UnicodeDecodeError as e:
+            raise ErrorConfig(f"{ruta.name} no está guardado como UTF-8. En el Bloc de notas: "
+                              "Archivo → Guardar como → Codificación: UTF-8.") from e
     else:
         ruta = None
     cfg = Config(datos, base, ruta)

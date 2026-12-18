@@ -25,6 +25,9 @@ from .html_md import Documento, convertir_html
 from .pdf import convertir_pdf
 from .texto import convertir_md, convertir_txt
 
+# Súbelo cuando cambie la conversión: así las entradas se regeneran solas al actualizar la herramienta.
+VERSION_PROCESADOR = 3
+
 TIPOS = {".html": "html", ".htm": "html", ".xhtml": "html", ".md": "md", ".markdown": "md",
          ".txt": "txt", ".pdf": "pdf"}
 
@@ -115,13 +118,14 @@ class Procesador:
         pag, info = self._info_indice(url, titulo)
         if pag and not url:
             url = self.clasif.url_de_pagina(pag)
-        carpeta = rel.split("/")[0] if "/" in rel else ""
+        # Subcarpetas de «entrada» (p. ej. «homebrew/conjuros»): la más interna manda en la categoría.
+        carpetas = rel.split("/")[:-1]
         categoria = (reglas.get("categoria") or doc.meta.get("categoria") or info.get("categoria")
-                     or self.clasif.categoria(pag if pag else "", [carpeta] if carpeta else [])
+                     or self.clasif.categoria(pag if pag else "", carpetas)
                      or categoria_por_contenido(parte.markdown) or p["categoria_por_defecto"])
         origen = reglas.get("origen") or doc.meta.get("origen") or info.get("origen") or ""
         if not origen:
-            origen = self.clasif.origen(pag, [titulo, doc.fuente], doc.migas + ([carpeta] if carpeta else []), doc.etiquetas)
+            origen = self.clasif.origen(pag, [titulo, doc.fuente], doc.migas + carpetas, doc.etiquetas)
             if origen == "oficial":
                 origen = p["origen_por_defecto"]
         md = parte.markdown
@@ -131,7 +135,7 @@ class Procesador:
         return Entrada(
             id=ident, titulo=titulo, categoria=categoria, contenido=md,
             titulo_original=titulo, subcategoria=str(reglas.get("subcategoria") or doc.meta.get("subcategoria")
-                                                     or info.get("subcategoria") or ""),
+                                                     or info.get("subcategoria") or parte.grupo or ""),
             origen=origen, fuente=str(reglas.get("fuente") or doc.fuente or ""), pagina=parte.pagina,
             url=url, archivo=rel, idioma=str(reglas.get("idioma") or doc.meta.get("idioma") or detectar_idioma(md)),
             etiquetas=list(doc.etiquetas), enlaces=self._enlaces(md), hash=sha1_texto(titulo + "\n" + md),
@@ -171,15 +175,24 @@ class Procesador:
     # .................................................................. todo
 
     def ejecutar(self, forzar: bool = False) -> Counter:
+        if self.registro.get("version") != VERSION_PROCESADOR:
+            if self.registro["archivos"]:
+                self.log.info("  La herramienta cambió desde la última vez: se procesa todo de nuevo.")
+            forzar = True
+            self.registro["version"] = VERSION_PROCESADOR
         archivos = sorted(
             p for p in self.carpeta_entrada.rglob("*")
             if p.is_file() and p.suffix.lower() in TIPOS
             and not any(parte.startswith(("_", ".", "~$")) for parte in p.relative_to(self.carpeta_entrada).parts)
         )
         cuenta: Counter = Counter()
-        if not archivos:
-            self.log.info(f"No hay archivos en {self.carpeta_entrada}. Copia ahí tus HTML, Markdown, TXT o PDF.")
         self.log.info(f"Fase 2 · Procesando {len(archivos)} archivos de «{self.carpeta_entrada.name}»…")
+        if not archivos:
+            self.log.info(f"  No hay archivos en {self.carpeta_entrada}. Copia ahí tus HTML, Markdown, TXT o PDF.")
+            if self.registro["archivos"]:
+                # Carpeta vacía o movida: no se borra nada de lo ya procesado por si fue un error.
+                self.log.warning("  La carpeta está vacía: conservo las entradas ya procesadas.")
+            return cuenta
         vistos = set()
         for i, ruta in enumerate(archivos, 1):
             rel = ruta_relativa(ruta, self.carpeta_entrada)

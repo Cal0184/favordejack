@@ -57,11 +57,20 @@ def _patron(texto: str, sensible: bool) -> re.Pattern:
     return re.compile(r"\s+".join(partes) + r"(?![\w'’-])", 0 if sensible else re.I)
 
 
+MENORES = {"a", "an", "the", "of", "and", "or", "to", "in", "on", "with", "for", "from", "by", "at"}
+
+
+def _en_titulo(original: str) -> bool:
+    """«Advantage» o «Short Rest» (palabra suelta o todas con mayúscula), no «Constitution saving throw»."""
+    palabras = [p for p in re.findall(r"[^\W\d_][\w'’-]*", original) if p.lower() not in MENORES]
+    return len(palabras) <= 1 or all(p[0].isupper() for p in palabras)
+
+
 def adaptar_mayuscula(es: str, original: str, es_nombre: bool) -> str:
     """Copia la mayúscula inicial del texto original («Advantage» → «Ventaja»)."""
     if not es or not original:
         return es
-    if original[0].isupper() and es[0].islower():
+    if original[0].isupper() and es[0].islower() and _en_titulo(original):
         return es[0].upper() + es[1:]
     if original[0].islower() and es[0].isupper() and es_nombre:
         # «fireball» en cursiva dentro de una frase → «bola de fuego» (solo la inicial).

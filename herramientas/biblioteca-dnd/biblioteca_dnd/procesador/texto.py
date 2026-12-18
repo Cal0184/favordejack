@@ -100,9 +100,17 @@ def texto_a_markdown(texto: str) -> str:
 
 
 def convertir_txt(texto: str, nombre: str) -> Documento:
+    """Si el texto empieza con un título, ese es el título de la entrada (como «#»);
+    si no, el nombre del archivo («notas-del-dm» → «Notas del dm»)."""
     md = texto_a_markdown(texto)
-    m = re.match(r"^#\s+(.+)$", md, re.M)
-    return Documento(titulo=m.group(1).strip() if m else nombre, markdown=md)
+    m = re.match(r"^#{1,6}\s+(.+)$", md, re.M)
+    if m and m.start() == 0:
+        titulo = m.group(1).strip()
+        md = "# " + titulo + md[m.end():]
+    else:
+        titulo = re.sub(r"[-_]+", " ", nombre).strip()
+        titulo = titulo[:1].upper() + titulo[1:]
+    return Documento(titulo=titulo, markdown=md)
 
 
 def convertir_md(texto: str, nombre: str) -> Documento:

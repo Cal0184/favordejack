@@ -1,0 +1,3 @@
+# Lectura de PDF: PyMuPDF (columnas, tablas, encabezados) y pypdf como respaldo
+pypdf>=4.0
+pymupdf4llm>=0.2

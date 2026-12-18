@@ -27,7 +27,7 @@ FEMENINAS = {
     "mente", "piel", "luz", "voz", "cruz", "red", "sed", "pared", "vez", "mano", "imagen", "flor", "miel",
     "sal", "leche", "carne", "nieve", "hambre", "ley", "serpiente", "liebre", "frase", "base", "cárcel",
     "salvación", "visión", "acción", "reacción", "concentración", "ilusión", "evocación", "abjuración",
-    "conjuración", "adivinación", "transmutación", "nigromancia", "sintonización",
+    "conjuración", "adivinación", "transmutación", "nigromancia", "sintonización", "dote", "dotes",
 }
 MASCULINAS = {
     "día", "mapa", "problema", "sistema", "tema", "planeta", "idioma", "clima", "drama", "poema", "enigma",
@@ -88,6 +88,8 @@ def _mecanicas_incorporadas() -> list[tuple[re.Pattern, object, str]]:
          lambda m: _cap(f"{ESCUELAS[m[2].lower()]} de nivel {m[1]}", m[2]), "f"),
         (re.compile(rf"\b({ESCUELA_RE}) cantrip\b", I), lambda m: _cap(f"truco de {ESCUELAS[m[1].lower()]}", m[1]), "m"),
         (re.compile(r"\b(\d+)(?:st|nd|rd|th) level\b", I), lambda m: f"nivel {m[1]}", "m"),
+        # Ordinal suelto («1st» en una tabla de niveles → «1.º»); «3rd-level …» lo resuelve el traductor.
+        (re.compile(r"\b(\d+)(?:st|nd|rd|th)\b(?![- ]level)", I), lambda m: f"{m[1]}.º", ""),
         # Dados: «7 (2d6 + 3)», «1d8+2», «d20».
         (re.compile(r"\b(\d+)\s*\((\d*d\d+(?:\s*[+−-]\s*\d+)?)\)"), lambda m: f"{m[1]} ({_dado(m[2])})", ""),
         (re.compile(r"(?<![\w/])(\d*d\d+(?:\s*[+−-]\s*\d+)?)(?![\w/])"), lambda m: _dado(m[1]), ""),

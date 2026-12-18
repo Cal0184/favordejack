@@ -264,7 +264,15 @@ class ConstructorIndice:
     # .................................................................. registro de enlaces
 
     def _titulo_es(self, texto: str) -> str:
-        return self.glosario.titulo(texto) if self.glosario else ""
+        """«The Wizard» → «Mago», «Owlin (UA)» → «Búhoide»: sin artículo ni marca de origen."""
+        if not self.glosario:
+            return ""
+        for candidato in (texto, re.sub(r"\s*\((?:ua|hb|homebrew|unearthed arcana)\)\s*$", "", texto, flags=re.I)):
+            for c in (candidato, re.sub(r"^the\s+", "", candidato, flags=re.I)):
+                es = self.glosario.titulo(c)
+                if es:
+                    return es
+        return ""
 
     def registrar(self, e: Enlace, desde: str, tipo: str, cat_lista: str = "", origen_lista: str = "") -> str | None:
         textos = [e.texto] + list(e.secciones) + [e.pestana, e.grupo]
@@ -339,7 +347,7 @@ class ConstructorIndice:
             return
         for nombre in list(e.secciones) + [x for x in (e.pestana, e.grupo) if x]:
             nodos = self._nodo(nodos, nombre)["hijos"]
-        if pag:
+        if pag and not any(n.get("pagina") == pag and n.get("titulo") == e.texto for n in nodos):
             p = self.paginas[pag]
             nodos.append({"titulo": e.texto, "pagina": pag, "categoria": p["categoria"], "origen": p["origen"]})
 
@@ -431,8 +439,8 @@ def indice_a_markdown(indice: dict) -> str:
         lineas += [f"## {NOMBRE_CATEGORIA[cat]} ({len(paginas)})", ""]
         por_sub = defaultdict(list)
         for p in paginas:
-            por_sub[p["subcategoria"] or "—"].append(p)
-        for sub in sorted(por_sub):
+            por_sub[p["subcategoria"] or "General"].append(p)
+        for sub in sorted(por_sub, key=lambda x: (x != "General", x.lower())):
             lineas.append(f"### {sub}")
             lineas.append("")
             for p in sorted(por_sub[sub], key=lambda x: x["titulo"].lower()):

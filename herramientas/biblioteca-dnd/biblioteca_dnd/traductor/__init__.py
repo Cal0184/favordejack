@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -50,11 +51,22 @@ class Traductor:
         )
         self.memoria: Memoria | None = None
         self.firma = ""
+        self.firma_estado = ""
         self.reintentos = int(cfg["traduccion"].get("reintentos", 2))
 
     def preparar(self) -> None:
         self.motor.preparar()
         self.firma = f"{self.motor.firma()}|p{VERSION_PROTECCION}|{self.protector.formato}"
+        # Las entradas se rehacen si cambia el diccionario o la configuración de traducción
+        # (las frases ya traducidas salen de la memoria, así que es rápido).
+        huella = hashlib.sha1()
+        carpeta = self.cfg.ruta("diccionario")
+        for nombre in ("dnd5e-es.json", "personal.json", "mecanicas.json", "correcciones.json"):
+            ruta = carpeta / nombre
+            if ruta.exists():
+                huella.update(ruta.read_bytes())
+        huella.update(json.dumps(self.cfg["traduccion"], sort_keys=True).encode())
+        self.firma_estado = f"{self.firma}|d{huella.hexdigest()[:12]}"
         self.memoria = Memoria(self.cfg.carpeta("trabajo") / "memoria-traduccion.sqlite", guardar_cada=20)
 
     def cerrar(self) -> None:
@@ -184,7 +196,7 @@ class Traductor:
         for i, texto in directas.items():
             traducciones[i] = texto
         for i, texto in zip(pendientes, self._traducir_protegidos(protegidos, avisos)):
-            traducciones[i] = texto
+            traducciones[i] = _mayuscula_inicial(unidades[i].texto, texto)
         # 5. Título de la entrada.
         if not titulo_es:
             if indice_h1 is not None:
@@ -218,6 +230,21 @@ class Traductor:
         nueva.extra.update({"traducido": ahora_iso(), "motor": self.motor.firma(),
                             "revisar": bool(avisos), "avisos": avisos[:50]})
         return nueva, avisos
+
+
+INICIO_MARCAS = re.compile(r"^[\s*_\[(«\"'¡¿]*")
+
+
+def _mayuscula_inicial(original: str, traducido: str) -> str:
+    """«*1st-level evocation*» → «*Evocación de nivel 1*»: si el original no empezaba en minúscula,
+    la traducción tampoco (sin contar cursivas, negritas ni corchetes)."""
+    a = INICIO_MARCAS.match(original).end()
+    if a >= len(original) or original[a].islower():
+        return traducido
+    b = INICIO_MARCAS.match(traducido).end()
+    if b < len(traducido) and traducido[b].islower():
+        return traducido[:b] + traducido[b].upper() + traducido[b + 1:]
+    return traducido
 
 
 def _corto(texto: str, n: int = 70) -> str:
@@ -257,7 +284,7 @@ def traducir(cfg, log: logging.Logger, motor: str | None = None, forzar: bool = 
         previo = estado["entradas"].get(entrada.clave, {})
         salida = destino / entrada.categoria / f"{entrada.id}.md"
         if (not forzar and salida.exists() and previo.get("hash") == entrada.hash
-                and previo.get("firma") == t.firma and previo.get("estado") in ("ok", "avisos")):
+                and previo.get("firma") == t.firma_estado and previo.get("estado") in ("ok", "avisos")):
             continue
         pendientes.append(entrada)
     ya = len(archivos) - len(pendientes)
@@ -280,7 +307,7 @@ def traducir(cfg, log: logging.Logger, motor: str | None = None, forzar: bool = 
                 escribir_texto(destino / nueva.categoria / f"{nueva.id}.md", nueva.a_texto())
                 tipo = "avisos" if avisos else "ok"
                 estado["entradas"][entrada.clave] = {
-                    "hash": entrada.hash, "firma": t.firma, "estado": tipo, "avisos": len(avisos),
+                    "hash": entrada.hash, "firma": t.firma_estado, "estado": tipo, "avisos": len(avisos),
                     "fecha": ahora_iso(), "error": "",
                 }
                 cuenta[tipo] += 1
@@ -298,7 +325,7 @@ def traducir(cfg, log: logging.Logger, motor: str | None = None, forzar: bool = 
                 cuenta["error"] += 1
                 errores_seguidos += 1
                 estado["entradas"][entrada.clave] = {
-                    "hash": entrada.hash, "firma": t.firma, "estado": "error", "avisos": 0,
+                    "hash": entrada.hash, "firma": t.firma_estado, "estado": "error", "avisos": 0,
                     "fecha": ahora_iso(), "error": str(e),
                 }
                 log.error(f"  ERROR en {entrada.clave}: {e}")

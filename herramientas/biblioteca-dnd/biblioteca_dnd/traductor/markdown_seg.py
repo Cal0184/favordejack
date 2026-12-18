@@ -14,6 +14,8 @@ SEPARADOR_TABLA = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$
 REGLA = re.compile(r"^\s*([-*_])(\s*\1){2,}\s*$")
 SOLO_IMAGEN = re.compile(r"^\s*!\[[^\]]*\]\([^)]*\)\s*$")
 HTML_LINEA = re.compile(r"^\s*(<!--.*-->|</?[a-zA-Z][^>]*>)\s*$")
+# Línea que empieza con una etiqueta en negrita («**Range:** 60 feet»): no se une a la anterior.
+CAMPO = re.compile(r"^\s*(\*\*|__)\S")
 
 
 @dataclass
@@ -93,7 +95,7 @@ def segmentar(md: str) -> tuple[list[list], list[Unidad]]:
         # Párrafo: se juntan las líneas seguidas (salvo un salto forzado con dos espacios o «\»).
         partes = [l.strip()]
         while (i + 1 < len(lineas) and lineas[i + 1].strip() and not _especial(lineas[i + 1])
-               and not lineas[i].endswith(("  ", "\\"))):
+               and not lineas[i].endswith(("  ", "\\")) and not CAMPO.match(lineas[i + 1])):
             i += 1
             partes.append(lineas[i].strip())
         plantilla.append([pieza(" ".join(partes), "parrafo")])

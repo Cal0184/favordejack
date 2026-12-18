@@ -1,0 +1,7003 @@
+{
+ "_info": "Diccionario D&D 5e inglés → español de la herramienta Biblioteca D&D. No lo edites: pon tus cambios en personal.json (se lee después y manda). Formato: README.md, sección «Diccionario».",
+ "secciones": [
+  {
+   "nombre": "nombres del índice de wikidot",
+   "nota": "Traducciones de nombres del Wikidot de Bonfyr (PR 36). Nombres de una palabra («Light», «Alert») solo se usan cuando son el texto completo (título, enlace, cursiva o celda); los de varias, también dentro del texto si van con mayúsculas.",
+   "tipo": "nombre",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": false,
+   "entradas": [
+    [
+     "Common",
+     "Comunes"
+    ],
+    [
+     "Exotic",
+     "Exóticos"
+    ],
+    [
+     "Monstrous",
+     "Monstruosos"
+    ],
+    [
+     "Setting Specific",
+     "De ambientación"
+    ],
+    [
+     "Custom",
+     "Personalizado"
+    ],
+    [
+     "Eberron",
+     "Eberron"
+    ],
+    [
+     "Ravenloft",
+     "Ravenloft"
+    ],
+    [
+     "Theros",
+     "Theros"
+    ],
+    [
+     "Gladiator",
+     "Gladiador"
+    ],
+    [
+     "Guild Merchant",
+     "Mercader gremial"
+    ],
+    [
+     "Investigator (SCAG)",
+     "Investigador (SCAG)"
+    ],
+    [
+     "Pirate",
+     "Pirata"
+    ],
+    [
+     "Spy",
+     "Espía"
+    ],
+    [
+     "Published",
+     "Publicadas"
+    ],
+    [
+     "Unearthed Arcana",
+     "Unearthed Arcana"
+    ],
+    [
+     "Unearthed Arcana(a)",
+     "Unearthed Arcana"
+    ],
+    [
+     "Homebrew",
+     "Homebrew"
+    ],
+    [
+     "Quick Links",
+     "Enlaces rápidos"
+    ],
+    [
+     "Planescape",
+     "Planescape"
+    ],
+    [
+     "Strixhaven",
+     "Strixhaven"
+    ],
+    [
+     "Dragonlance",
+     "Dragonlance"
+    ],
+    [
+     "Amonkhet",
+     "Amonkhet"
+    ],
+    [
+     "Kaladesh",
+     "Kaladesh"
+    ],
+    [
+     "Ravnica",
+     "Rávnica"
+    ],
+    [
+     "Innistrad",
+     "Innistrad"
+    ],
+    [
+     "Spelljammer",
+     "Spelljammer"
+    ],
+    [
+     "Acquisitions inc.",
+     "Acquisitions Inc."
+    ],
+    [
+     "AL: Curse of Strahd",
+     "AL: La maldición de Strahd"
+    ],
+    [
+     "AL: Mulmaster",
+     "AL: Mulmaster"
+    ],
+    [
+     "AL: Hillsfar",
+     "AL: Hillsfar"
+    ],
+    [
+     "Heroic Chronicle",
+     "Crónica heroica"
+    ],
+    [
+     "Optional Features",
+     "Rasgos opcionales"
+    ],
+    [
+     "Sidekicks",
+     "Compañeros"
+    ],
+    [
+     "Miscellaneous",
+     "Varios"
+    ],
+    [
+     "Homebrew Subclasses",
+     "Subclases homebrew"
+    ],
+    [
+     "Archived Unearthed Arcana",
+     "Unearthed Arcana archivado"
+    ],
+    [
+     "Mystic",
+     "Místico"
+    ],
+    [
+     "Rune Scribe",
+     "Escriba rúnico"
+    ],
+    [
+     "Feats",
+     "Dotes"
+    ],
+    [
+     "Backgrounds",
+     "Trasfondos"
+    ],
+    [
+     "Barbarian",
+     "Bárbaro"
+    ],
+    [
+     "Bard",
+     "Bardo"
+    ],
+    [
+     "Cleric",
+     "Clérigo"
+    ],
+    [
+     "Druid",
+     "Druida"
+    ],
+    [
+     "Fighter",
+     "Guerrero"
+    ],
+    [
+     "Monk",
+     "Monje"
+    ],
+    [
+     "Paladin",
+     "Paladín"
+    ],
+    [
+     "Ranger",
+     "Explorador"
+    ],
+    [
+     "Rogue",
+     "Pícaro"
+    ],
+    [
+     "Sorcerer",
+     "Hechicero"
+    ],
+    [
+     "Warlock",
+     "Brujo"
+    ],
+    [
+     "Wizard",
+     "Mago"
+    ],
+    [
+     "Adventuring Gear",
+     "Equipo de aventurero"
+    ],
+    [
+     "Armor and Shields",
+     "Armaduras y escudos"
+    ],
+    [
+     "Trinkets",
+     "Baratijas"
+    ],
+    [
+     "Weapons",
+     "Armas"
+    ],
+    [
+     "Firearms",
+     "Armas de fuego"
+    ],
+    [
+     "Explosives",
+     "Explosivos"
+    ],
+    [
+     "Wondrous Items",
+     "Objetos maravillosos"
+    ],
+    [
+     "Currency",
+     "Monedas"
+    ],
+    [
+     "Poisons",
+     "Venenos"
+    ],
+    [
+     "Tools",
+     "Herramientas"
+    ],
+    [
+     "Siege Equipment",
+     "Equipo de asedio"
+    ],
+    [
+     "Expert",
+     "Experto"
+    ],
+    [
+     "Spellcaster",
+     "Lanzador de conjuros"
+    ],
+    [
+     "Warrior",
+     "Guerrero"
+    ]
+   ]
+  },
+  {
+   "nombre": "linajes",
+   "tipo": "nombre",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": false,
+   "entradas": [
+    [
+     "Dwarf",
+     "Enano"
+    ],
+    [
+     "Elf",
+     "Elfo"
+    ],
+    [
+     "Halfling",
+     "Mediano"
+    ],
+    [
+     "Human",
+     "Humano"
+    ],
+    [
+     "Dragonborn",
+     "Dracónido"
+    ],
+    [
+     "Gnome",
+     "Gnomo"
+    ],
+    [
+     "Half-Elf",
+     "Semielfo"
+    ],
+    [
+     "Half-Orc",
+     "Semiorco"
+    ],
+    [
+     "Tiefling",
+     "Tiefling"
+    ],
+    [
+     "Aarakocra",
+     "Aarakocra"
+    ],
+    [
+     "Aasimar",
+     "Aasimar"
+    ],
+    [
+     "Changeling",
+     "Cambiante"
+    ],
+    [
+     "Deep Gnome",
+     "Gnomo de las profundidades"
+    ],
+    [
+     "Duergar",
+     "Duergar"
+    ],
+    [
+     "Eladrin",
+     "Eladrín"
+    ],
+    [
+     "Fairy",
+     "Hada"
+    ],
+    [
+     "Firbolg",
+     "Firbolg"
+    ],
+    [
+     "Genasi (Air)",
+     "Genasi (aire)"
+    ],
+    [
+     "Genasi (Earth)",
+     "Genasi (tierra)"
+    ],
+    [
+     "Genasi (Fire)",
+     "Genasi (fuego)"
+    ],
+    [
+     "Genasi (Water)",
+     "Genasi (agua)"
+    ],
+    [
+     "Githyanki",
+     "Githyanki"
+    ],
+    [
+     "Githzerai",
+     "Githzerai"
+    ],
+    [
+     "Goliath",
+     "Goliat"
+    ],
+    [
+     "Harengon",
+     "Harengon"
+    ],
+    [
+     "Kenku",
+     "Kenku"
+    ],
+    [
+     "Locathah",
+     "Locathah"
+    ],
+    [
+     "Owlin",
+     "Búhoide"
+    ],
+    [
+     "Satyr",
+     "Sátiro"
+    ],
+    [
+     "Sea Elf",
+     "Elfo marino"
+    ],
+    [
+     "Shadar-Kai",
+     "Shadar-kai"
+    ],
+    [
+     "Tabaxi",
+     "Tabaxi"
+    ],
+    [
+     "Tortle",
+     "Tortle"
+    ],
+    [
+     "Triton",
+     "Tritón"
+    ],
+    [
+     "Verdan",
+     "Verdan"
+    ],
+    [
+     "Bugbear",
+     "Osgo"
+    ],
+    [
+     "Centaur",
+     "Centauro"
+    ],
+    [
+     "Goblin",
+     "Trasgo"
+    ],
+    [
+     "Grung",
+     "Grung"
+    ],
+    [
+     "Hobgoblin",
+     "Hobgoblin"
+    ],
+    [
+     "Kobold",
+     "Kobold"
+    ],
+    [
+     "Lizardfolk",
+     "Hombre lagarto"
+    ],
+    [
+     "Minotaur",
+     "Minotauro"
+    ],
+    [
+     "Orc",
+     "Orco"
+    ],
+    [
+     "Shifter",
+     "Cambiaformas"
+    ],
+    [
+     "Yuan-Ti",
+     "Yuan-ti"
+    ]
+   ]
+  },
+  {
+   "nombre": "trasfondos",
+   "tipo": "nombre",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": false,
+   "entradas": [
+    [
+     "Acolyte",
+     "Acólito"
+    ],
+    [
+     "Anthropologist",
+     "Antropólogo"
+    ],
+    [
+     "Archaeologist",
+     "Arqueólogo"
+    ],
+    [
+     "Athlete",
+     "Atleta"
+    ],
+    [
+     "Charlatan",
+     "Charlatán"
+    ],
+    [
+     "City Watch",
+     "Guardia de la ciudad"
+    ],
+    [
+     "Clan Crafter",
+     "Artesano del clan"
+    ],
+    [
+     "Cloistered Scholar",
+     "Erudito enclaustrado"
+    ],
+    [
+     "Courtier",
+     "Cortesano"
+    ],
+    [
+     "Criminal",
+     "Criminal"
+    ],
+    [
+     "Entertainer",
+     "Artista"
+    ],
+    [
+     "Faceless",
+     "Sin rostro"
+    ],
+    [
+     "Faction Agent",
+     "Agente de facción"
+    ],
+    [
+     "Far Traveler",
+     "Viajero lejano"
+    ],
+    [
+     "Feylost",
+     "Perdido en las hadas"
+    ],
+    [
+     "Fisher",
+     "Pescador"
+    ],
+    [
+     "Folk Hero",
+     "Héroe del pueblo"
+    ],
+    [
+     "Giant Foundling",
+     "Expósito de gigantes"
+    ],
+    [
+     "Guild Artisan",
+     "Artesano gremial"
+    ],
+    [
+     "Haunted One",
+     "Atormentado"
+    ],
+    [
+     "Hermit",
+     "Ermitaño"
+    ],
+    [
+     "House Agent",
+     "Agente de casa"
+    ],
+    [
+     "Inheritor",
+     "Heredero"
+    ],
+    [
+     "Investigator (VRGR)",
+     "Investigador (VRGR)"
+    ],
+    [
+     "Knight of the Order",
+     "Caballero de la orden"
+    ],
+    [
+     "Marine",
+     "Infante de marina"
+    ],
+    [
+     "Mercenary Veteran",
+     "Mercenario veterano"
+    ],
+    [
+     "Noble",
+     "Noble"
+    ],
+    [
+     "Outlander",
+     "Forastero"
+    ],
+    [
+     "Rewarded",
+     "Recompensado"
+    ],
+    [
+     "Ruined",
+     "Arruinado"
+    ],
+    [
+     "Rune Carver",
+     "Tallador de runas"
+    ],
+    [
+     "Sage",
+     "Sabio"
+    ],
+    [
+     "Sailor",
+     "Marinero"
+    ],
+    [
+     "Shipwright",
+     "Carpintero naval"
+    ],
+    [
+     "Smuggler",
+     "Contrabandista"
+    ],
+    [
+     "Soldier",
+     "Soldado"
+    ],
+    [
+     "Urban Bounty Hunter",
+     "Cazarrecompensas urbano"
+    ],
+    [
+     "Urchin",
+     "Huérfano"
+    ],
+    [
+     "Uthgardt Tribe Member",
+     "Miembro de tribu uthgardt"
+    ],
+    [
+     "Waterdhavian Noble",
+     "Noble de Aguas Profundas"
+    ],
+    [
+     "Witchlight Hand",
+     "Mano de Luz de Bruja"
+    ],
+    [
+     "Black Fist Double Agent",
+     "Agente doble del Puño Negro"
+    ],
+    [
+     "Dragon Casualty",
+     "Víctima de dragones"
+    ],
+    [
+     "Iron Route Bandit",
+     "Bandido de la Ruta de Hierro"
+    ],
+    [
+     "Phlan Insurgent",
+     "Insurgente de Phlan"
+    ],
+    [
+     "Stojanow Prisoner",
+     "Prisionero de Stojanow"
+    ],
+    [
+     "Ticklebelly Nomad",
+     "Nómada de Ticklebelly"
+    ],
+    [
+     "Caravan Specialist",
+     "Especialista en caravanas"
+    ],
+    [
+     "Earthspur Miner",
+     "Minero de Earthspur"
+    ],
+    [
+     "Harborfolk",
+     "Gente del puerto"
+    ],
+    [
+     "Mulmaster Aristocrat",
+     "Aristócrata de Mulmaster"
+    ],
+    [
+     "Phlan Refugee",
+     "Refugiado de Phlan"
+    ],
+    [
+     "Cormanthor Refugee",
+     "Refugiado de Cormanthor"
+    ],
+    [
+     "Gate Urchin",
+     "Huérfano de la puerta"
+    ],
+    [
+     "Hillsfar Merchant",
+     "Mercader de Hillsfar"
+    ],
+    [
+     "Hillsfar Smuggler",
+     "Contrabandista de Hillsfar"
+    ],
+    [
+     "Secret Identity",
+     "Identidad secreta"
+    ],
+    [
+     "Shade Fanatic",
+     "Fanático de las sombras"
+    ],
+    [
+     "Trade Sheriff",
+     "Alguacil comercial"
+    ],
+    [
+     "Ashari",
+     "Ashari"
+    ],
+    [
+     "Celebrity Adventurer's Scion",
+     "Vástago de aventurero famoso"
+    ],
+    [
+     "Failed Merchant",
+     "Mercader fracasado"
+    ],
+    [
+     "Gambler",
+     "Apostador"
+    ],
+    [
+     "Plaintiff",
+     "Demandante"
+    ],
+    [
+     "Rival Intern",
+     "Becario rival"
+    ],
+    [
+     "Dissenter",
+     "Disidente"
+    ],
+    [
+     "Initiate",
+     "Iniciado"
+    ],
+    [
+     "Vizier",
+     "Visir"
+    ],
+    [
+     "Knight of Solamnia",
+     "Caballero de Solamnia"
+    ],
+    [
+     "Mage of High Sorcery",
+     "Mago de la Alta Hechicería"
+    ],
+    [
+     "Inquisitor",
+     "Inquisidor"
+    ],
+    [
+     "Gate Warden",
+     "Guardián de portales"
+    ],
+    [
+     "Planar Philosopher",
+     "Filósofo planar"
+    ],
+    [
+     "Azorius Functionary",
+     "Funcionario azorius"
+    ],
+    [
+     "Boros Legionnaire",
+     "Legionario boros"
+    ],
+    [
+     "Dimir Operative",
+     "Agente dimir"
+    ],
+    [
+     "Golgari Agent",
+     "Agente golgari"
+    ],
+    [
+     "Gruul Anarch",
+     "Anarquista gruul"
+    ],
+    [
+     "Izzet Engineer",
+     "Ingeniero izzet"
+    ],
+    [
+     "Orzhov Representative",
+     "Representante orzhov"
+    ],
+    [
+     "Rakdos Cultist",
+     "Cultista rakdos"
+    ],
+    [
+     "Selesnya Initiate",
+     "Iniciado selesnya"
+    ],
+    [
+     "Simic Scientist",
+     "Científico simic"
+    ],
+    [
+     "Lorehold Student",
+     "Estudiante de Lorehold"
+    ],
+    [
+     "Prismari Student",
+     "Estudiante de Prismari"
+    ],
+    [
+     "Quandrix Student",
+     "Estudiante de Quandrix"
+    ],
+    [
+     "Silverquill Student",
+     "Estudiante de Silverquill"
+    ],
+    [
+     "Witherbloom Student",
+     "Estudiante de Witherbloom"
+    ],
+    [
+     "Grinner",
+     "Sonriente"
+    ],
+    [
+     "Volstrucker Agent",
+     "Agente volstrucker"
+    ],
+    [
+     "Astral Drifter",
+     "Vagabundo astral"
+    ],
+    [
+     "Wildspacer",
+     "Navegante del espacio salvaje"
+    ],
+    [
+     "Wildemount",
+     "Wildemount"
+    ],
+    [
+     "Sword Coast (D&D Beyond)",
+     "Costa de la Espada (D&D Beyond)"
+    ],
+    [
+     "This is Your Life",
+     "Esta es tu vida"
+    ]
+   ]
+  },
+  {
+   "nombre": "dotes",
+   "tipo": "nombre",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": false,
+   "entradas": [
+    [
+     "Grappler",
+     "Apresador"
+    ],
+    [
+     "Aberrant Dragonmark",
+     "Marca de dragón aberrante"
+    ],
+    [
+     "Actor",
+     "Actor"
+    ],
+    [
+     "Alert",
+     "Alerta"
+    ],
+    [
+     "Artificer Initiate",
+     "Iniciado artífice"
+    ],
+    [
+     "Athlete",
+     "Atleta"
+    ],
+    [
+     "Cartomancer",
+     "Cartomante"
+    ],
+    [
+     "Charger",
+     "Embestidor"
+    ],
+    [
+     "Chef",
+     "Chef"
+    ],
+    [
+     "Crossbow Expert",
+     "Experto en ballestas"
+    ],
+    [
+     "Crusher",
+     "Aplastador"
+    ],
+    [
+     "Defensive Duelist",
+     "Duelista defensivo"
+    ],
+    [
+     "Dual Wielder",
+     "Combate con dos armas"
+    ],
+    [
+     "Dungeon Delver",
+     "Explorador de mazmorras"
+    ],
+    [
+     "Durable",
+     "Duro"
+    ],
+    [
+     "Eldritch Adept",
+     "Adepto sobrenatural"
+    ],
+    [
+     "Elemental Adept",
+     "Adepto elemental"
+    ],
+    [
+     "Ember of the Fire Giant",
+     "Ascua del gigante de fuego"
+    ],
+    [
+     "Fey Touched",
+     "Tocado por las hadas"
+    ],
+    [
+     "Fighting Initiate",
+     "Iniciado en el combate"
+    ],
+    [
+     "Fury of the Frost Giant",
+     "Furia del gigante de escarcha"
+    ],
+    [
+     "Gift of the Chromatic Dragon",
+     "Don del dragón cromático"
+    ],
+    [
+     "Gift of the Gem Dragon",
+     "Don del dragón gema"
+    ],
+    [
+     "Gift of the Metallic Dragon",
+     "Don del dragón metálico"
+    ],
+    [
+     "Great Weapon Master",
+     "Maestro en armas pesadas"
+    ],
+    [
+     "Guile of the Cloud Giant",
+     "Astucia del gigante de las nubes"
+    ],
+    [
+     "Gunner",
+     "Artillero"
+    ],
+    [
+     "Healer",
+     "Sanador"
+    ],
+    [
+     "Heavily Armored",
+     "Armadura pesada"
+    ],
+    [
+     "Heavy Armor Master",
+     "Maestro en armaduras pesadas"
+    ],
+    [
+     "Inspiring Leader",
+     "Líder inspirador"
+    ],
+    [
+     "Keen Mind",
+     "Mente aguda"
+    ],
+    [
+     "Keenness of the Stone Giant",
+     "Agudeza del gigante de piedra"
+    ],
+    [
+     "Lightly Armored",
+     "Armadura ligera"
+    ],
+    [
+     "Linguist",
+     "Lingüista"
+    ],
+    [
+     "Lucky",
+     "Afortunado"
+    ],
+    [
+     "Mage Slayer",
+     "Asesino de magos"
+    ],
+    [
+     "Magic Initiate",
+     "Iniciado en la magia"
+    ],
+    [
+     "Martial Adept",
+     "Adepto marcial"
+    ],
+    [
+     "Medium Armor Master",
+     "Maestro en armaduras medias"
+    ],
+    [
+     "Metamagic Adept",
+     "Adepto metamágico"
+    ],
+    [
+     "Mobile",
+     "Móvil"
+    ],
+    [
+     "Moderately Armored",
+     "Armadura intermedia"
+    ],
+    [
+     "Mounted Combatant",
+     "Combatiente montado"
+    ],
+    [
+     "Observant",
+     "Observador"
+    ],
+    [
+     "Piercer",
+     "Perforador"
+    ],
+    [
+     "Poisoner",
+     "Envenenador"
+    ],
+    [
+     "Polearm Master",
+     "Maestro en armas de asta"
+    ],
+    [
+     "Resilient",
+     "Resiliente"
+    ],
+    [
+     "Ritual Caster",
+     "Lanzador de rituales"
+    ],
+    [
+     "Rune Shaper",
+     "Moldeador de runas"
+    ],
+    [
+     "Savage Attacker",
+     "Atacante salvaje"
+    ],
+    [
+     "Sentinel",
+     "Centinela"
+    ],
+    [
+     "Shadow Touched",
+     "Tocado por las sombras"
+    ],
+    [
+     "Sharpshooter",
+     "Tirador de élite"
+    ],
+    [
+     "Shield Master",
+     "Maestro en escudos"
+    ],
+    [
+     "Skill Expert",
+     "Experto en habilidades"
+    ],
+    [
+     "Skilled",
+     "Habilidoso"
+    ],
+    [
+     "Skulker",
+     "Merodeador"
+    ],
+    [
+     "Slasher",
+     "Tajador"
+    ],
+    [
+     "Soul of the Storm Giant",
+     "Alma del gigante de las tormentas"
+    ],
+    [
+     "Spell Sniper",
+     "Francotirador de conjuros"
+    ],
+    [
+     "Strike of the Giants",
+     "Golpe de los gigantes"
+    ],
+    [
+     "Tavern Brawler",
+     "Camorrista"
+    ],
+    [
+     "Telekinetic",
+     "Telequinético"
+    ],
+    [
+     "Telepathic",
+     "Telépata"
+    ],
+    [
+     "Tough",
+     "Robusto"
+    ],
+    [
+     "Vigor of the Hill Giant",
+     "Vigor del gigante de las colinas"
+    ],
+    [
+     "War Caster",
+     "Lanzador de guerra"
+    ],
+    [
+     "Weapon Master",
+     "Maestro de armas"
+    ],
+    [
+     "Agent of Order",
+     "Agente del orden"
+    ],
+    [
+     "Baleful Scion",
+     "Vástago funesto"
+    ],
+    [
+     "Cohort of Chaos",
+     "Cohorte del caos"
+    ],
+    [
+     "Outlands Envoy",
+     "Enviado de las Tierras Exteriores"
+    ],
+    [
+     "Planar Wanderer",
+     "Vagabundo planar"
+    ],
+    [
+     "Righteous Heritor",
+     "Heredero justo"
+    ],
+    [
+     "Scion of the Outer Planes",
+     "Vástago de los Planos Exteriores"
+    ],
+    [
+     "Strixhaven Initiate",
+     "Iniciado de Strixhaven"
+    ],
+    [
+     "Strixhaven Mascot",
+     "Mascota de Strixhaven"
+    ],
+    [
+     "Adept of the Black Robes",
+     "Adepto de las Túnicas Negras"
+    ],
+    [
+     "Adept of the Red Robes",
+     "Adepto de las Túnicas Rojas"
+    ],
+    [
+     "Adept of the White Robes",
+     "Adepto de las Túnicas Blancas"
+    ],
+    [
+     "Divinely Favored",
+     "Favorecido por los dioses"
+    ],
+    [
+     "Initiate of High Sorcery",
+     "Iniciado de la Alta Hechicería"
+    ],
+    [
+     "Knight of the Crown",
+     "Caballero de la Corona"
+    ],
+    [
+     "Knight of the Rose",
+     "Caballero de la Rosa"
+    ],
+    [
+     "Knight of the Sword",
+     "Caballero de la Espada"
+    ],
+    [
+     "Squire of Solamnia",
+     "Escudero de Solamnia"
+    ],
+    [
+     "Servo Crafting",
+     "Fabricar servos"
+    ],
+    [
+     "Quicksmithing",
+     "Forja rápida"
+    ],
+    [
+     "Cruel",
+     "Cruel"
+    ],
+    [
+     "Flash Recall",
+     "Recuerdo fugaz"
+    ],
+    [
+     "Mystic Conflux",
+     "Confluencia mística"
+    ],
+    [
+     "Remarkable Recovery",
+     "Recuperación notable"
+    ],
+    [
+     "Spelldriver",
+     "Impulsor de conjuros"
+    ],
+    [
+     "Thrown Arms Master",
+     "Maestro en armas arrojadizas"
+    ],
+    [
+     "Vital Sacrifice",
+     "Sacrificio vital"
+    ],
+    [
+     "Acrobat",
+     "Acróbata"
+    ],
+    [
+     "Alchemist",
+     "Alquimista"
+    ],
+    [
+     "Animal Handler",
+     "Domador"
+    ],
+    [
+     "Arcanist",
+     "Arcanista"
+    ],
+    [
+     "Blade Mastery",
+     "Maestría con hojas"
+    ],
+    [
+     "Brawny",
+     "Fornido"
+    ],
+    [
+     "Burglar",
+     "Ladrón de casas"
+    ],
+    [
+     "Diplomat",
+     "Diplomático"
+    ],
+    [
+     "Divine Communications",
+     "Comunicación divina"
+    ],
+    [
+     "Dragonmark",
+     "Marca de dragón"
+    ],
+    [
+     "Elemental Touched",
+     "Tocado por los elementos"
+    ],
+    [
+     "Ember of the Fire Giant (Revised)",
+     "Ascua del gigante de fuego (revisada)"
+    ],
+    [
+     "Empathic",
+     "Empático"
+    ],
+    [
+     "Fell Handed",
+     "Mano funesta"
+    ],
+    [
+     "Flail Mastery",
+     "Maestría con mangual"
+    ],
+    [
+     "Fury of the Frost Giant (Revised)",
+     "Furia del gigante de escarcha (revisada)"
+    ],
+    [
+     "Guile of the Cloud Giant (Revised)",
+     "Astucia del gigante de las nubes (revisada)"
+    ],
+    [
+     "Gourmand",
+     "Gourmet"
+    ],
+    [
+     "Greater Dragonmark",
+     "Marca de dragón mayor"
+    ],
+    [
+     "Historian",
+     "Historiador"
+    ],
+    [
+     "Investigator",
+     "Investigador"
+    ],
+    [
+     "Keenness of the Stone Giant (Revised)",
+     "Agudeza del gigante de piedra (revisada)"
+    ],
+    [
+     "Master of Disguise",
+     "Maestro del disfraz"
+    ],
+    [
+     "Medic",
+     "Médico"
+    ],
+    [
+     "Menacing",
+     "Amenazador"
+    ],
+    [
+     "Metabolic Control",
+     "Control metabólico"
+    ],
+    [
+     "Naturalist",
+     "Naturalista"
+    ],
+    [
+     "Outsized Might",
+     "Poder descomunal"
+    ],
+    [
+     "Perceptive",
+     "Perceptivo"
+    ],
+    [
+     "Performer",
+     "Intérprete"
+    ],
+    [
+     "Practiced Expert",
+     "Experto curtido"
+    ],
+    [
+     "Quick-Fingered",
+     "Dedos rápidos"
+    ],
+    [
+     "Rune Carver Adept",
+     "Adepto tallador de runas"
+    ],
+    [
+     "Rune Carver Adept (Revised)",
+     "Adepto tallador de runas (revisada)"
+    ],
+    [
+     "Rune Carver Apprentice",
+     "Aprendiz tallador de runas"
+    ],
+    [
+     "Rune Carver Apprentice (Revised)",
+     "Aprendiz tallador de runas (revisada)"
+    ],
+    [
+     "Scion of Elemental Air",
+     "Vástago del aire elemental"
+    ],
+    [
+     "Scion of Elemental Earth",
+     "Vástago de la tierra elemental"
+    ],
+    [
+     "Scion of Elemental Fire",
+     "Vástago del fuego elemental"
+    ],
+    [
+     "Scion of Elemental Water",
+     "Vástago del agua elemental"
+    ],
+    [
+     "Shield Training",
+     "Entrenamiento con escudo"
+    ],
+    [
+     "Silver-Tongued",
+     "Pico de oro"
+    ],
+    [
+     "Spear Mastery",
+     "Maestría con lanza"
+    ],
+    [
+     "Soul of the Storm Giant (Revised)",
+     "Alma del gigante de las tormentas (revisada)"
+    ],
+    [
+     "Stealthy",
+     "Sigiloso"
+    ],
+    [
+     "Survivalist",
+     "Superviviente"
+    ],
+    [
+     "Tandem Tactician",
+     "Táctico en tándem"
+    ],
+    [
+     "Theologian",
+     "Teólogo"
+    ],
+    [
+     "Tower of Iron Will",
+     "Torre de voluntad férrea"
+    ],
+    [
+     "Tracker",
+     "Rastreador"
+    ],
+    [
+     "Vigor of the Hill Giant (Revised)",
+     "Vigor del gigante de las colinas (revisada)"
+    ],
+    [
+     "Wild Talent",
+     "Talento salvaje"
+    ],
+    [
+     "Bountiful Luck",
+     "Suerte abundante"
+    ],
+    [
+     "Dragon Fear",
+     "Miedo dracónico"
+    ],
+    [
+     "Dragon Hide",
+     "Piel de dragón"
+    ],
+    [
+     "Dwarven Fortitude",
+     "Fortaleza enana"
+    ],
+    [
+     "Drow High Magic",
+     "Alta magia drow"
+    ],
+    [
+     "Elven Accuracy",
+     "Precisión élfica"
+    ],
+    [
+     "Fade Away",
+     "Desvanecerse"
+    ],
+    [
+     "Fey Teleportation",
+     "Teletransporte feérico"
+    ],
+    [
+     "Flames of Phlegethos",
+     "Llamas de Flegetos"
+    ],
+    [
+     "Infernal Constitution",
+     "Constitución infernal"
+    ],
+    [
+     "Orcish Fury",
+     "Furia orca"
+    ],
+    [
+     "Prodigy",
+     "Prodigio"
+    ],
+    [
+     "Revenant Blade",
+     "Hoja del renacido"
+    ],
+    [
+     "Second Chance",
+     "Segunda oportunidad"
+    ],
+    [
+     "Squat Nimbleness",
+     "Agilidad achaparrada"
+    ],
+    [
+     "Svirfneblin Magic",
+     "Magia svirfneblin"
+    ],
+    [
+     "Wood Elf Magic",
+     "Magia de elfo de los bosques"
+    ],
+    [
+     "Barbed Hide",
+     "Piel espinosa"
+    ],
+    [
+     "Critter Friend",
+     "Amigo de las alimañas"
+    ],
+    [
+     "Dragon Wings",
+     "Alas de dragón"
+    ],
+    [
+     "Everybody's Friend",
+     "Amigo de todos"
+    ],
+    [
+     "Grudge Bearer",
+     "Rencoroso"
+    ],
+    [
+     "Human Determination",
+     "Determinación humana"
+    ],
+    [
+     "Orcish Aggression",
+     "Agresividad orca"
+    ],
+    [
+     "Wonder Maker",
+     "Creador de maravillas"
+    ],
+    [
+     "Vampiric Exultation",
+     "Exaltación vampírica"
+    ]
+   ]
+  },
+  {
+   "nombre": "subclases",
+   "tipo": "nombre",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": false,
+   "entradas": [
+    [
+     "Path of the Ancestral Guardian",
+     "Senda del Guardián Ancestral"
+    ],
+    [
+     "Path of the Battlerager",
+     "Senda del Furioso de Batalla"
+    ],
+    [
+     "Path of the Beast",
+     "Senda de la Bestia"
+    ],
+    [
+     "Path of the Berserker",
+     "Senda del Berserker"
+    ],
+    [
+     "Path of the Giant",
+     "Senda del Gigante"
+    ],
+    [
+     "Path of the Storm Herald",
+     "Senda del Heraldo de la Tormenta"
+    ],
+    [
+     "Path of the Totem Warrior",
+     "Senda del Guerrero Totémico"
+    ],
+    [
+     "Path of Wild Magic",
+     "Senda de la Magia Salvaje"
+    ],
+    [
+     "Path of the Zealot",
+     "Senda del Fanático"
+    ],
+    [
+     "Path of the Juggernaut",
+     "Senda del Coloso"
+    ],
+    [
+     "Path of the Juggernaut Reborn",
+     "Senda del Coloso (renacida)"
+    ],
+    [
+     "Path of the Depths",
+     "Senda de las Profundidades"
+    ],
+    [
+     "Path of the Wild Soul",
+     "Senda del Alma Salvaje"
+    ],
+    [
+     "College of Creation",
+     "Colegio de la Creación"
+    ],
+    [
+     "College of Eloquence",
+     "Colegio de la Elocuencia"
+    ],
+    [
+     "College of Glamour",
+     "Colegio del Glamour"
+    ],
+    [
+     "College of Lore",
+     "Colegio del Conocimiento"
+    ],
+    [
+     "College of Spirits",
+     "Colegio de los Espíritus"
+    ],
+    [
+     "College of Swords",
+     "Colegio de las Espadas"
+    ],
+    [
+     "College of Valor",
+     "Colegio del Valor"
+    ],
+    [
+     "College of Whispers",
+     "Colegio de los Susurros"
+    ],
+    [
+     "College of the Dirge Singer",
+     "Colegio del Cantor Fúnebre"
+    ],
+    [
+     "College of the Maestro",
+     "Colegio del Maestro"
+    ],
+    [
+     "College of Tragedy",
+     "Colegio de la Tragedia"
+    ],
+    [
+     "College of Satire",
+     "Colegio de la Sátira"
+    ],
+    [
+     "Mage of Silverquill",
+     "Mago de Silverquill"
+    ],
+    [
+     "Archfey",
+     "El Archihada"
+    ],
+    [
+     "Celestial",
+     "El Celestial"
+    ],
+    [
+     "Fathomless",
+     "El Insondable"
+    ],
+    [
+     "Fiend",
+     "El Infernal"
+    ],
+    [
+     "The Genie",
+     "El Genio"
+    ],
+    [
+     "Great Old One",
+     "El Primigenio"
+    ],
+    [
+     "Hexblade",
+     "El Filo Maldito"
+    ],
+    [
+     "Undead",
+     "El No Muerto"
+    ],
+    [
+     "Undying",
+     "El Imperecedero"
+    ],
+    [
+     "Eldritch Invocations",
+     "Invocaciones sobrenaturales"
+    ],
+    [
+     "Kraken",
+     "El Kraken"
+    ],
+    [
+     "Genie",
+     "El Genio"
+    ],
+    [
+     "Ghost in the Machine",
+     "Fantasma en la Máquina"
+    ],
+    [
+     "Lurker in the Deep",
+     "Acechador de las Profundidades"
+    ],
+    [
+     "Mage of Witherbloom",
+     "Mago de Witherbloom"
+    ],
+    [
+     "Noble Genie",
+     "Genio Noble"
+    ],
+    [
+     "Raven Queen",
+     "La Reina Cuervo"
+    ],
+    [
+     "Seeker",
+     "Buscador"
+    ],
+    [
+     "Undying Light",
+     "Luz Imperecedera"
+    ],
+    [
+     "Arcana Domain",
+     "Dominio Arcano"
+    ],
+    [
+     "Death Domain",
+     "Dominio de la Muerte"
+    ],
+    [
+     "Forge Domain",
+     "Dominio de la Forja"
+    ],
+    [
+     "Grave Domain",
+     "Dominio de la Tumba"
+    ],
+    [
+     "Knowledge Domain",
+     "Dominio del Conocimiento"
+    ],
+    [
+     "Life Domain",
+     "Dominio de la Vida"
+    ],
+    [
+     "Light Domain",
+     "Dominio de la Luz"
+    ],
+    [
+     "Nature Domain",
+     "Dominio de la Naturaleza"
+    ],
+    [
+     "Order Domain",
+     "Dominio del Orden"
+    ],
+    [
+     "Peace Domain",
+     "Dominio de la Paz"
+    ],
+    [
+     "Tempest Domain",
+     "Dominio de la Tempestad"
+    ],
+    [
+     "Trickery Domain",
+     "Dominio del Engaño"
+    ],
+    [
+     "Twilight Domain",
+     "Dominio del Crepúsculo"
+    ],
+    [
+     "War Domain",
+     "Dominio de la Guerra"
+    ],
+    [
+     "Ambition Domain",
+     "Dominio de la Ambición"
+    ],
+    [
+     "Solidarity Domain",
+     "Dominio de la Solidaridad"
+    ],
+    [
+     "Strength Domain",
+     "Dominio de la Fuerza"
+    ],
+    [
+     "Zeal Domain",
+     "Dominio del Celo"
+    ],
+    [
+     "Fate Domain",
+     "Dominio del Destino"
+    ],
+    [
+     "Beauty Domain",
+     "Dominio de la Belleza"
+    ],
+    [
+     "Blood Domain",
+     "Dominio de la Sangre"
+    ],
+    [
+     "Blood Domain Reborn",
+     "Dominio de la Sangre (renacido)"
+    ],
+    [
+     "Mind Domain",
+     "Dominio de la Mente"
+    ],
+    [
+     "Moon Domain",
+     "Dominio de la Luna"
+    ],
+    [
+     "City Domain",
+     "Dominio de la Ciudad"
+    ],
+    [
+     "Protection Domain",
+     "Dominio de la Protección"
+    ],
+    [
+     "Unity Domain",
+     "Dominio de la Unidad"
+    ],
+    [
+     "Circle of Dreams",
+     "Círculo de los Sueños"
+    ],
+    [
+     "Circle of the Land",
+     "Círculo de la Tierra"
+    ],
+    [
+     "Circle of the Moon",
+     "Círculo de la Luna"
+    ],
+    [
+     "Circle of the Shepherd",
+     "Círculo del Pastor"
+    ],
+    [
+     "Circle of Spores",
+     "Círculo de las Esporas"
+    ],
+    [
+     "Circle of Stars",
+     "Círculo de las Estrellas"
+    ],
+    [
+     "Circle of Wildfire",
+     "Círculo del Fuego Salvaje"
+    ],
+    [
+     "Circle of the Primeval",
+     "Círculo de lo Primigenio"
+    ],
+    [
+     "Circle of the Blighted",
+     "Círculo de los Marchitos"
+    ],
+    [
+     "Circle of the Forged",
+     "Círculo de lo Forjado"
+    ],
+    [
+     "Circle of Twilight",
+     "Círculo del Crepúsculo"
+    ],
+    [
+     "Mage of Prismari",
+     "Mago de Prismari"
+    ],
+    [
+     "Beast Master Conclave",
+     "Señor de las Bestias"
+    ],
+    [
+     "Drakewarden",
+     "Guardián de Dracos"
+    ],
+    [
+     "Fey Wanderer",
+     "Errante Feérico"
+    ],
+    [
+     "Gloom Stalker Conclave",
+     "Acechador de la Penumbra"
+    ],
+    [
+     "Horizon Walker Conclave",
+     "Caminante del Horizonte"
+    ],
+    [
+     "Hunter Conclave",
+     "Cazador"
+    ],
+    [
+     "Monster Slayer Conclave",
+     "Asesino de Monstruos"
+    ],
+    [
+     "Swarmkeeper",
+     "Guardián del Enjambre"
+    ],
+    [
+     "Revised Ranger",
+     "Explorador revisado"
+    ],
+    [
+     "Beast Master",
+     "Señor de las Bestias"
+    ],
+    [
+     "Hunter",
+     "Cazador"
+    ],
+    [
+     "Deep Stalker",
+     "Acechador de las Profundidades"
+    ],
+    [
+     "Ambuscade Ranger",
+     "Explorador de emboscada"
+    ],
+    [
+     "Guardian",
+     "Guardián"
+    ],
+    [
+     "Stalker",
+     "Acechador"
+    ],
+    [
+     "Ranger No Spells",
+     "Explorador sin conjuros"
+    ],
+    [
+     "Primeval Guardian Conclave",
+     "Guardián Primigenio"
+    ],
+    [
+     "Arcane Archer",
+     "Arquero Arcano"
+    ],
+    [
+     "Banneret",
+     "Abanderado"
+    ],
+    [
+     "Battle Master",
+     "Maestro de Batalla"
+    ],
+    [
+     "Cavalier",
+     "Caballero"
+    ],
+    [
+     "Champion",
+     "Campeón"
+    ],
+    [
+     "Echo Knight",
+     "Caballero del Eco"
+    ],
+    [
+     "Eldritch Knight",
+     "Caballero Arcano"
+    ],
+    [
+     "Psi Warrior",
+     "Guerrero Psiónico"
+    ],
+    [
+     "Rune Knight",
+     "Caballero Rúnico"
+    ],
+    [
+     "Samurai",
+     "Samurái"
+    ],
+    [
+     "Battle Maneuvers",
+     "Maniobras de combate"
+    ],
+    [
+     "Gunslinger",
+     "Pistolero"
+    ],
+    [
+     "Renegade",
+     "Renegado"
+    ],
+    [
+     "Arcane Archer Revised",
+     "Arquero Arcano (revisado)"
+    ],
+    [
+     "Brute",
+     "Bruto"
+    ],
+    [
+     "Knight",
+     "Caballero"
+    ],
+    [
+     "Monster Hunter",
+     "Cazador de Monstruos"
+    ],
+    [
+     "Psi Knight",
+     "Caballero Psiónico"
+    ],
+    [
+     "Psychic Warrior",
+     "Guerrero Psíquico"
+    ],
+    [
+     "Scout",
+     "Explorador"
+    ],
+    [
+     "Sharpshooter",
+     "Tirador de élite"
+    ],
+    [
+     "Aberrant Mind",
+     "Mente Aberrante"
+    ],
+    [
+     "Clockwork Soul",
+     "Alma Mecánica"
+    ],
+    [
+     "Draconic Bloodline",
+     "Linaje Dracónico"
+    ],
+    [
+     "Divine Soul",
+     "Alma Divina"
+    ],
+    [
+     "Lunar Sorcery",
+     "Hechicería Lunar"
+    ],
+    [
+     "Shadow Magic",
+     "Magia de las Sombras"
+    ],
+    [
+     "Storm Sorcery",
+     "Hechicería de la Tormenta"
+    ],
+    [
+     "Wild Magic",
+     "Magia Salvaje"
+    ],
+    [
+     "Pyromancy",
+     "Piromancia"
+    ],
+    [
+     "Runechild",
+     "Hijo de las Runas"
+    ],
+    [
+     "Runechild Reborn",
+     "Hijo de las Runas (renacido)"
+    ],
+    [
+     "Favored Soul",
+     "Alma Favorecida"
+    ],
+    [
+     "Favored Soul Revisited",
+     "Alma Favorecida (revisada)"
+    ],
+    [
+     "Giant Soul",
+     "Alma de Gigante"
+    ],
+    [
+     "Lunar Magic",
+     "Magia Lunar"
+    ],
+    [
+     "Mage of Quandrix",
+     "Mago de Quandrix"
+    ],
+    [
+     "Phoenix Sorcery",
+     "Hechicería del Fénix"
+    ],
+    [
+     "Psionic Soul",
+     "Alma Psiónica"
+    ],
+    [
+     "Sea Sorcery",
+     "Hechicería del Mar"
+    ],
+    [
+     "Shadow",
+     "Sombra"
+    ],
+    [
+     "Stone Sorcery",
+     "Hechicería de Piedra"
+    ],
+    [
+     "School of Abjuration",
+     "Escuela de Abjuración"
+    ],
+    [
+     "School of Bladesinging",
+     "Canto de la Hoja"
+    ],
+    [
+     "School of Chronurgy",
+     "Escuela de Cronurgia"
+    ],
+    [
+     "School of Conjuration",
+     "Escuela de Conjuración"
+    ],
+    [
+     "School of Divination",
+     "Escuela de Adivinación"
+    ],
+    [
+     "School of Enchantment",
+     "Escuela de Encantamiento"
+    ],
+    [
+     "School of Evocation",
+     "Escuela de Evocación"
+    ],
+    [
+     "School of Graviturgy",
+     "Escuela de Graviturgia"
+    ],
+    [
+     "School of Illusion",
+     "Escuela de Ilusión"
+    ],
+    [
+     "School of Necromancy",
+     "Escuela de Nigromancia"
+    ],
+    [
+     "Order of Scribes",
+     "Orden de los Escribas"
+    ],
+    [
+     "School of Transmutation",
+     "Escuela de Transmutación"
+    ],
+    [
+     "School of War Magic",
+     "Magia de Guerra"
+    ],
+    [
+     "Blood Magic",
+     "Magia de Sangre"
+    ],
+    [
+     "Artificer",
+     "Artífice"
+    ],
+    [
+     "School of Invention",
+     "Escuela de Invención"
+    ],
+    [
+     "School of Lore Mastery",
+     "Maestría del Saber"
+    ],
+    [
+     "Mage of Lorehold",
+     "Mago de Lorehold"
+    ],
+    [
+     "School of Onomancy",
+     "Escuela de Onomancia"
+    ],
+    [
+     "Psionics",
+     "Psiónica"
+    ],
+    [
+     "School of Technomancy",
+     "Escuela de Tecnomancia"
+    ],
+    [
+     "School of Theurgy",
+     "Escuela de Teurgia"
+    ],
+    [
+     "Way of Mercy",
+     "Camino de la Misericordia"
+    ],
+    [
+     "Way of the Ascendant Dragon",
+     "Camino del Dragón Ascendente"
+    ],
+    [
+     "Way of the Astral Self",
+     "Camino del Yo Astral"
+    ],
+    [
+     "Way of the Drunken Master",
+     "Camino del Maestro Borracho"
+    ],
+    [
+     "Way of the Four Elements",
+     "Camino de los Cuatro Elementos"
+    ],
+    [
+     "Way of the Kensei",
+     "Camino del Kensei"
+    ],
+    [
+     "Way of the Long Death",
+     "Camino de la Larga Muerte"
+    ],
+    [
+     "Way of the Open Hand",
+     "Camino de la Mano Abierta"
+    ],
+    [
+     "Way of Shadow",
+     "Camino de la Sombra"
+    ],
+    [
+     "Way of the Sun Soul",
+     "Camino del Alma Solar"
+    ],
+    [
+     "Disciplines",
+     "Disciplinas elementales"
+    ],
+    [
+     "Way of the Cobalt Soul",
+     "Camino del Alma de Cobalto"
+    ],
+    [
+     "Way of the Living Weapon",
+     "Camino del Arma Viviente"
+    ],
+    [
+     "Way of the Soul Knife",
+     "Camino del Cuchillo del Alma"
+    ],
+    [
+     "Way of Tranquility",
+     "Camino de la Tranquilidad"
+    ],
+    [
+     "Oath of the Ancients",
+     "Juramento de los Antiguos"
+    ],
+    [
+     "Oath of Conquest",
+     "Juramento de Conquista"
+    ],
+    [
+     "Oath of the Crown",
+     "Juramento de la Corona"
+    ],
+    [
+     "Oath of Devotion",
+     "Juramento de Devoción"
+    ],
+    [
+     "Oath of Glory",
+     "Juramento de Gloria"
+    ],
+    [
+     "Oath of Redemption",
+     "Juramento de Redención"
+    ],
+    [
+     "Oath of Vengeance",
+     "Juramento de Venganza"
+    ],
+    [
+     "Oath of the Watchers",
+     "Juramento de los Vigilantes"
+    ],
+    [
+     "Oathbreaker",
+     "Rompejuramentos"
+    ],
+    [
+     "Oath of the Open Sea",
+     "Juramento del Mar Abierto"
+    ],
+    [
+     "Oath of Heroism",
+     "Juramento de Heroísmo"
+    ],
+    [
+     "Oath of Treachery",
+     "Juramento de Traición"
+    ],
+    [
+     "Arcane Trickster",
+     "Embaucador Arcano"
+    ],
+    [
+     "Assassin",
+     "Asesino"
+    ],
+    [
+     "Inquisitive",
+     "Inquisitivo"
+    ],
+    [
+     "Mastermind",
+     "Cerebro"
+    ],
+    [
+     "Phantom",
+     "Fantasma"
+    ],
+    [
+     "Soulknife",
+     "Cuchillo del Alma"
+    ],
+    [
+     "Swashbuckler",
+     "Espadachín"
+    ],
+    [
+     "Thief",
+     "Ladrón"
+    ],
+    [
+     "Wild Card",
+     "Comodín"
+    ],
+    [
+     "Revived",
+     "Resucitado"
+    ],
+    [
+     "Soulknife (2019)",
+     "Cuchillo del Alma (2019)"
+    ],
+    [
+     "Soulknife (2020)",
+     "Cuchillo del Alma (2020)"
+    ],
+    [
+     "Alchemist",
+     "Alquimista"
+    ],
+    [
+     "Armorer",
+     "Armero"
+    ],
+    [
+     "Artillerist",
+     "Artillero"
+    ],
+    [
+     "Battle Smith",
+     "Herrero de batalla"
+    ],
+    [
+     "Infusions",
+     "Infusiones"
+    ],
+    [
+     "Forge Adept",
+     "Adepto de la forja"
+    ],
+    [
+     "Mastermaker",
+     "Maestro artesano"
+    ],
+    [
+     "Maverick",
+     "Inconformista"
+    ],
+    [
+     "Archivist",
+     "Archivista"
+    ],
+    [
+     "Order of the Ghostslayer",
+     "Orden del Matafantasmas"
+    ],
+    [
+     "Order of the Lycan",
+     "Orden del Licántropo"
+    ],
+    [
+     "Order of the Mutant",
+     "Orden del Mutante"
+    ],
+    [
+     "Order of the Profane Soul",
+     "Orden del Alma Profana"
+    ],
+    [
+     "Blood Curse",
+     "Maldiciones de sangre"
+    ],
+    [
+     "Mutagens",
+     "Mutágenos"
+    ],
+    [
+     "Avatar",
+     "Avatar"
+    ],
+    [
+     "Awakened",
+     "Despertado"
+    ],
+    [
+     "The Immortal",
+     "El Inmortal"
+    ],
+    [
+     "Nomad",
+     "Nómada"
+    ],
+    [
+     "Soul Knife",
+     "Cuchillo del Alma"
+    ],
+    [
+     "Wu Jen",
+     "Wu Jen"
+    ]
+   ]
+  },
+  {
+   "nombre": "objetos mágicos",
+   "nota": "Nombres del SRD 5.1 en español.",
+   "tipo": "nombre",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": false,
+   "entradas": [
+    [
+     "Wind Fan",
+     "Abanico del viento"
+    ],
+    [
+     "Oil of Sharpness",
+     "Aceite de afilado"
+    ],
+    [
+     "Oil of Etherealness",
+     "Aceite de etereidad"
+    ],
+    [
+     "Oil of Slipperiness",
+     "Aceite escurridizo"
+    ],
+    [
+     "Portable Hole",
+     "Agujero portátil"
+    ],
+    [
+     "Wings of Flying",
+     "Alas de vuelo"
+    ],
+    [
+     "Carpet of Flying",
+     "Alfombra voladora"
+    ],
+    [
+     "Amulet of Proof against Detection and Location",
+     "Amuleto a prueba de detección y localización"
+    ],
+    [
+     "Amulet of the Planes",
+     "Amuleto de los planos"
+    ],
+    [
+     "Amulet of Health",
+     "Amuleto de salud"
+    ],
+    [
+     "Ring of Spell Storing",
+     "Anillo de almacenamiento de conjuros"
+    ],
+    [
+     "Ring of Feather Falling",
+     "Anillo de caída de pluma"
+    ],
+    [
+     "Ring of Warmth",
+     "Anillo de calidez"
+    ],
+    [
+     "Ring of Water Walking",
+     "Anillo de caminar sobre las aguas"
+    ],
+    [
+     "Ring of Elemental Command",
+     "Anillo de comandar elementales"
+    ],
+    [
+     "Ring of Mind Shielding",
+     "Anillo de escudo mental"
+    ],
+    [
+     "Ring of Shooting Stars",
+     "Anillo de estrellas fugaces"
+    ],
+    [
+     "Ring of Evasion",
+     "Anillo de evasión"
+    ],
+    [
+     "Ring of Animal Influence",
+     "Anillo de influencia animal"
+    ],
+    [
+     "Ring of Invisibility",
+     "Anillo de invisibilidad"
+    ],
+    [
+     "Ring of Djinni Summoning",
+     "Anillo de invocar djinns"
+    ],
+    [
+     "Ring of Free Action",
+     "Anillo de libertad de acción"
+    ],
+    [
+     "Ring of Three Wishes",
+     "Anillo de los tres deseos"
+    ],
+    [
+     "Ring of Swimming",
+     "Anillo de natación"
+    ],
+    [
+     "Ring of Protection",
+     "Anillo de protección"
+    ],
+    [
+     "Ring of Regeneration",
+     "Anillo de regeneración"
+    ],
+    [
+     "Ring of Resistance",
+     "Anillo de resistencia"
+    ],
+    [
+     "Ring of Spell Turning",
+     "Anillo de retorno de conjuros"
+    ],
+    [
+     "Ring of Jumping",
+     "Anillo de salto"
+    ],
+    [
+     "Ring of Telekinesis",
+     "Anillo de telequinesis"
+    ],
+    [
+     "Ring of X-ray Vision",
+     "Anillo de visión de rayos X"
+    ],
+    [
+     "Ring of the Ram",
+     "Anillo del carnero"
+    ],
+    [
+     "Eyes of Charming",
+     "Anteojos de encantamiento"
+    ],
+    [
+     "Goggles of Night",
+     "Anteojos de la noche"
+    ],
+    [
+     "Eyes of Minute Seeing",
+     "Anteojos de visión minuciosa"
+    ],
+    [
+     "Eyes of the Eagle",
+     "Anteojos de vista de águila"
+    ],
+    [
+     "Apparatus of the Crab",
+     "Aparato del cangrejo"
+    ],
+    [
+     "Oathbow",
+     "Arco juramentado"
+    ],
+    [
+     "Weapon, +1, +2, or +3",
+     "Arma +1, +2 o +3"
+    ],
+    [
+     "Vicious Weapon",
+     "Arma feroz"
+    ],
+    [
+     "Armor, +1, +2, or +3",
+     "Armadura +1, +2 o +3"
+    ],
+    [
+     "Adamantine Armor",
+     "Armadura adamantina"
+    ],
+    [
+     "Armor of Invulnerability",
+     "Armadura de invulnerabilidad"
+    ],
+    [
+     "Mithral Armor",
+     "Armadura de mithral"
+    ],
+    [
+     "Plate Armor of Etherealness",
+     "Armadura de placas de etereidad"
+    ],
+    [
+     "Dwarven Plate",
+     "Armadura de placas enana"
+    ],
+    [
+     "Armor of Resistance",
+     "Armadura de resistencia"
+    ],
+    [
+     "Armor of Vulnerability",
+     "Armadura de vulnerabilidad"
+    ],
+    [
+     "Demon Armor",
+     "Armadura demoníaca"
+    ],
+    [
+     "Slippers of Spider Climbing",
+     "Babuchas de trepar cual arácnido"
+    ],
+    [
+     "Iron Bands of Binding",
+     "Bandas de hierro de atadura"
+    ],
+    [
+     "Deck of Illusions",
+     "Baraja de ilusiones"
+    ],
+    [
+     "Deck of Many Things",
+     "Baraja de múltiples cosas"
+    ],
+    [
+     "Staff of Healing",
+     "Bastón de curación"
+    ],
+    [
+     "Staff of Swarming Insects",
+     "Bastón de enjambre de insectos"
+    ],
+    [
+     "Staff of Frost",
+     "Bastón de escarcha"
+    ],
+    [
+     "Staff of Fire",
+     "Bastón de fuego"
+    ],
+    [
+     "Staff of Striking",
+     "Bastón de impacto"
+    ],
+    [
+     "Staff of the Python",
+     "Bastón de la pitón"
+    ],
+    [
+     "Staff of the Woodlands",
+     "Bastón de los bosques"
+    ],
+    [
+     "Staff of the Magi",
+     "Bastón de los magos"
+    ],
+    [
+     "Staff of Withering",
+     "Bastón de marchitamiento"
+    ],
+    [
+     "Staff of Power",
+     "Bastón de poder"
+    ],
+    [
+     "Staff of Thunder and Lightning",
+     "Bastón de truenos y relámpagos"
+    ],
+    [
+     "Staff of Charming",
+     "Bastón del cautivador"
+    ],
+    [
+     "Crystal Ball",
+     "Bola de cristal"
+    ],
+    [
+     "Bag of Holding",
+     "Bolsa de contención"
+    ],
+    [
+     "Bag of Beans",
+     "Bolsa de judías"
+    ],
+    [
+     "Bag of Tricks",
+     "Bolsa de trucos"
+    ],
+    [
+     "Bag of Devouring",
+     "Bolsa devoradora"
+    ],
+    [
+     "Winged Boots",
+     "Botas aladas"
+    ],
+    [
+     "Boots of the Winterlands",
+     "Botas de las tierras invernales"
+    ],
+    [
+     "Boots of Levitation",
+     "Botas de levitación"
+    ],
+    [
+     "Boots of Speed",
+     "Botas de velocidad"
+    ],
+    [
+     "Boots of Striding and Springing",
+     "Botas de zancadas y brincos"
+    ],
+    [
+     "Boots of Elvenkind",
+     "Botas élficas"
+    ],
+    [
+     "Folding Boat",
+     "Bote plegable"
+    ],
+    [
+     "Efreeti Bottle",
+     "Botella de ifrit"
+    ],
+    [
+     "Eversmoking Bottle",
+     "Botella siemprehumeante"
+    ],
+    [
+     "Brazier of Commanding Fire Elementals",
+     "Brasero para controlar elementales de fuego"
+    ],
+    [
+     "Bracers of Archery",
+     "Brazales de arquería"
+    ],
+    [
+     "Bracers of Defense",
+     "Brazales de defensa"
+    ],
+    [
+     "Brooch of Shielding",
+     "Broche escudo"
+    ],
+    [
+     "Bead of Force",
+     "Canica de fuerza"
+    ],
+    [
+     "Cloak of Arachnida",
+     "Capa arácnida"
+    ],
+    [
+     "Cloak of Displacement",
+     "Capa de desplazamiento"
+    ],
+    [
+     "Cloak of the Manta Ray",
+     "Capa de la mantaraya"
+    ],
+    [
+     "Cloak of the Bat",
+     "Capa de murciélago"
+    ],
+    [
+     "Cloak of Protection",
+     "Capa de protección"
+    ],
+    [
+     "Cape of the Mountebank",
+     "Capa del charlatán"
+    ],
+    [
+     "Cloak of Elvenkind",
+     "Capa élfica"
+    ],
+    [
+     "Efficient Quiver",
+     "Carcaj eficiente"
+    ],
+    [
+     "Chime of Opening",
+     "Carillón de apertura"
+    ],
+    [
+     "Rod of Rulership",
+     "Cetro de mando"
+    ],
+    [
+     "Rod of Lordly Might",
+     "Cetro de poder señorial"
+    ],
+    [
+     "Scimitar of Speed",
+     "Cimitarra de velocidad"
+    ],
+    [
+     "Belt of Giant Strength",
+     "Cinturón de fuerza de gigante"
+    ],
+    [
+     "Belt of Dwarvenkind",
+     "Cinturón enano"
+    ],
+    [
+     "Periapt of Proof against Poison",
+     "Colgante de inmunidad al veneno"
+    ],
+    [
+     "Necklace of Adaptation",
+     "Collar de adaptación"
+    ],
+    [
+     "Necklace of Fireballs",
+     "Collar de bolas de fuego"
+    ],
+    [
+     "Necklace of Prayer Beads",
+     "Collar de plegarias"
+    ],
+    [
+     "Dragon Scale Mail",
+     "Cota de escamas de dragón"
+    ],
+    [
+     "Cube of Force",
+     "Cubo de fuerza"
+    ],
+    [
+     "Bowl of Commanding Water Elementals",
+     "Cuenco para controlar elementales de agua"
+    ],
+    [
+     "Rope of Climbing",
+     "Cuerda de escalada"
+    ],
+    [
+     "Rope of Entanglement",
+     "Cuerda enredadora"
+    ],
+    [
+     "Horn of Blasting",
+     "Cuerno de estallido"
+    ],
+    [
+     "Horn of Valhalla",
+     "Cuerno del Valhalla"
+    ],
+    [
+     "Glamoured Studded Leather Armor",
+     "Cuero tachonado encantado"
+    ],
+    [
+     "Dagger of Venom",
+     "Daga de la ponzoña"
+    ],
+    [
+     "Decanter of Endless Water",
+     "Decantador de agua interminable"
+    ],
+    [
+     "Defender",
+     "Defensora"
+    ],
+    [
+     "Circlet of Blasting",
+     "Diadema de estallidos"
+    ],
+    [
+     "Headband of Intellect",
+     "Diadema de intelecto"
+    ],
+    [
+     "Universal Solvent",
+     "Disolvente universal"
+    ],
+    [
+     "Scarab of Protection",
+     "Escarabajo protector"
+    ],
+    [
+     "Broom of Flying",
+     "Escoba voladora"
+    ],
+    [
+     "Animated Shield",
+     "Escudo animado"
+    ],
+    [
+     "Arrow-Catching Shield",
+     "Escudo atrapaflechas"
+    ],
+    [
+     "Shield of Missile Attraction",
+     "Escudo de atraer proyectiles"
+    ],
+    [
+     "Spellguard Shield",
+     "Escudo de guarda contra conjuros"
+    ],
+    [
+     "Sphere of Annihilation",
+     "Esfera de aniquilación"
+    ],
+    [
+     "Dancing Sword",
+     "Espada danzarina"
+    ],
+    [
+     "Sword of Sharpness",
+     "Espada de hoja afilada"
+    ],
+    [
+     "Sword of Wounding",
+     "Espada hiriente"
+    ],
+    [
+     "Sword of Life Stealing",
+     "Espada ladrona de vida"
+    ],
+    [
+     "Sun Blade",
+     "Espada solar"
+    ],
+    [
+     "Vorpal Sword",
+     "Espada vorpal"
+    ],
+    [
+     "Mirror of Life Trapping",
+     "Espejo atrapavidas"
+    ],
+    [
+     "Figurine of Wondrous Power",
+     "Estatuilla de poder maravilloso"
+    ],
+    [
+     "Feather Token",
+     "Ficha de pluma"
+    ],
+    [
+     "Luck Blade",
+     "Filo de la fortuna"
+    ],
+    [
+     "Philter of Love",
+     "Filtro de amor"
+    ],
+    [
+     "Pipes of Haunting",
+     "Flauta de la aparición"
+    ],
+    [
+     "Pipes of the Sewers",
+     "Flauta de las cloacas"
+    ],
+    [
+     "Arrow of Slaying",
+     "Flecha asesina"
+    ],
+    [
+     "Instant Fortress",
+     "Fortaleza instantánea"
+    ],
+    [
+     "Iron Flask",
+     "Frasco de hierro"
+    ],
+    [
+     "Gem of Seeing",
+     "Gema de visión"
+    ],
+    [
+     "Gem of Brightness",
+     "Gema del resplandor"
+    ],
+    [
+     "Elemental Gem",
+     "Gema elemental"
+    ],
+    [
+     "Dimensional Shackles",
+     "Grilletes dimensionales"
+    ],
+    [
+     "Gauntlets of Ogre Power",
+     "Guanteletes de fuerza de ogro"
+    ],
+    [
+     "Gloves of Missile Snaring",
+     "Guantes atrapaflechas"
+    ],
+    [
+     "Gloves of Swimming and Climbing",
+     "Guantes de natación y escalada"
+    ],
+    [
+     "Berserker Axe",
+     "Hacha berserker"
+    ],
+    [
+     "Horseshoes of Speed",
+     "Herraduras de velocidad"
+    ],
+    [
+     "Horseshoes of a Zephyr",
+     "Herraduras del céfiro"
+    ],
+    [
+     "Frost Brand",
+     "Hierro de escarcha"
+    ],
+    [
+     "Censer of Controlling Air Elementals",
+     "Incensario de controlar elementales de aire"
+    ],
+    [
+     "Javelin of Lightning",
+     "Jabalina del relámpago"
+    ],
+    [
+     "Nine Lives Stealer",
+     "Ladrona de nueve vidas"
+    ],
+    [
+     "Flame Tongue",
+     "Lengua de fuego"
+    ],
+    [
+     "Lantern of Revealing",
+     "Linterna de revelación"
+    ],
+    [
+     "Elven Chain",
+     "Malla élfica"
+    ],
+    [
+     "Mantle of Spell Resistance",
+     "Manto de resistencia a conjuros"
+    ],
+    [
+     "Manual of Golems",
+     "Manual de gólems"
+    ],
+    [
+     "Manual of Bodily Health",
+     "Manual de la salud corporal"
+    ],
+    [
+     "Manual of Quickness of Action",
+     "Manual de rapidez de acción"
+    ],
+    [
+     "Manual of Gainful Exercise",
+     "Manual del ejercicio beneficioso"
+    ],
+    [
+     "Dwarven Thrower",
+     "Martillo arrojadizo enano"
+    ],
+    [
+     "Hammer of Thunderbolts",
+     "Martillo de rayos"
+    ],
+    [
+     "Dragon Slayer",
+     "Matadragones"
+    ],
+    [
+     "Giant Slayer",
+     "Matagigantes"
+    ],
+    [
+     "Mace of Smiting",
+     "Maza castigadora"
+    ],
+    [
+     "Mace of Terror",
+     "Maza del terror"
+    ],
+    [
+     "Mace of Disruption",
+     "Maza disruptiva"
+    ],
+    [
+     "Medallion of Thoughts",
+     "Medallón de los pensamientos"
+    ],
+    [
+     "Handy Haversack",
+     "Morral práctico"
+    ],
+    [
+     "Ammunition, +1, +2, or +3",
+     "Munición +1, +2 o +3"
+    ],
+    [
+     "Orb of Dragonkind",
+     "Orbe de los dragones"
+    ],
+    [
+     "Sovereign Glue",
+     "Pegamento soberano"
+    ],
+    [
+     "Spell Scroll",
+     "Pergamino de conjuro"
+    ],
+    [
+     "Pearl of Power",
+     "Perla de poder"
+    ],
+    [
+     "Stone of Good Luck (Luckstone)",
+     "Piedra de la buena fortuna"
+    ],
+    [
+     "Ioun Stone",
+     "Piedra Ioun"
+    ],
+    [
+     "Stone of Controlling Earth Elementals",
+     "Piedra para controlar elementales de tierra"
+    ],
+    [
+     "Marvelous Pigments",
+     "Pigmentos maravillosos"
+    ],
+    [
+     "Potion of Animal Friendship",
+     "Poción de amistad animal"
+    ],
+    [
+     "Potion of Clairvoyance",
+     "Poción de clarividencia"
+    ],
+    [
+     "Potion of Growth",
+     "Poción de crecimiento"
+    ],
+    [
+     "Potion of Healing",
+     "Poción de curación"
+    ],
+    [
+     "Potion of Diminution",
+     "Poción de encoger"
+    ],
+    [
+     "Potion of Gaseous Form",
+     "Poción de forma gaseosa"
+    ],
+    [
+     "Potion of Giant Strength",
+     "Poción de fuerza de gigante"
+    ],
+    [
+     "Potion of Heroism",
+     "Poción de heroísmo"
+    ],
+    [
+     "Potion of Invisibility",
+     "Poción de invisibilidad"
+    ],
+    [
+     "Potion of Mind Reading",
+     "Poción de leer mentes"
+    ],
+    [
+     "Potion of Resistance",
+     "Poción de resistencia"
+    ],
+    [
+     "Potion of Water Breathing",
+     "Poción de respirar bajo el agua"
+    ],
+    [
+     "Potion of Climbing",
+     "Poción de trepar"
+    ],
+    [
+     "Potion of Speed",
+     "Poción de velocidad"
+    ],
+    [
+     "Potion of Poison",
+     "Poción de veneno"
+    ],
+    [
+     "Potion of Flying",
+     "Poción de vuelo"
+    ],
+    [
+     "Dust of Disappearance",
+     "Polvo de desaparición"
+    ],
+    [
+     "Dust of Sneezing and Choking",
+     "Polvo de estornudar y atragantarse"
+    ],
+    [
+     "Dust of Dryness",
+     "Polvo de sequedad"
+    ],
+    [
+     "Cubic Gate",
+     "Portal cúbico"
+    ],
+    [
+     "Well of Many Worlds",
+     "Pozo de los muchos mundos"
+    ],
+    [
+     "Hat of Disguise",
+     "Sombrero de disfraz"
+    ],
+    [
+     "Periapt of Wound Closure",
+     "Talismán de cerrar heridas"
+    ],
+    [
+     "Talisman of the Sphere",
+     "Talismán de la esfera"
+    ],
+    [
+     "Periapt of Health",
+     "Talismán de la salud"
+    ],
+    [
+     "Talisman of Pure Good",
+     "Talismán del bien puro"
+    ],
+    [
+     "Talisman of Ultimate Evil",
+     "Talismán del mal definitivo"
+    ],
+    [
+     "Tome of Understanding",
+     "Tomo de entendimiento"
+    ],
+    [
+     "Tome of Leadership and Influence",
+     "Tomo de liderazgo e influencia"
+    ],
+    [
+     "Tome of Clear Thought",
+     "Tomo de pensamiento claro"
+    ],
+    [
+     "Trident of Fish Command",
+     "Tridente de comandar peces"
+    ],
+    [
+     "Robe of Scintillating Colors",
+     "Túnica de colores hipnóticos"
+    ],
+    [
+     "Robe of Stars",
+     "Túnica de las estrellas"
+    ],
+    [
+     "Robe of Eyes",
+     "Túnica de los ojos"
+    ],
+    [
+     "Robe of Useful Items",
+     "Túnica de objetos útiles"
+    ],
+    [
+     "Robe of the Archmagi",
+     "Túnica del archimago"
+    ],
+    [
+     "Restorative Ointment",
+     "Ungüento reconstituyente"
+    ],
+    [
+     "Rod of Absorption",
+     "Vara de la absorción"
+    ],
+    [
+     "Rod of Alertness",
+     "Vara de la alerta"
+    ],
+    [
+     "Rod of Security",
+     "Vara de la seguridad"
+    ],
+    [
+     "Immovable Rod",
+     "Vara inamovible"
+    ],
+    [
+     "Wand of Binding",
+     "Varita de atadura"
+    ],
+    [
+     "Wand of Fireballs",
+     "Varita de bolas de fuego"
+    ],
+    [
+     "Wand of Magic Detection",
+     "Varita de detección mágica"
+    ],
+    [
+     "Wand of Enemy Detection",
+     "Varita de detectar enemigos"
+    ],
+    [
+     "Wand of Wonder",
+     "Varita de las maravillas"
+    ],
+    [
+     "Wand of Paralysis",
+     "Varita de parálisis"
+    ],
+    [
+     "Wand of Polymorph",
+     "Varita de polimorfar"
+    ],
+    [
+     "Wand of Magic Missiles",
+     "Varita de proyectiles mágicos"
+    ],
+    [
+     "Wand of Lightning Bolts",
+     "Varita de relámpagos"
+    ],
+    [
+     "Wand of Secrets",
+     "Varita de secretos"
+    ],
+    [
+     "Wand of Web",
+     "Varita de telaraña"
+    ],
+    [
+     "Wand of the War Mage, +1, +2, or +3",
+     "Varita del mago de guerra +1, +2 o +3"
+    ],
+    [
+     "Wand of Fear",
+     "Varita del terror"
+    ],
+    [
+     "Candle of Invocation",
+     "Vela de invocación"
+    ],
+    [
+     "Holy Avenger",
+     "Vengadora sagrada"
+    ],
+    [
+     "Helm of Comprehending Languages",
+     "Yelmo de entender idiomas"
+    ],
+    [
+     "Helm of Brilliance",
+     "Yelmo de fulgor"
+    ],
+    [
+     "Helm of Telepathy",
+     "Yelmo de telepatía"
+    ],
+    [
+     "Helm of Teleportation",
+     "Yelmo de teletransporte"
+    ]
+   ]
+  },
+  {
+   "nombre": "conjuros",
+   "nota": "Nombres del SRD 5.1 en español. Nombres de una palabra («Light», «Alert») solo se usan cuando son el texto completo (título, enlace, cursiva o celda); los de varias, también dentro del texto si van con mayúsculas.",
+   "tipo": "nombre",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": false,
+   "entradas": [
+    [
+     "Shocking Grasp",
+     "Agarre electrizante"
+    ],
+    [
+     "Vicious Mockery",
+     "Burla dañina"
+    ],
+    [
+     "Produce Flame",
+     "Crear llama"
+    ],
+    [
+     "Fire Bolt",
+     "Descarga de fuego"
+    ],
+    [
+     "Eldritch Blast",
+     "Descarga sobrenatural"
+    ],
+    [
+     "Guidance",
+     "Guía"
+    ],
+    [
+     "Minor Illusion",
+     "Ilusión menor"
+    ],
+    [
+     "True Strike",
+     "Impacto certero"
+    ],
+    [
+     "Sacred Flame",
+     "Llama sagrada"
+    ],
+    [
+     "Dancing Lights",
+     "Luces danzantes"
+    ],
+    [
+     "Light",
+     "Luz"
+    ],
+    [
+     "Mage Hand",
+     "Mano de mago"
+    ],
+    [
+     "Message",
+     "Mensaje"
+    ],
+    [
+     "Spare the Dying",
+     "Piedad con los moribundos"
+    ],
+    [
+     "Prestidigitation",
+     "Prestidigitación"
+    ],
+    [
+     "Ray of Frost",
+     "Rayo de escarcha"
+    ],
+    [
+     "Mending",
+     "Reparar"
+    ],
+    [
+     "Resistance",
+     "Resistencia"
+    ],
+    [
+     "Poison Spray",
+     "Rociada venenosa"
+    ],
+    [
+     "Druidcraft",
+     "Saber Druidico"
+    ],
+    [
+     "Acid Splash",
+     "Salpicadura de ácido"
+    ],
+    [
+     "Shillelagh",
+     "Shillelagh"
+    ],
+    [
+     "Thaumaturgy",
+     "Taumaturgia"
+    ],
+    [
+     "Chill Touch",
+     "Toque helado"
+    ],
+    [
+     "Alarm",
+     "Alarma"
+    ],
+    [
+     "Mage Armor",
+     "Armadura de mago"
+    ],
+    [
+     "Bless",
+     "Bendicion"
+    ],
+    [
+     "Goodberry",
+     "Buenas bayas"
+    ],
+    [
+     "Feather Fall",
+     "Caída de pluma"
+    ],
+    [
+     "Create or Destroy Water",
+     "Crear o destruir agua"
+    ],
+    [
+     "Cure Wounds",
+     "Curar heridas"
+    ],
+    [
+     "Detect Evil and Good",
+     "Detectar el bien y el mal"
+    ],
+    [
+     "Detect Magic",
+     "Detectar magia"
+    ],
+    [
+     "Detect Poison and Disease",
+     "Detectar venenos y enfermedades"
+    ],
+    [
+     "Floating Disk",
+     "Disco flotante"
+    ],
+    [
+     "Disguise Self",
+     "Disfrazarse"
+    ],
+    [
+     "Sleep",
+     "Dormir"
+    ],
+    [
+     "Animal Friendship",
+     "Encantar animal"
+    ],
+    [
+     "Find Familiar",
+     "Encontrar familiar"
+    ],
+    [
+     "Entangle",
+     "Enmarañar"
+    ],
+    [
+     "Comprehend Languages",
+     "Entender idiomas"
+    ],
+    [
+     "Shield",
+     "Escudo"
+    ],
+    [
+     "Shield of Faith",
+     "Escudo de la fe"
+    ],
+    [
+     "False Life",
+     "Falsa vida"
+    ],
+    [
+     "Divine Favor",
+     "Favor divino"
+    ],
+    [
+     "Faerie Fire",
+     "Fuego feérico"
+    ],
+    [
+     "Grease",
+     "Grasa"
+    ],
+    [
+     "Speak with Animals",
+     "Hablar con los animales"
+    ],
+    [
+     "Charm Person",
+     "Hechizar persona"
+    ],
+    [
+     "Heroism",
+     "Heroísmo"
+    ],
+    [
+     "Identify",
+     "Identificar"
+    ],
+    [
+     "Silent Image",
+     "Imagen silenciosa"
+    ],
+    [
+     "Inflict Wounds",
+     "Inflingir heridas"
+    ],
+    [
+     "Burning Hands",
+     "Manos Ardientes"
+    ],
+    [
+     "Hunter's Mark",
+     "Marca del cazador"
+    ],
+    [
+     "Fog Cloud",
+     "Nube de oscurecimiento"
+    ],
+    [
+     "Thunderwave",
+     "Ola atronadora"
+    ],
+    [
+     "Command",
+     "Orden imperiosa"
+    ],
+    [
+     "Healing Word",
+     "Palabra de curación"
+    ],
+    [
+     "Bane",
+     "Perdicion"
+    ],
+    [
+     "Protection from Evil and Good",
+     "Protección contra el bien y el mal"
+    ],
+    [
+     "Magic Missile",
+     "Proyectil mágico"
+    ],
+    [
+     "Purify Food and Drink",
+     "Purificar comida y bebida"
+    ],
+    [
+     "Hellish Rebuke",
+     "Reprension infernal"
+    ],
+    [
+     "Expeditious Retreat",
+     "Retirada expeditiva"
+    ],
+    [
+     "Hideous Laughter",
+     "Risa horrible"
+    ],
+    [
+     "Color Spray",
+     "Rociada de color"
+    ],
+    [
+     "Guiding Bolt",
+     "Saeta guía"
+    ],
+    [
+     "Jump",
+     "Salto"
+    ],
+    [
+     "Sanctuary",
+     "Santuario"
+    ],
+    [
+     "Unseen Servant",
+     "Sirviente invisible"
+    ],
+    [
+     "Illusory Script",
+     "Texto ilusorio"
+    ],
+    [
+     "Longstrider",
+     "Zancada prodigiosa"
+    ],
+    [
+     "Knock",
+     "Abrir"
+    ],
+    [
+     "Enlarge/Reduce",
+     "Agrandar/Reducir"
+    ],
+    [
+     "Alter Self",
+     "Alterar el propio aspecto"
+    ],
+    [
+     "Spiritual Weapon",
+     "Arma espiritual"
+    ],
+    [
+     "Magic Weapon",
+     "Arma mágica"
+    ],
+    [
+     "Augury",
+     "Augurio"
+    ],
+    [
+     "Arcanist's Magic Aura",
+     "Aura magica del arcano"
+    ],
+    [
+     "Aid",
+     "Auxilio"
+    ],
+    [
+     "Magic Mouth",
+     "Boca mágica"
+    ],
+    [
+     "Heat Metal",
+     "Calentar metal"
+    ],
+    [
+     "Calm Emotions",
+     "Calmar emociones"
+    ],
+    [
+     "Branding Smite",
+     "Castigo marcador"
+    ],
+    [
+     "Arcane Lock",
+     "Cerradura arcana"
+    ],
+    [
+     "Blur",
+     "Contorno borroso"
+    ],
+    [
+     "Spike Growth",
+     "Crecimiento espinoso"
+    ],
+    [
+     "Detect Thoughts",
+     "Detectar pensamientos"
+    ],
+    [
+     "Find Traps",
+     "Detectar trampas"
+    ],
+    [
+     "Gentle Repose",
+     "Dulce descanso"
+    ],
+    [
+     "Enthrall",
+     "Embelesar"
+    ],
+    [
+     "Flaming Sphere",
+     "Esfera de llamas"
+    ],
+    [
+     "Acid Arrow",
+     "Flecha ácida"
+    ],
+    [
+     "Shatter",
+     "Hacer añicos"
+    ],
+    [
+     "Find Steed",
+     "Hallar corcel"
+    ],
+    [
+     "Flame Blade",
+     "Hoja de fuego"
+    ],
+    [
+     "Mirror Image",
+     "Imagen múltiple"
+    ],
+    [
+     "Hold Person",
+     "Inmovilizar persona"
+    ],
+    [
+     "Invisibility",
+     "Invisibilidad"
+    ],
+    [
+     "Levitate",
+     "Levitar"
+    ],
+    [
+     "Continual Flame",
+     "Llama permanente"
+    ],
+    [
+     "Locate Animals or Plants",
+     "Localizar animales o plantas"
+    ],
+    [
+     "Locate Object",
+     "Localizar objeto"
+    ],
+    [
+     "Animal Messenger",
+     "Mensajero animal"
+    ],
+    [
+     "Darkness",
+     "Oscuridad"
+    ],
+    [
+     "Pass Without Trace",
+     "Pasar sin rastro"
+    ],
+    [
+     "Misty Step",
+     "Paso brumoso"
+    ],
+    [
+     "Barkskin",
+     "Piel Robliza"
+    ],
+    [
+     "Prayer of Healing",
+     "Plegaria de curación"
+    ],
+    [
+     "Enhance Ability",
+     "Potenciar característica"
+    ],
+    [
+     "Protection from Poison",
+     "Protección contra el veneno"
+    ],
+    [
+     "Gust of Wind",
+     "Ráfaga de viento"
+    ],
+    [
+     "Scorching Ray",
+     "Rayo abrasador"
+    ],
+    [
+     "Moonbeam",
+     "Rayo de luna"
+    ],
+    [
+     "Ray of Enfeeblement",
+     "Rayo debilitador"
+    ],
+    [
+     "Lesser Restoration",
+     "Restablecimiento menor"
+    ],
+    [
+     "Silence",
+     "Silencio"
+    ],
+    [
+     "Blindness/Deafness",
+     "Sordera/Ceguera"
+    ],
+    [
+     "Suggestion",
+     "Sugestión"
+    ],
+    [
+     "Web",
+     "Telaraña"
+    ],
+    [
+     "Spider Climb",
+     "Trepar cual arácnido"
+    ],
+    [
+     "Rope Trick",
+     "Truco de la cuerda"
+    ],
+    [
+     "See Invisibility",
+     "Ver invisibilidad"
+    ],
+    [
+     "Warding Bond",
+     "Vinculo protector"
+    ],
+    [
+     "Darkvision",
+     "Visión en la oscuridad"
+    ],
+    [
+     "Zone of Truth",
+     "Zona de la verdad"
+    ],
+    [
+     "Haste",
+     "Acelerar"
+    ],
+    [
+     "Animate Dead",
+     "Animar a los muertos"
+    ],
+    [
+     "Fireball",
+     "Bola de fuego"
+    ],
+    [
+     "Water Walk",
+     "Caminar sobre las aguas"
+    ],
+    [
+     "Magic Circle",
+     "Círculo mágico"
+    ],
+    [
+     "Clairvoyance",
+     "Clarividencia"
+    ],
+    [
+     "Conjure Animals",
+     "Conjurar animales"
+    ],
+    [
+     "Counterspell",
+     "Contrahechizo"
+    ],
+    [
+     "Phantom Steed",
+     "Corcel fantasmal"
+    ],
+    [
+     "Create Food and Water",
+     "Crear comida y agua"
+    ],
+    [
+     "Plant Growth",
+     "Crecimiento vegetal"
+    ],
+    [
+     "Blink",
+     "Desplazamiento"
+    ],
+    [
+     "Dispel Magic",
+     "Disipar magia"
+    ],
+    [
+     "Tongues",
+     "Don de lenguas"
+    ],
+    [
+     "Spirit Guardians",
+     "Espíritus guardianes"
+    ],
+    [
+     "Gaseous Form",
+     "Forma gaseosa"
+    ],
+    [
+     "Meld Into Stone",
+     "Fundirse con la piedra"
+    ],
+    [
+     "Glyph of Warding",
+     "Glifo custodio"
+    ],
+    [
+     "Speak with Plants",
+     "Hablar con las plantas"
+    ],
+    [
+     "Speak with Dead",
+     "Hablar con los muertos"
+    ],
+    [
+     "Major Image",
+     "Imagen mayor"
+    ],
+    [
+     "Bestow Curse",
+     "Imponer maldicion"
+    ],
+    [
+     "Nondetection",
+     "Indetectable"
+    ],
+    [
+     "Remove Curse",
+     "Levantar maldición"
+    ],
+    [
+     "Call Lightning",
+     "Llamar al relámpago"
+    ],
+    [
+     "Daylight",
+     "Luz del día"
+    ],
+    [
+     "Wind Wall",
+     "Muro de viento"
+    ],
+    [
+     "Stinking Cloud",
+     "Nube apestosa"
+    ],
+    [
+     "Mass Healing Word",
+     "Palabra de curación en masa"
+    ],
+    [
+     "Hypnotic Pattern",
+     "Patron hipnótico"
+    ],
+    [
+     "Tiny Hut",
+     "Pequeña choza"
+    ],
+    [
+     "Protection From Energy",
+     "Protección contra energía"
+    ],
+    [
+     "Slow",
+     "Ralentizar"
+    ],
+    [
+     "Sending",
+     "Recado"
+    ],
+    [
+     "Lightning Bolt",
+     "Relámpago"
+    ],
+    [
+     "Water Breathing",
+     "Respirar bajo el agua"
+    ],
+    [
+     "Revivify",
+     "Revivir"
+    ],
+    [
+     "Beacon of Hope",
+     "Señal de esperanza"
+    ],
+    [
+     "Fear",
+     "Terror"
+    ],
+    [
+     "Vampiric Touch",
+     "Toque vampírico"
+    ],
+    [
+     "Sleet Storm",
+     "Tormenta de aguanieve"
+    ],
+    [
+     "Fly",
+     "Volar"
+    ],
+    [
+     "Divination",
+     "Adivinacion"
+    ],
+    [
+     "Phantasmal Killer",
+     "Asesino fantasmal"
+    ],
+    [
+     "Secret Chest",
+     "Cofre oculto"
+    ],
+    [
+     "Compulsion",
+     "Compulsión"
+    ],
+    [
+     "Confusion",
+     "Confusión"
+    ],
+    [
+     "Conjure Minor Elementals",
+     "Conjurar elementales menores"
+    ],
+    [
+     "Conjure Woodland Beings",
+     "Conjurar seres del bosque"
+    ],
+    [
+     "Control Water",
+     "Controlar agua"
+    ],
+    [
+     "Death Ward",
+     "Custodia contra la muerte"
+    ],
+    [
+     "Banishment",
+     "Destierro"
+    ],
+    [
+     "Dominate Beast",
+     "Dominar bestia"
+    ],
+    [
+     "Fire Shield",
+     "Escudo de fuego"
+    ],
+    [
+     "Resilient Sphere",
+     "Esfera elástica"
+    ],
+    [
+     "Fabricate",
+     "Fabricar"
+    ],
+    [
+     "Guardian of Faith",
+     "Guardian de la fe"
+    ],
+    [
+     "Giant Insect",
+     "Insecto gigante"
+    ],
+    [
+     "Greater Invisibility",
+     "Invisibilidad mejorada"
+    ],
+    [
+     "Freedom of Movement",
+     "Libertad de movimiento"
+    ],
+    [
+     "Locate Creature",
+     "Localizar criatura"
+    ],
+    [
+     "Blight",
+     "Marchitar"
+    ],
+    [
+     "Faithful Hound",
+     "Mastín fiel"
+    ],
+    [
+     "Stone Shape",
+     "Moldear la piedra"
+    ],
+    [
+     "Wall of Fire",
+     "Muro de fuego"
+    ],
+    [
+     "Arcane Eye",
+     "Ojo arcano"
+    ],
+    [
+     "Stoneskin",
+     "Piel pétrea"
+    ],
+    [
+     "Polymorph",
+     "Polimorfar"
+    ],
+    [
+     "Dimension Door",
+     "Puerta dimensional"
+    ],
+    [
+     "Private Sanctum",
+     "Sanctasanctórum privado"
+    ],
+    [
+     "Black Tentacles",
+     "Tentaculos negros"
+    ],
+    [
+     "Hallucinatory Terrain",
+     "Terreno alucinatorio"
+    ],
+    [
+     "Ice Storm",
+     "Tormenta de hielo"
+    ],
+    [
+     "Modify Memory",
+     "Alterar los recuerdos"
+    ],
+    [
+     "Animate Objects",
+     "Animar objetos"
+    ],
+    [
+     "Seeming",
+     "Apariencia"
+    ],
+    [
+     "Planar Binding",
+     "Atadura planar"
+    ],
+    [
+     "Antilife Shell",
+     "Caparazón antivida"
+    ],
+    [
+     "Teleportation Circle",
+     "Circulo de teletransportación"
+    ],
+    [
+     "Commune",
+     "Comunión"
+    ],
+    [
+     "Commune With Nature",
+     "Comunión con la naturaleza"
+    ],
+    [
+     "Conjure Elemental",
+     "Conjurar elemental"
+    ],
+    [
+     "Cone of Cold",
+     "Cono de frío"
+    ],
+    [
+     "Legend Lore",
+     "Conocer las leyendas"
+    ],
+    [
+     "Hallow",
+     "Consagrar"
+    ],
+    [
+     "Contact Other Plane",
+     "Contactar con otro plano"
+    ],
+    [
+     "Contagion",
+     "Contagio"
+    ],
+    [
+     "Creation",
+     "Creación"
+    ],
+    [
+     "Mass Cure Wounds",
+     "Curar heridas en masa"
+    ],
+    [
+     "Awaken",
+     "Despertar"
+    ],
+    [
+     "Dispel Evil and Good",
+     "Disipar el bien y el mal"
+    ],
+    [
+     "Dominate Person",
+     "Dominar persona"
+    ],
+    [
+     "Mislead",
+     "Engañar"
+    ],
+    [
+     "Telepathic Bond",
+     "Enlace telepático"
+    ],
+    [
+     "Dream",
+     "Ensueño"
+    ],
+    [
+     "Scrying",
+     "Escudriñar"
+    ],
+    [
+     "Geas",
+     "Geas"
+    ],
+    [
+     "Flame Strike",
+     "Golpe flamigero"
+    ],
+    [
+     "Hold Monster",
+     "Inmovilizar monstruo"
+    ],
+    [
+     "Arcane Hand",
+     "Mano de mago"
+    ],
+    [
+     "Wall of Force",
+     "Muro de fuerza"
+    ],
+    [
+     "Wall of Stone",
+     "Muro de piedra"
+    ],
+    [
+     "Cloudkill",
+     "Nube aniquiladora"
+    ],
+    [
+     "Passwall",
+     "Pasamuros"
+    ],
+    [
+     "Tree Stride",
+     "Paso arbóreo"
+    ],
+    [
+     "Insect Plague",
+     "Plaga de insectos"
+    ],
+    [
+     "Reincarnate",
+     "Reencarnar"
+    ],
+    [
+     "Greater Restoration",
+     "Restablecimiento mayor"
+    ],
+    [
+     "Raise Dead",
+     "Revivir a los muertos"
+    ],
+    [
+     "Telekinesis",
+     "Telequinesis"
+    ],
+    [
+     "Planar Ally",
+     "Aliado planar"
+    ],
+    [
+     "Irresistible Dance",
+     "Baile irresistible"
+    ],
+    [
+     "Blade Barrier",
+     "Barrera de cuchillas"
+    ],
+    [
+     "Circle of Death",
+     "Circulo de la muerte"
+    ],
+    [
+     "Conjure Fey",
+     "Conjurar feerico"
+    ],
+    [
+     "Contingency",
+     "Contingencia"
+    ],
+    [
+     "Create Undead",
+     "Crear muerto viviente"
+    ],
+    [
+     "Heal",
+     "Curar"
+    ],
+    [
+     "Harm",
+     "Dañar"
+    ],
+    [
+     "Flesh to Stone",
+     "De la carne a la piedra"
+    ],
+    [
+     "Disintegrate",
+     "Desintegrar"
+    ],
+    [
+     "Find the Path",
+     "Encontrar el camino"
+    ],
+    [
+     "Freezing Sphere",
+     "Esfera congelante"
+    ],
+    [
+     "Heroes' Feast",
+     "Festín de los héroes"
+    ],
+    [
+     "Globe of Invulnerability",
+     "Globo de invulnerabilidad"
+    ],
+    [
+     "Guards and Wards",
+     "Guardas y guardias"
+    ],
+    [
+     "Programmed Illusion",
+     "Ilusión programada"
+    ],
+    [
+     "Instant Summons",
+     "Invocación instantánea"
+    ],
+    [
+     "Eyebite",
+     "Mal de Ojo"
+    ],
+    [
+     "Move Earth",
+     "Mover la tierra"
+    ],
+    [
+     "Wall of Thorns",
+     "Muro de espinas"
+    ],
+    [
+     "Wall of Ice",
+     "Muro de hielo"
+    ],
+    [
+     "Word of Recall",
+     "Palabra de regreso"
+    ],
+    [
+     "Forbiddance",
+     "Prohibición"
+    ],
+    [
+     "Sunbeam",
+     "Rayo solar"
+    ],
+    [
+     "Chain Lightning",
+     "Relampago en cadena"
+    ],
+    [
+     "Mass Suggestion",
+     "Sugestión en masa"
+    ],
+    [
+     "Magic Jar",
+     "Urna mágica"
+    ],
+    [
+     "Wind Walk",
+     "Viajar con el viento"
+    ],
+    [
+     "Transport via Plants",
+     "Viajar mediante plantas"
+    ],
+    [
+     "True Seeing",
+     "Visión veraz"
+    ],
+    [
+     "Delayed Blast Fireball",
+     "Bola de fuego de explosión retardada"
+    ],
+    [
+     "Conjure Celestial",
+     "Conjurar celestial"
+    ],
+    [
+     "Finger of Death",
+     "Dedo de la muerte"
+    ],
+    [
+     "Plane Shift",
+     "Desplazamiento entre planos"
+    ],
+    [
+     "Arcane Sword",
+     "Espada arcana"
+    ],
+    [
+     "Mirage Arcane",
+     "Espejísmo arcano"
+    ],
+    [
+     "Etherealness",
+     "Excursion eterea"
+    ],
+    [
+     "Reverse Gravity",
+     "Invertir la gravedad"
+    ],
+    [
+     "Forcecage",
+     "Jaula de fuerza"
+    ],
+    [
+     "Magnificent Mansion",
+     "Mansion magnífica"
+    ],
+    [
+     "Divine Word",
+     "Palabra divina"
+    ],
+    [
+     "Project Image",
+     "Proyectar imagen"
+    ],
+    [
+     "Sequester",
+     "Recluir"
+    ],
+    [
+     "Regenerate",
+     "Regenerar"
+    ],
+    [
+     "Resurrection",
+     "Resurrección"
+    ],
+    [
+     "Prismatic Spray",
+     "Rociada prismática"
+    ],
+    [
+     "Symbol",
+     "Símbolo"
+    ],
+    [
+     "Simulacrum",
+     "Simulacro"
+    ],
+    [
+     "Teleport",
+     "Teletransporte"
+    ],
+    [
+     "Fire Storm",
+     "Tormenta de fuego"
+    ],
+    [
+     "Antipathy/Sympathy",
+     "Antipatia/Simpatia"
+    ],
+    [
+     "Animal Shapes",
+     "Aspectos animales"
+    ],
+    [
+     "Holy Aura",
+     "Aura sagrada"
+    ],
+    [
+     "Antimagic Field",
+     "Campo antimagia"
+    ],
+    [
+     "Clone",
+     "Clon"
+    ],
+    [
+     "Control Weather",
+     "Controlar el clima"
+    ],
+    [
+     "Dominate Monster",
+     "Dominar monstruo"
+    ],
+    [
+     "Sunburst",
+     "Explosión solar"
+    ],
+    [
+     "Maze",
+     "Laberinto"
+    ],
+    [
+     "Glibness",
+     "Labia"
+    ],
+    [
+     "Mind Blank",
+     "Mente en blanco"
+    ],
+    [
+     "Incendiary Cloud",
+     "Nube incendiaria"
+    ],
+    [
+     "Power Word Stun",
+     "Palabra de poder: aturdir"
+    ],
+    [
+     "Feeblemind",
+     "Romper la mente"
+    ],
+    [
+     "Demiplane",
+     "Semiplano"
+    ],
+    [
+     "Earthquake",
+     "Terremoto"
+    ],
+    [
+     "Shapechange",
+     "Cambiar de forma"
+    ],
+    [
+     "Imprisonment",
+     "Cautiverio"
+    ],
+    [
+     "Mass Heal",
+     "Curar en masa"
+    ],
+    [
+     "Wish",
+     "Deseo"
+    ],
+    [
+     "Prismatic Wall",
+     "Muro prismático"
+    ],
+    [
+     "Power Word Kill",
+     "Palabra de poder: matar"
+    ],
+    [
+     "Time Stop",
+     "Parar el tiempo"
+    ],
+    [
+     "True Polymorph",
+     "Polimorfar verdadero"
+    ],
+    [
+     "Gate",
+     "Portal"
+    ],
+    [
+     "Foresight",
+     "Presagio"
+    ],
+    [
+     "Astral Projection",
+     "Proyección astral"
+    ],
+    [
+     "True Resurrection",
+     "Resurrección verdadera"
+    ],
+    [
+     "Weird",
+     "Terror abyecto"
+    ],
+    [
+     "Storm of Vengeance",
+     "Tormenta de la venganza"
+    ],
+    [
+     "Meteor Swarm",
+     "Tromba de meteoritos"
+    ]
+   ]
+  },
+  {
+   "nombre": "títulos de reglas",
+   "nota": "Solo para títulos y textos completos (no dentro de las frases).",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "titulos",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Alignment",
+     "Alineamiento"
+    ],
+    [
+     "Classes",
+     "Clases"
+    ],
+    [
+     "Beyond 1st Level",
+     "Después de nivel 1"
+    ],
+    [
+     "Feats",
+     "Dotes"
+    ],
+    [
+     "Languages",
+     "Idiomas"
+    ],
+    [
+     "Inspiration",
+     "Inspiración"
+    ],
+    [
+     "Multiclassing",
+     "Multiclase"
+    ],
+    [
+     "Customization Options",
+     "Opciones de personalización"
+    ],
+    [
+     "Personality and Background",
+     "Personalidad y Transfondo"
+    ],
+    [
+     "Races",
+     "Razas"
+    ],
+    [
+     "Backgrounds",
+     "Trasfondos"
+    ],
+    [
+     "Proficiency Bonus",
+     "Bono por competencia"
+    ],
+    [
+     "Ability Checks",
+     "Pruebas de característica"
+    ],
+    [
+     "Ability Scores and Modifiers",
+     "Puntuaciones de característica y modificadores"
+    ],
+    [
+     "Saving Throws",
+     "Tiradas de salvación"
+    ],
+    [
+     "Using Each Ability",
+     "Usando cada habilidad"
+    ],
+    [
+     "Using Ability Scores",
+     "Usar puntuaciones de característica"
+    ],
+    [
+     "Advantage and Disadvantage",
+     "Ventaja y desventaja"
+    ],
+    [
+     "Armor",
+     "Armaduras"
+    ],
+    [
+     "Weapons",
+     "Armas"
+    ],
+    [
+     "Trade Goods",
+     "Bienes comerciales"
+    ],
+    [
+     "Equipment",
+     "Equipo"
+    ],
+    [
+     "Adventuring Gear",
+     "Equipo de aventurero"
+    ],
+    [
+     "Expenses",
+     "Gastos"
+    ],
+    [
+     "Tools",
+     "Herramientas"
+    ],
+    [
+     "Mounts and Vehicles",
+     "Monturas y Vehículos"
+    ],
+    [
+     "Selling Treasure",
+     "Vender tesoro"
+    ],
+    [
+     "Adventuring",
+     "Aventuras"
+    ],
+    [
+     "Resting",
+     "Descansar"
+    ],
+    [
+     "The Environment",
+     "El entorno"
+    ],
+    [
+     "Between Adventures",
+     "Entre aventuras"
+    ],
+    [
+     "Movement",
+     "Movimeinto"
+    ],
+    [
+     "Time",
+     "Tiempo"
+    ],
+    [
+     "Actions in Combat",
+     "Acciones en combate"
+    ],
+    [
+     "Making an Attack",
+     "Atacando"
+    ],
+    [
+     "Cover",
+     "Cobertura"
+    ],
+    [
+     "Combat",
+     "Combate"
+    ],
+    [
+     "Underwater Combat",
+     "Combate bajo el agua"
+    ],
+    [
+     "Mounted Combat",
+     "Combate montado"
+    ],
+    [
+     "Damage and Healing",
+     "Daño y curación"
+    ],
+    [
+     "The Order of Combat",
+     "El orden de combate"
+    ],
+    [
+     "Movement and Position",
+     "Movimiento y posición"
+    ],
+    [
+     "Concentration",
+     "Concentración"
+    ],
+    [
+     "Bard Spells",
+     "Conjuros de bardo"
+    ],
+    [
+     "Warlock Spells",
+     "Conjuros de Brujo"
+    ],
+    [
+     "Cleric Spells",
+     "Conjuros de clérigo"
+    ],
+    [
+     "Druid Spells",
+     "Conjuros de druida"
+    ],
+    [
+     "Ranger Spells",
+     "Conjuros de Explorador"
+    ],
+    [
+     "Sorcerer Spells",
+     "Conjuros de Hechicero"
+    ],
+    [
+     "Wizard Spells",
+     "Conjuros de Mago"
+    ],
+    [
+     "Paladin Spells",
+     "Conjuros de Paladín"
+    ],
+    [
+     "Spell Descriptions",
+     "Descripciones de conjuros"
+    ],
+    [
+     "Spellcasting",
+     "Lanzamiento de conjuros"
+    ],
+    [
+     "Casting a Spell",
+     "Lanzar un conjuro"
+    ],
+    [
+     "What Is a Spell?",
+     "¿Qué es un conjuro?"
+    ],
+    [
+     "Grappled",
+     "Agarrado"
+    ],
+    [
+     "Restrained",
+     "Apresado"
+    ],
+    [
+     "Frightened",
+     "Asustado"
+    ],
+    [
+     "Stunned",
+     "Aturdido"
+    ],
+    [
+     "Exhaustion",
+     "Cansancio"
+    ],
+    [
+     "Blinded",
+     "Cegado"
+    ],
+    [
+     "Deafened",
+     "Ensordecido"
+    ],
+    [
+     "Poisoned",
+     "Envenenado"
+    ],
+    [
+     "Charmed",
+     "Hechizado"
+    ],
+    [
+     "Incapacitated",
+     "Incapacitado"
+    ],
+    [
+     "Unconscious",
+     "Inconsciente"
+    ],
+    [
+     "Invisible",
+     "Invisible"
+    ],
+    [
+     "Paralyzed",
+     "Paralizado"
+    ],
+    [
+     "Petrified",
+     "Petrificado"
+    ],
+    [
+     "Prone",
+     "Tumbado"
+    ],
+    [
+     "Burrow",
+     "Excavar"
+    ],
+    [
+     "Swim",
+     "Nadar"
+    ],
+    [
+     "Tremorsense",
+     "Sentir vibraciones"
+    ],
+    [
+     "Climb",
+     "Trepar"
+    ],
+    [
+     "Blindsight",
+     "Visión ciega"
+    ],
+    [
+     "Darkvision",
+     "Visión en la Oscuridad"
+    ],
+    [
+     "Truesight",
+     "Visión verdadera"
+    ],
+    [
+     "Fly",
+     "Volar"
+    ],
+    [
+     "A. Appendices",
+     "A. Apéndices"
+    ],
+    [
+     "Diseases",
+     "Enfermedades"
+    ],
+    [
+     "DM Tools",
+     "Herramientas del DM"
+    ],
+    [
+     "Madness",
+     "Locura"
+    ],
+    [
+     "Monsters",
+     "Monstruos"
+    ],
+    [
+     "Objects",
+     "Objetos"
+    ],
+    [
+     "Magic Items",
+     "Objetos mágicos"
+    ],
+    [
+     "Magic Items A-Z",
+     "Objetos mágicos A-Z"
+    ],
+    [
+     "Traps",
+     "Trampas"
+    ],
+    [
+     "Poisons",
+     "Venenos"
+    ]
+   ]
+  },
+  {
+   "nombre": "libros",
+   "nota": "Títulos de libros (se usan en «fuente»). Cambia aquí el nombre de tu edición si es otro.",
+   "tipo": "nombre",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Player's Handbook",
+     "Manual del Jugador"
+    ],
+    [
+     "Dungeon Master's Guide",
+     "Guía del Dungeon Master"
+    ],
+    [
+     "Monster Manual",
+     "Manual de Monstruos"
+    ],
+    [
+     "Xanathar's Guide to Everything",
+     "Guía de Xanathar para todo"
+    ],
+    [
+     "Tasha's Cauldron of Everything",
+     "El caldero de Tasha para todo"
+    ],
+    [
+     "Volo's Guide to Monsters",
+     "Guía de Volo de los monstruos"
+    ],
+    [
+     "Mordenkainen's Tome of Foes",
+     "Tomo de enemigos de Mordenkainen"
+    ],
+    [
+     "Sword Coast Adventurer's Guide",
+     "Guía del aventurero de la Costa de la Espada"
+    ],
+    [
+     "Fizban's Treasury of Dragons",
+     "Tesoro de dragones de Fizban"
+    ],
+    [
+     "Mordenkainen Presents: Monsters of the Multiverse",
+     "Mordenkainen presenta: Monstruos del multiverso"
+    ],
+    [
+     "System Reference Document",
+     "Documento de referencia del sistema"
+    ]
+   ]
+  },
+  {
+   "nombre": "clases",
+   "nota": "Van en minúscula dentro del texto («un mago»).",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Barbarian",
+     "bárbaro",
+     "Barbarians",
+     "bárbaros"
+    ],
+    [
+     "Bard",
+     "bardo",
+     "Bards",
+     "bardos"
+    ],
+    [
+     "Cleric",
+     "clérigo",
+     "Clerics",
+     "clérigos"
+    ],
+    [
+     "Druid",
+     "druida",
+     "Druids",
+     "druidas"
+    ],
+    [
+     "Fighter",
+     "guerrero",
+     "Fighters",
+     "guerreros"
+    ],
+    [
+     "Monk",
+     "monje",
+     "Monks",
+     "monjes"
+    ],
+    [
+     "Paladin",
+     "paladín",
+     "Paladins",
+     "paladines"
+    ],
+    [
+     "Ranger",
+     "explorador",
+     "Rangers",
+     "exploradores"
+    ],
+    [
+     "Rogue",
+     "pícaro",
+     "Rogues",
+     "pícaros"
+    ],
+    [
+     "Sorcerer",
+     "hechicero",
+     "Sorcerers",
+     "hechiceros"
+    ],
+    [
+     "Warlock",
+     "brujo",
+     "Warlocks",
+     "brujos"
+    ],
+    [
+     "Wizard",
+     "mago",
+     "Wizards",
+     "magos"
+    ],
+    [
+     "Artificer",
+     "artífice",
+     "Artificers",
+     "artífices"
+    ],
+    [
+     "Blood Hunter",
+     "cazador de sangre",
+     "Blood Hunters",
+     "cazadores de sangre"
+    ]
+   ]
+  },
+  {
+   "nombre": "razas principales",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "dwarf",
+     "enano",
+     "dwarves",
+     "enanos"
+    ],
+    [
+     "elf",
+     "elfo",
+     "elves",
+     "elfos"
+    ],
+    [
+     "halfling",
+     "mediano",
+     "halflings",
+     "medianos"
+    ],
+    [
+     "human",
+     "humano",
+     "humans",
+     "humanos"
+    ],
+    [
+     "dragonborn",
+     "dracónido",
+     "",
+     "dracónidos"
+    ],
+    [
+     "gnome",
+     "gnomo",
+     "gnomes",
+     "gnomos"
+    ],
+    [
+     "half-elf",
+     "semielfo",
+     "half-elves",
+     "semielfos"
+    ],
+    [
+     "half-orc",
+     "semiorco",
+     "half-orcs",
+     "semiorcos"
+    ],
+    [
+     "tiefling",
+     "tiefling",
+     "tieflings",
+     "tieflings"
+    ]
+   ]
+  },
+  {
+   "nombre": "rasgos de clase",
+   "nota": "Rasgos de clase del SRD: se muestran con el original («Acción súbita (Action Surge)»).",
+   "tipo": "nombre",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Rage",
+     "Furia",
+     "Rages",
+     "Furias"
+    ],
+    [
+     "Reckless Attack",
+     "Ataque temerario"
+    ],
+    [
+     "Danger Sense",
+     "Sentir el peligro"
+    ],
+    [
+     "Extra Attack",
+     "Ataque adicional"
+    ],
+    [
+     "Fast Movement",
+     "Movimiento rápido"
+    ],
+    [
+     "Feral Instinct",
+     "Instinto salvaje"
+    ],
+    [
+     "Brutal Critical",
+     "Crítico brutal"
+    ],
+    [
+     "Relentless Rage",
+     "Furia implacable"
+    ],
+    [
+     "Bardic Inspiration",
+     "Inspiración bárdica"
+    ],
+    [
+     "Jack of All Trades",
+     "Aprendiz de mucho"
+    ],
+    [
+     "Song of Rest",
+     "Canción de descanso"
+    ],
+    [
+     "Font of Inspiration",
+     "Fuente de inspiración"
+    ],
+    [
+     "Countercharm",
+     "Contraencantamiento"
+    ],
+    [
+     "Magical Secrets",
+     "Secretos mágicos"
+    ],
+    [
+     "Channel Divinity",
+     "Canalizar divinidad"
+    ],
+    [
+     "Divine Intervention",
+     "Intervención divina"
+    ],
+    [
+     "Destroy Undead",
+     "Destruir muertos vivientes"
+    ],
+    [
+     "Wild Shape",
+     "Forma salvaje"
+    ],
+    [
+     "Action Surge",
+     "Acción súbita"
+    ],
+    [
+     "Second Wind",
+     "Tomar aliento"
+    ],
+    [
+     "Fighting Style",
+     "Estilo de combate"
+    ],
+    [
+     "Indomitable",
+     "Indómito"
+    ],
+    [
+     "Martial Arts",
+     "Artes marciales"
+    ],
+    [
+     "Unarmored Defense",
+     "Defensa sin armadura"
+    ],
+    [
+     "Unarmored Movement",
+     "Movimiento sin armadura"
+    ],
+    [
+     "Flurry of Blows",
+     "Ráfaga de golpes"
+    ],
+    [
+     "Patient Defense",
+     "Defensa paciente"
+    ],
+    [
+     "Step of the Wind",
+     "Paso del viento"
+    ],
+    [
+     "Deflect Missiles",
+     "Desviar proyectiles"
+    ],
+    [
+     "Slow Fall",
+     "Caída lenta"
+    ],
+    [
+     "Stunning Strike",
+     "Golpe aturdidor"
+    ],
+    [
+     "Evasion",
+     "Evasión"
+    ],
+    [
+     "Stillness of Mind",
+     "Mente en calma"
+    ],
+    [
+     "Purity of Body",
+     "Pureza corporal"
+    ],
+    [
+     "Divine Sense",
+     "Sentidos divinos"
+    ],
+    [
+     "Lay on Hands",
+     "Imponer las manos"
+    ],
+    [
+     "Divine Smite",
+     "Castigo divino"
+    ],
+    [
+     "Divine Health",
+     "Salud divina"
+    ],
+    [
+     "Aura of Protection",
+     "Aura de protección"
+    ],
+    [
+     "Aura of Courage",
+     "Aura de valor"
+    ],
+    [
+     "Favored Enemy",
+     "Enemigo predilecto"
+    ],
+    [
+     "Natural Explorer",
+     "Explorador nato"
+    ],
+    [
+     "Primeval Awareness",
+     "Consciencia primigenia"
+    ],
+    [
+     "Land's Stride",
+     "Zancada del terreno"
+    ],
+    [
+     "Hide in Plain Sight",
+     "Esconderse a plena vista"
+    ],
+    [
+     "Sneak Attack",
+     "Ataque furtivo"
+    ],
+    [
+     "Thieves' Cant",
+     "Jerga de ladrones"
+    ],
+    [
+     "Cunning Action",
+     "Acción astuta"
+    ],
+    [
+     "Uncanny Dodge",
+     "Esquiva asombrosa"
+    ],
+    [
+     "Reliable Talent",
+     "Talento fiable"
+    ],
+    [
+     "Slippery Mind",
+     "Mente escurridiza"
+    ],
+    [
+     "Stroke of Luck",
+     "Golpe de suerte"
+    ],
+    [
+     "Sorcery Points",
+     "Puntos de hechicería"
+    ],
+    [
+     "Font of Magic",
+     "Fuente de magia"
+    ],
+    [
+     "Metamagic",
+     "Metamagia"
+    ],
+    [
+     "Sorcerous Origin",
+     "Origen hechicero"
+    ],
+    [
+     "Otherworldly Patron",
+     "Patrón sobrenatural"
+    ],
+    [
+     "Pact Magic",
+     "Magia de pacto"
+    ],
+    [
+     "Eldritch Invocations",
+     "Invocaciones sobrenaturales"
+    ],
+    [
+     "Pact Boon",
+     "Don del pacto"
+    ],
+    [
+     "Mystic Arcanum",
+     "Arcanum místico"
+    ],
+    [
+     "Arcane Recovery",
+     "Recuperación arcana"
+    ],
+    [
+     "Arcane Tradition",
+     "Tradición arcana"
+    ],
+    [
+     "Spell Mastery",
+     "Dominio de conjuros"
+    ],
+    [
+     "Signature Spells",
+     "Conjuros característicos"
+    ],
+    [
+     "Expertise",
+     "Pericia"
+    ],
+    [
+     "Spellcasting",
+     "Lanzamiento de conjuros"
+    ]
+   ]
+  },
+  {
+   "nombre": "reglas",
+   "nota": "Términos de reglas. Cambia o añade los tuyos en personal.json (manda sobre este archivo).",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "saving throw",
+     "tirada de salvación",
+     "saving throws",
+     "tiradas de salvación"
+    ],
+    [
+     "death saving throw",
+     "tirada de salvación contra muerte",
+     "death saving throws",
+     "tiradas de salvación contra muerte"
+    ],
+    [
+     "ability check",
+     "prueba de característica",
+     "ability checks",
+     "pruebas de característica"
+    ],
+    [
+     "attack roll",
+     "tirada de ataque",
+     "attack rolls",
+     "tiradas de ataque"
+    ],
+    [
+     "damage roll",
+     "tirada de daño",
+     "damage rolls",
+     "tiradas de daño"
+    ],
+    [
+     "armor class",
+     "Clase de Armadura"
+    ],
+    [
+     "hit point",
+     "punto de golpe",
+     "hit points",
+     "puntos de golpe"
+    ],
+    [
+     "temporary hit points",
+     "puntos de golpe temporales"
+    ],
+    [
+     "hit point maximum",
+     "máximo de puntos de golpe"
+    ],
+    [
+     "hit die",
+     "Dado de Golpe",
+     "hit dice",
+     "Dados de Golpe"
+    ],
+    [
+     "advantage",
+     "ventaja"
+    ],
+    [
+     "disadvantage",
+     "desventaja"
+    ],
+    [
+     "bonus action",
+     "acción adicional",
+     "bonus actions",
+     "acciones adicionales"
+    ],
+    [
+     "reaction",
+     "reacción",
+     "reactions",
+     "reacciones"
+    ],
+    [
+     "spell slot",
+     "espacio de conjuro",
+     "spell slots",
+     "espacios de conjuro"
+    ],
+    [
+     "cantrip",
+     "truco",
+     "cantrips",
+     "trucos"
+    ],
+    [
+     "proficiency bonus",
+     "bonificador por competencia"
+    ],
+    [
+     "proficiency",
+     "competencia",
+     "proficiencies",
+     "competencias"
+    ],
+    [
+     "darkvision",
+     "visión en la oscuridad"
+    ],
+    [
+     "blindsight",
+     "visión ciega"
+    ],
+    [
+     "truesight",
+     "visión verdadera"
+    ],
+    [
+     "short rest",
+     "descanso corto",
+     "short rests",
+     "descansos cortos"
+    ],
+    [
+     "long rest",
+     "descanso largo",
+     "long rests",
+     "descansos largos"
+    ],
+    [
+     "concentration",
+     "concentración"
+    ],
+    [
+     "attunement",
+     "sintonización"
+    ],
+    [
+     "requires attunement",
+     "requiere sintonización"
+    ],
+    [
+     "spellcasting ability",
+     "aptitud mágica"
+    ],
+    [
+     "spellcasting focus",
+     "canalizador mágico"
+    ],
+    [
+     "spell attack",
+     "ataque de conjuro",
+     "spell attacks",
+     "ataques de conjuro"
+    ],
+    [
+     "spell attack modifier",
+     "modificador de ataque de conjuro"
+    ],
+    [
+     "spell save DC",
+     "CD de salvación de conjuros"
+    ],
+    [
+     "save DC",
+     "CD de salvación"
+    ],
+    [
+     "melee spell attack",
+     "ataque de conjuro cuerpo a cuerpo",
+     "melee spell attacks",
+     "ataques de conjuro cuerpo a cuerpo"
+    ],
+    [
+     "ranged spell attack",
+     "ataque de conjuro a distancia",
+     "ranged spell attacks",
+     "ataques de conjuro a distancia"
+    ],
+    [
+     "melee weapon attack",
+     "ataque con arma cuerpo a cuerpo",
+     "melee weapon attacks",
+     "ataques con arma cuerpo a cuerpo"
+    ],
+    [
+     "ranged weapon attack",
+     "ataque con arma a distancia",
+     "ranged weapon attacks",
+     "ataques con arma a distancia"
+    ],
+    [
+     "melee attack",
+     "ataque cuerpo a cuerpo",
+     "melee attacks",
+     "ataques cuerpo a cuerpo"
+    ],
+    [
+     "ranged attack",
+     "ataque a distancia",
+     "ranged attacks",
+     "ataques a distancia"
+    ],
+    [
+     "melee weapon",
+     "arma cuerpo a cuerpo",
+     "melee weapons",
+     "armas cuerpo a cuerpo"
+    ],
+    [
+     "ranged weapon",
+     "arma a distancia",
+     "ranged weapons",
+     "armas a distancia"
+    ],
+    [
+     "simple weapon",
+     "arma sencilla",
+     "simple weapons",
+     "armas sencillas"
+    ],
+    [
+     "martial weapon",
+     "arma marcial",
+     "martial weapons",
+     "armas marciales"
+    ],
+    [
+     "light armor",
+     "armadura ligera"
+    ],
+    [
+     "medium armor",
+     "armadura media"
+    ],
+    [
+     "heavy armor",
+     "armadura pesada"
+    ],
+    [
+     "unarmed strike",
+     "ataque sin armas",
+     "unarmed strikes",
+     "ataques sin armas"
+    ],
+    [
+     "opportunity attack",
+     "ataque de oportunidad",
+     "opportunity attacks",
+     "ataques de oportunidad"
+    ],
+    [
+     "two-weapon fighting",
+     "combate con dos armas"
+    ],
+    [
+     "difficult terrain",
+     "terreno difícil"
+    ],
+    [
+     "critical hit",
+     "golpe crítico",
+     "critical hits",
+     "golpes críticos"
+    ],
+    [
+     "challenge rating",
+     "valor de desafío"
+    ],
+    [
+     "experience points",
+     "puntos de experiencia"
+    ],
+    [
+     "ability score",
+     "puntuación de característica",
+     "ability scores",
+     "puntuaciones de característica"
+    ],
+    [
+     "ability modifier",
+     "modificador de característica",
+     "ability modifiers",
+     "modificadores de característica"
+    ],
+    [
+     "ability score improvement",
+     "mejora de característica",
+     "ability score improvements",
+     "mejoras de característica"
+    ],
+    [
+     "ability score increase",
+     "aumento de puntuación de característica"
+    ],
+    [
+     "casting time",
+     "tiempo de lanzamiento"
+    ],
+    [
+     "range",
+     "alcance"
+    ],
+    [
+     "components",
+     "componentes"
+    ],
+    [
+     "duration",
+     "duración"
+    ],
+    [
+     "instantaneous",
+     "instantáneo"
+    ],
+    [
+     "action",
+     "acción",
+     "actions",
+     "acciones"
+    ],
+    [
+     "material component",
+     "componente material",
+     "material components",
+     "componentes materiales"
+    ],
+    [
+     "somatic component",
+     "componente somático",
+     "somatic components",
+     "componentes somáticos"
+    ],
+    [
+     "verbal component",
+     "componente verbal",
+     "verbal components",
+     "componentes verbales"
+    ],
+    [
+     "spellbook",
+     "libro de conjuros",
+     "spellbooks",
+     "libros de conjuros"
+    ],
+    [
+     "spellcaster",
+     "lanzador de conjuros",
+     "spellcasters",
+     "lanzadores de conjuros"
+    ],
+    [
+     "half cover",
+     "cobertura media"
+    ],
+    [
+     "three-quarters cover",
+     "cobertura de tres cuartos"
+    ],
+    [
+     "total cover",
+     "cobertura completa"
+    ],
+    [
+     "passive perception",
+     "Percepción pasiva"
+    ],
+    [
+     "multiclassing",
+     "multiclase"
+    ],
+    [
+     "feat",
+     "dote",
+     "feats",
+     "dotes"
+    ],
+    [
+     "condition",
+     "estado",
+     "conditions",
+     "estados"
+    ],
+    [
+     "on a failed save",
+     "si falla la tirada de salvación"
+    ],
+    [
+     "on a successful save",
+     "si supera la tirada de salvación"
+    ],
+    [
+     "on a successful one",
+     "si la supera"
+    ],
+    [
+     "failed save",
+     "tirada de salvación fallida",
+     "failed saves",
+     "tiradas de salvación fallidas"
+    ],
+    [
+     "successful save",
+     "tirada de salvación exitosa",
+     "successful saves",
+     "tiradas de salvación exitosas"
+    ],
+    [
+     "half as much damage",
+     "la mitad del daño"
+    ],
+    [
+     "on a hit",
+     "si impacta"
+    ],
+    [
+     "walking speed",
+     "velocidad caminando"
+    ],
+    [
+     "flying speed",
+     "velocidad volando"
+    ],
+    [
+     "swimming speed",
+     "velocidad nadando"
+    ],
+    [
+     "climbing speed",
+     "velocidad trepando"
+    ],
+    [
+     "burrowing speed",
+     "velocidad excavando"
+    ],
+    [
+     "wondrous item",
+     "objeto maravilloso",
+     "wondrous items",
+     "objetos maravillosos"
+    ],
+    [
+     "magic item",
+     "objeto mágico",
+     "magic items",
+     "objetos mágicos"
+    ],
+    [
+     "spell scroll",
+     "pergamino de conjuro",
+     "spell scrolls",
+     "pergaminos de conjuro"
+    ],
+    [
+     "scroll",
+     "pergamino",
+     "scrolls",
+     "pergaminos"
+    ],
+    [
+     "staff",
+     "bastón",
+     "staves",
+     "bastones"
+    ],
+    [
+     "rod",
+     "cetro",
+     "rods",
+     "cetros"
+    ],
+    [
+     "wand",
+     "varita",
+     "wands",
+     "varitas"
+    ],
+    [
+     "gold piece",
+     "pieza de oro",
+     "gold pieces",
+     "piezas de oro"
+    ],
+    [
+     "silver piece",
+     "pieza de plata",
+     "silver pieces",
+     "piezas de plata"
+    ],
+    [
+     "copper piece",
+     "pieza de cobre",
+     "copper pieces",
+     "piezas de cobre"
+    ],
+    [
+     "electrum piece",
+     "pieza de electro",
+     "electrum pieces",
+     "piezas de electro"
+    ],
+    [
+     "platinum piece",
+     "pieza de platino",
+     "platinum pieces",
+     "piezas de platino"
+    ],
+    [
+     "uncommon",
+     "poco común"
+    ],
+    [
+     "very rare",
+     "muy raro"
+    ]
+   ]
+  },
+  {
+   "nombre": "estados",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "blinded",
+     "cegado"
+    ],
+    [
+     "charmed",
+     "hechizado"
+    ],
+    [
+     "deafened",
+     "ensordecido"
+    ],
+    [
+     "frightened",
+     "asustado"
+    ],
+    [
+     "grappled",
+     "agarrado"
+    ],
+    [
+     "incapacitated",
+     "incapacitado"
+    ],
+    [
+     "paralyzed",
+     "paralizado"
+    ],
+    [
+     "petrified",
+     "petrificado"
+    ],
+    [
+     "poisoned",
+     "envenenado"
+    ],
+    [
+     "knocked prone",
+     "derribado"
+    ],
+    [
+     "prone",
+     "derribado"
+    ],
+    [
+     "restrained",
+     "apresado"
+    ],
+    [
+     "stunned",
+     "aturdido"
+    ],
+    [
+     "unconscious",
+     "inconsciente"
+    ],
+    [
+     "exhaustion",
+     "cansancio"
+    ]
+   ]
+  },
+  {
+   "nombre": "características",
+   "nota": "Con mayúscula, como en las reglas («Strength» sí; «the strength of» no).",
+   "tipo": "termino",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Strength",
+     "Fuerza"
+    ],
+    [
+     "Dexterity",
+     "Destreza"
+    ],
+    [
+     "Constitution",
+     "Constitución"
+    ],
+    [
+     "Intelligence",
+     "Inteligencia"
+    ],
+    [
+     "Wisdom",
+     "Sabiduría"
+    ],
+    [
+     "Charisma",
+     "Carisma"
+    ]
+   ]
+  },
+  {
+   "nombre": "abreviaturas",
+   "tipo": "termino",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "STR",
+     "FUE"
+    ],
+    [
+     "DEX",
+     "DES"
+    ],
+    [
+     "CON",
+     "CON"
+    ],
+    [
+     "INT",
+     "INT"
+    ],
+    [
+     "WIS",
+     "SAB"
+    ],
+    [
+     "CHA",
+     "CAR"
+    ],
+    [
+     "AC",
+     "CA"
+    ],
+    [
+     "DC",
+     "CD"
+    ],
+    [
+     "HP",
+     "PG"
+    ],
+    [
+     "CR",
+     "VD"
+    ],
+    [
+     "XP",
+     "PX"
+    ]
+   ]
+  },
+  {
+   "nombre": "pruebas y salvaciones",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Strength saving throw",
+     "tirada de salvación de Fuerza",
+     "Strength saving throws",
+     "tiradas de salvación de Fuerza"
+    ],
+    [
+     "Strength save",
+     "salvación de Fuerza",
+     "Strength saves",
+     "salvaciones de Fuerza"
+    ],
+    [
+     "Strength check",
+     "prueba de Fuerza",
+     "Strength checks",
+     "pruebas de Fuerza"
+    ],
+    [
+     "Strength modifier",
+     "modificador de Fuerza",
+     "Strength modifiers",
+     "modificadores de Fuerza"
+    ],
+    [
+     "Strength score",
+     "puntuación de Fuerza",
+     "Strength scores",
+     "puntuaciones de Fuerza"
+    ],
+    [
+     "Dexterity saving throw",
+     "tirada de salvación de Destreza",
+     "Dexterity saving throws",
+     "tiradas de salvación de Destreza"
+    ],
+    [
+     "Dexterity save",
+     "salvación de Destreza",
+     "Dexterity saves",
+     "salvaciones de Destreza"
+    ],
+    [
+     "Dexterity check",
+     "prueba de Destreza",
+     "Dexterity checks",
+     "pruebas de Destreza"
+    ],
+    [
+     "Dexterity modifier",
+     "modificador de Destreza",
+     "Dexterity modifiers",
+     "modificadores de Destreza"
+    ],
+    [
+     "Dexterity score",
+     "puntuación de Destreza",
+     "Dexterity scores",
+     "puntuaciones de Destreza"
+    ],
+    [
+     "Constitution saving throw",
+     "tirada de salvación de Constitución",
+     "Constitution saving throws",
+     "tiradas de salvación de Constitución"
+    ],
+    [
+     "Constitution save",
+     "salvación de Constitución",
+     "Constitution saves",
+     "salvaciones de Constitución"
+    ],
+    [
+     "Constitution check",
+     "prueba de Constitución",
+     "Constitution checks",
+     "pruebas de Constitución"
+    ],
+    [
+     "Constitution modifier",
+     "modificador de Constitución",
+     "Constitution modifiers",
+     "modificadores de Constitución"
+    ],
+    [
+     "Constitution score",
+     "puntuación de Constitución",
+     "Constitution scores",
+     "puntuaciones de Constitución"
+    ],
+    [
+     "Intelligence saving throw",
+     "tirada de salvación de Inteligencia",
+     "Intelligence saving throws",
+     "tiradas de salvación de Inteligencia"
+    ],
+    [
+     "Intelligence save",
+     "salvación de Inteligencia",
+     "Intelligence saves",
+     "salvaciones de Inteligencia"
+    ],
+    [
+     "Intelligence check",
+     "prueba de Inteligencia",
+     "Intelligence checks",
+     "pruebas de Inteligencia"
+    ],
+    [
+     "Intelligence modifier",
+     "modificador de Inteligencia",
+     "Intelligence modifiers",
+     "modificadores de Inteligencia"
+    ],
+    [
+     "Intelligence score",
+     "puntuación de Inteligencia",
+     "Intelligence scores",
+     "puntuaciones de Inteligencia"
+    ],
+    [
+     "Wisdom saving throw",
+     "tirada de salvación de Sabiduría",
+     "Wisdom saving throws",
+     "tiradas de salvación de Sabiduría"
+    ],
+    [
+     "Wisdom save",
+     "salvación de Sabiduría",
+     "Wisdom saves",
+     "salvaciones de Sabiduría"
+    ],
+    [
+     "Wisdom check",
+     "prueba de Sabiduría",
+     "Wisdom checks",
+     "pruebas de Sabiduría"
+    ],
+    [
+     "Wisdom modifier",
+     "modificador de Sabiduría",
+     "Wisdom modifiers",
+     "modificadores de Sabiduría"
+    ],
+    [
+     "Wisdom score",
+     "puntuación de Sabiduría",
+     "Wisdom scores",
+     "puntuaciones de Sabiduría"
+    ],
+    [
+     "Charisma saving throw",
+     "tirada de salvación de Carisma",
+     "Charisma saving throws",
+     "tiradas de salvación de Carisma"
+    ],
+    [
+     "Charisma save",
+     "salvación de Carisma",
+     "Charisma saves",
+     "salvaciones de Carisma"
+    ],
+    [
+     "Charisma check",
+     "prueba de Carisma",
+     "Charisma checks",
+     "pruebas de Carisma"
+    ],
+    [
+     "Charisma modifier",
+     "modificador de Carisma",
+     "Charisma modifiers",
+     "modificadores de Carisma"
+    ],
+    [
+     "Charisma score",
+     "puntuación de Carisma",
+     "Charisma scores",
+     "puntuaciones de Carisma"
+    ],
+    [
+     "Dexterity (Acrobatics) check",
+     "prueba de Destreza (Acrobacias)",
+     "Dexterity (Acrobatics) checks",
+     "pruebas de Destreza (Acrobacias)"
+    ],
+    [
+     "Wisdom (Animal Handling) check",
+     "prueba de Sabiduría (Trato con Animales)",
+     "Wisdom (Animal Handling) checks",
+     "pruebas de Sabiduría (Trato con Animales)"
+    ],
+    [
+     "Intelligence (Arcana) check",
+     "prueba de Inteligencia (Conocimiento Arcano)",
+     "Intelligence (Arcana) checks",
+     "pruebas de Inteligencia (Conocimiento Arcano)"
+    ],
+    [
+     "Strength (Athletics) check",
+     "prueba de Fuerza (Atletismo)",
+     "Strength (Athletics) checks",
+     "pruebas de Fuerza (Atletismo)"
+    ],
+    [
+     "Charisma (Deception) check",
+     "prueba de Carisma (Engaño)",
+     "Charisma (Deception) checks",
+     "pruebas de Carisma (Engaño)"
+    ],
+    [
+     "Intelligence (History) check",
+     "prueba de Inteligencia (Historia)",
+     "Intelligence (History) checks",
+     "pruebas de Inteligencia (Historia)"
+    ],
+    [
+     "Wisdom (Insight) check",
+     "prueba de Sabiduría (Perspicacia)",
+     "Wisdom (Insight) checks",
+     "pruebas de Sabiduría (Perspicacia)"
+    ],
+    [
+     "Charisma (Intimidation) check",
+     "prueba de Carisma (Intimidación)",
+     "Charisma (Intimidation) checks",
+     "pruebas de Carisma (Intimidación)"
+    ],
+    [
+     "Intelligence (Investigation) check",
+     "prueba de Inteligencia (Investigación)",
+     "Intelligence (Investigation) checks",
+     "pruebas de Inteligencia (Investigación)"
+    ],
+    [
+     "Wisdom (Medicine) check",
+     "prueba de Sabiduría (Medicina)",
+     "Wisdom (Medicine) checks",
+     "pruebas de Sabiduría (Medicina)"
+    ],
+    [
+     "Intelligence (Nature) check",
+     "prueba de Inteligencia (Naturaleza)",
+     "Intelligence (Nature) checks",
+     "pruebas de Inteligencia (Naturaleza)"
+    ],
+    [
+     "Wisdom (Perception) check",
+     "prueba de Sabiduría (Percepción)",
+     "Wisdom (Perception) checks",
+     "pruebas de Sabiduría (Percepción)"
+    ],
+    [
+     "Charisma (Performance) check",
+     "prueba de Carisma (Interpretación)",
+     "Charisma (Performance) checks",
+     "pruebas de Carisma (Interpretación)"
+    ],
+    [
+     "Charisma (Persuasion) check",
+     "prueba de Carisma (Persuasión)",
+     "Charisma (Persuasion) checks",
+     "pruebas de Carisma (Persuasión)"
+    ],
+    [
+     "Intelligence (Religion) check",
+     "prueba de Inteligencia (Religión)",
+     "Intelligence (Religion) checks",
+     "pruebas de Inteligencia (Religión)"
+    ],
+    [
+     "Dexterity (Sleight of Hand) check",
+     "prueba de Destreza (Juego de Manos)",
+     "Dexterity (Sleight of Hand) checks",
+     "pruebas de Destreza (Juego de Manos)"
+    ],
+    [
+     "Dexterity (Stealth) check",
+     "prueba de Destreza (Sigilo)",
+     "Dexterity (Stealth) checks",
+     "pruebas de Destreza (Sigilo)"
+    ],
+    [
+     "Wisdom (Survival) check",
+     "prueba de Sabiduría (Supervivencia)",
+     "Wisdom (Survival) checks",
+     "pruebas de Sabiduría (Supervivencia)"
+    ]
+   ]
+  },
+  {
+   "nombre": "habilidades",
+   "nota": "Con mayúscula, como en las reglas («Perception» sí; «history» en minúscula no).",
+   "tipo": "termino",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Acrobatics",
+     "Acrobacias"
+    ],
+    [
+     "Animal Handling",
+     "Trato con Animales"
+    ],
+    [
+     "Arcana",
+     "Conocimiento Arcano"
+    ],
+    [
+     "Athletics",
+     "Atletismo"
+    ],
+    [
+     "Deception",
+     "Engaño"
+    ],
+    [
+     "History",
+     "Historia"
+    ],
+    [
+     "Insight",
+     "Perspicacia"
+    ],
+    [
+     "Intimidation",
+     "Intimidación"
+    ],
+    [
+     "Investigation",
+     "Investigación"
+    ],
+    [
+     "Medicine",
+     "Medicina"
+    ],
+    [
+     "Nature",
+     "Naturaleza"
+    ],
+    [
+     "Perception",
+     "Percepción"
+    ],
+    [
+     "Performance",
+     "Interpretación"
+    ],
+    [
+     "Persuasion",
+     "Persuasión"
+    ],
+    [
+     "Religion",
+     "Religión"
+    ],
+    [
+     "Sleight of Hand",
+     "Juego de Manos"
+    ],
+    [
+     "Stealth",
+     "Sigilo"
+    ],
+    [
+     "Survival",
+     "Supervivencia"
+    ]
+   ]
+  },
+  {
+   "nombre": "tipos de daño",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "acid damage",
+     "daño de ácido"
+    ],
+    [
+     "bludgeoning damage",
+     "daño contundente"
+    ],
+    [
+     "cold damage",
+     "daño de frío"
+    ],
+    [
+     "fire damage",
+     "daño de fuego"
+    ],
+    [
+     "force damage",
+     "daño de fuerza"
+    ],
+    [
+     "lightning damage",
+     "daño de relámpago"
+    ],
+    [
+     "necrotic damage",
+     "daño necrótico"
+    ],
+    [
+     "piercing damage",
+     "daño perforante"
+    ],
+    [
+     "poison damage",
+     "daño de veneno"
+    ],
+    [
+     "psychic damage",
+     "daño psíquico"
+    ],
+    [
+     "radiant damage",
+     "daño radiante"
+    ],
+    [
+     "slashing damage",
+     "daño cortante"
+    ],
+    [
+     "thunder damage",
+     "daño de trueno"
+    ]
+   ]
+  },
+  {
+   "nombre": "escuelas de magia",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "abjuration",
+     "abjuración"
+    ],
+    [
+     "conjuration",
+     "conjuración"
+    ],
+    [
+     "divination",
+     "adivinación"
+    ],
+    [
+     "enchantment",
+     "encantamiento"
+    ],
+    [
+     "evocation",
+     "evocación"
+    ],
+    [
+     "illusion",
+     "ilusión",
+     "illusions",
+     "ilusiones"
+    ],
+    [
+     "necromancy",
+     "nigromancia"
+    ],
+    [
+     "transmutation",
+     "transmutación"
+    ],
+    [
+     "school of magic",
+     "escuela de magia",
+     "schools of magic",
+     "escuelas de magia"
+    ]
+   ]
+  },
+  {
+   "nombre": "tamaños",
+   "nota": "Con mayúscula, como en las reglas («a Large creature»).",
+   "tipo": "termino",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Tiny",
+     "Diminuto"
+    ],
+    [
+     "Small",
+     "Pequeño"
+    ],
+    [
+     "Medium",
+     "Mediano"
+    ],
+    [
+     "Large",
+     "Grande"
+    ],
+    [
+     "Huge",
+     "Enorme"
+    ],
+    [
+     "Gargantuan",
+     "Gargantuesco"
+    ]
+   ]
+  },
+  {
+   "nombre": "tipos de criatura",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "aberration",
+     "aberración",
+     "aberrations",
+     "aberraciones"
+    ],
+    [
+     "beast",
+     "bestia",
+     "beasts",
+     "bestias"
+    ],
+    [
+     "construct",
+     "constructo",
+     "constructs",
+     "constructos"
+    ],
+    [
+     "fey",
+     "feérico",
+     "",
+     "feéricos"
+    ],
+    [
+     "fiend",
+     "infernal",
+     "fiends",
+     "infernales"
+    ],
+    [
+     "humanoid",
+     "humanoide",
+     "humanoids",
+     "humanoides"
+    ],
+    [
+     "monstrosity",
+     "monstruosidad",
+     "monstrosities",
+     "monstruosidades"
+    ],
+    [
+     "ooze",
+     "cieno",
+     "oozes",
+     "cienos"
+    ],
+    [
+     "undead",
+     "muerto viviente",
+     "",
+     "muertos vivientes"
+    ]
+   ]
+  },
+  {
+   "nombre": "acciones",
+   "nota": "«the Dash action» → «la acción de Correr».",
+   "tipo": "termino",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Attack action",
+     "acción de Atacar",
+     "Attack actions",
+     "acciones de Atacar"
+    ],
+    [
+     "Cast a Spell action",
+     "acción de Lanzar un conjuro",
+     "Cast a Spell actions",
+     "acciones de Lanzar un conjuro"
+    ],
+    [
+     "Dash action",
+     "acción de Correr",
+     "Dash actions",
+     "acciones de Correr"
+    ],
+    [
+     "Disengage action",
+     "acción de Destrabarse",
+     "Disengage actions",
+     "acciones de Destrabarse"
+    ],
+    [
+     "Dodge action",
+     "acción de Esquivar",
+     "Dodge actions",
+     "acciones de Esquivar"
+    ],
+    [
+     "Help action",
+     "acción de Ayudar",
+     "Help actions",
+     "acciones de Ayudar"
+    ],
+    [
+     "Hide action",
+     "acción de Esconderse",
+     "Hide actions",
+     "acciones de Esconderse"
+    ],
+    [
+     "Ready action",
+     "acción de Preparar",
+     "Ready actions",
+     "acciones de Preparar"
+    ],
+    [
+     "Search action",
+     "acción de Buscar",
+     "Search actions",
+     "acciones de Buscar"
+    ],
+    [
+     "Use an Object action",
+     "acción de Usar un objeto",
+     "Use an Object actions",
+     "acciones de Usar un objeto"
+    ]
+   ]
+  },
+  {
+   "nombre": "rarezas",
+   "nota": "Solo en celdas y textos completos; «uncommon» y «very rare» van también en «reglas».",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "titulos",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Common",
+     "Común"
+    ],
+    [
+     "Uncommon",
+     "Poco común"
+    ],
+    [
+     "Rare",
+     "Raro"
+    ],
+    [
+     "Very Rare",
+     "Muy raro"
+    ],
+    [
+     "Legendary",
+     "Legendario"
+    ],
+    [
+     "Artifact",
+     "Artefacto"
+    ],
+    [
+     "Varies",
+     "Variable"
+    ]
+   ]
+  },
+  {
+   "nombre": "tipos de objeto",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "titulos",
+   "palabra_suelta": true,
+   "entradas": [
+    [
+     "Wondrous Items",
+     "Objeto maravilloso"
+    ],
+    [
+     "Potion",
+     "Poción"
+    ],
+    [
+     "Ring",
+     "Anillo"
+    ],
+    [
+     "Weapon",
+     "Arma"
+    ],
+    [
+     "Armor",
+     "Armadura"
+    ],
+    [
+     "Wand",
+     "Varita"
+    ],
+    [
+     "Staff",
+     "Bastón"
+    ],
+    [
+     "Scroll",
+     "Pergamino"
+    ],
+    [
+     "Rod",
+     "Cetro"
+    ],
+    [
+     "Ammunition",
+     "Munición"
+    ]
+   ]
+  }
+ ]
+}

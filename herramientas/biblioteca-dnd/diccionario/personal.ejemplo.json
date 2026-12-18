@@ -1,0 +1,27 @@
+{
+ "_info": "Tu diccionario. «iniciar.bat preparar» lo copia como personal.json la primera vez: edita ese. Lo que pongas aquí manda sobre dnd5e-es.json (misma palabra inglesa = se usa la tuya). Formato y opciones: README.md, sección «Diccionario». Las secciones de «ejemplos» no se usan; copia las que quieras a «secciones».",
+ "secciones": [],
+ "ejemplos": [
+  {
+   "nombre": "mis nombres propios",
+   "tipo": "nombre",
+   "coincidir": "exacto",
+   "uso": "texto",
+   "palabra_suelta": true,
+   "entradas": [
+    ["Sword Coast", "Costa de la Espada"],
+    ["Forgotten Realms", "Reinos Olvidados"]
+   ]
+  },
+  {
+   "nombre": "mis términos",
+   "tipo": "termino",
+   "coincidir": "minusculas",
+   "uso": "texto",
+   "entradas": [
+    ["tremorsense", "sentido de la vibración"],
+    {"en": "skill check", "es": "prueba de habilidad", "en_pl": "skill checks", "es_pl": "pruebas de habilidad"}
+   ]
+  }
+ ]
+}

@@ -18,7 +18,7 @@ def cifras(texto: str, ignorar: re.Pattern | None = None) -> Counter:
 def comparar(original: str, traducido: str, ignorar: re.Pattern | None = None) -> str:
     """Devuelve un aviso si faltan o sobran cifras, o «» si todo cuadra."""
     a = cifras(original, ignorar)
-    b = cifras(traducido)
+    b = cifras(traducido, ignorar)
     faltan = a - b
     sobran = b - a
     if not faltan and not sobran:

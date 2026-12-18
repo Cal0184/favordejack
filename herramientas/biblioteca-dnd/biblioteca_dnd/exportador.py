@@ -428,6 +428,12 @@ def exportar(cfg, log: logging.Logger, sin_zip: bool = False) -> dict:
     return {**resumen, "zips": [str(z) for z in zips], "bonfyr": n_bonfyr}
 
 
+def _id_bonfyr(ident: str) -> str:
+    """Id válido para wikidot/lib.php: ^[a-z0-9][a-z0-9-]{0,119}$."""
+    limpio = re.sub(r"-{2,}", "-", re.sub(r"[^a-z0-9-]+", "-", ident.lower())).strip("-")
+    return limpio[:120].rstrip("-") or "entrada"
+
+
 def _exportar_bonfyr(carpeta: Path, registros: list[dict], autor: str, ahora: str) -> int:
     n = 0
     for r in registros:
@@ -442,8 +448,9 @@ def _exportar_bonfyr(carpeta: Path, registros: list[dict], autor: str, ahora: st
         if r["avisos"]:
             notas.append("Revisar:\n" + "\n".join(f"- {a}" for a in r["avisos"][:30]))
         texto_notas = _recortar_bytes("\n".join(notas), LIMITE_NOTAS)
+        base = _id_bonfyr(r["id"])
         for k, trozo in enumerate(trozos, 1):
-            ident = r["id"] if len(trozos) == 1 else f"{r['id'][:110]}-{k}"
+            ident = base if len(trozos) == 1 else f"{base[:110]}-{k}"
             titulo = r["titulo"] if len(trozos) == 1 else f"{r['titulo']} ({k}/{len(trozos)})"
             datos = {
                 "id": ident, "cat": r["categoria"], "n": titulo[:160], "en": r["titulo_original"][:160],
