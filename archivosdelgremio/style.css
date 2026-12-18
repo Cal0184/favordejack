@@ -1472,3 +1472,69 @@ html.keep-gutter{scrollbar-gutter:stable}
 @media(max-width:680px){
     .folio-art{height:43vh;min-height:300px}
 }
+
+/* ============================================================
+   V4.3 · Mesa del Archivero y expediente
+   - La mesa se ordena en tres pestañas: Expedientes, Propuestas de
+     jugadores (antes un botón suelto en el catálogo) y Misiones.
+   - Las cifras del resumen son filtros rápidos; los filtros extra
+     se pliegan en «Más filtros».
+   - En el expediente: «Sugerir o enviar información» con aire bajo
+     las características y «Descargar retrato» sobre la imagen.
+   ============================================================ */
+.admin-desk::after{display:none}
+.admin-heading{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}
+.admin-heading-seal{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9b3b42,#6c2129 62%,#4a161c);color:#f3dcae;font-size:1.55rem;box-shadow:0 3px 8px #3b14194d,inset 0 0 0 3px #8c3139,inset 0 0 0 5px #b4575d55}
+.admin-heading h2{font-size:clamp(1.45rem,2.6vw,2rem)}
+.admin-tabs{gap:0;margin:22px 0 20px;border-bottom:2px solid #8f6d40;flex-wrap:wrap}
+.admin-section-tab{display:inline-flex;align-items:center;gap:8px;margin:0 4px -2px 0;padding:10px 16px;border:1px solid #a88758;border-bottom:2px solid #8f6d40;border-radius:6px 6px 0 0;background:#e2cd9d;font-family:'Cinzel',serif;font-size:.86rem;letter-spacing:.03em;transition:background-color .15s ease}
+.admin-section-tab:hover{background:#ecdab0}
+.admin-section-tab.active{background:#f4e6c3;color:#5c2128;border-color:#8f6d40;border-bottom-color:#f4e6c3}
+.admin-tab-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#8b2b33;color:#fff3d6;font:700 .72rem/1 Georgia,serif;letter-spacing:0;box-shadow:0 0 0 2px #f4e6c3}
+.admin-tab-count[hidden]{display:none}
+.book-tab .admin-tab-count{margin-left:8px;vertical-align:middle}
+
+.admin-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+button.admin-stat-card{font:inherit;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+button.admin-stat-card:hover,button.admin-stat-card:focus-visible{transform:translateY(-2px);border-color:#6f4b24;box-shadow:0 6px 12px #43281430,inset 0 0 0 2px #f7ebcd88}
+.admin-desk-note{position:relative;z-index:2;margin:-4px 0 16px;color:#7a6142;font-style:italic;font-size:.88rem}
+.admin-desk-note a{color:#6c2b31}
+
+.admin-more-filters{margin-top:12px}
+.admin-more-filters>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#5c3e22;font-weight:700;font-size:.86rem;list-style:none}
+.admin-more-filters>summary::-webkit-details-marker{display:none}
+.admin-more-filters>summary::before{content:"▸";transition:transform .15s ease}
+.admin-more-filters[open]>summary::before{transform:rotate(90deg)}
+.admin-more-filters[open]>summary{margin-bottom:12px}
+
+.admin-row-actions .mini-button{text-decoration:none;font-size:.82rem}
+
+.admin-request-list{position:relative;z-index:2;display:grid;gap:14px}
+.admin-request{padding:14px 16px;border:1px solid #a58a5e;background:#f0dfb7cc;overflow-wrap:anywhere}
+.admin-request>header{display:flex;gap:12px;align-items:center;padding-bottom:10px;border-bottom:1px solid #b69c6d}
+.admin-request>header img,.admin-request>header .admin-thumb{width:46px;height:56px;object-fit:cover;object-position:center top;border:1px solid #9a7745;background:#594433;display:grid;place-items:center;color:#e8d3a6}
+.admin-request h3{margin:0;font-family:'Cinzel',serif;color:#4a301f;font-size:1rem}
+.admin-request header p{margin:3px 0 0;color:#7a6345;font-size:.84rem}
+.admin-request h4{margin:14px 0 6px;color:#6c2630;font-size:.9rem}
+.admin-request .diff{display:grid;grid-template-columns:1fr 1fr;gap:10px;white-space:pre-wrap;font-size:.92rem;line-height:1.45}
+.admin-request .diff span{min-width:0;padding:8px 10px;background:#fff8e2a0;border:1px solid #d3bb8c}
+.admin-request .diff b{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#77352c}
+.admin-request .diff img{width:100%;max-height:220px;object-fit:contain}
+.admin-request footer{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.admin-request [role=alert]{margin:8px 0 0;color:#76222c;font-weight:bold}
+.admin-request [role=alert]:empty{display:none}
+.admin-request-empty{display:grid;gap:4px;padding:26px;border:1px dashed #a68859;text-align:center;color:#6d5232}
+
+.folio-contribute{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:20px 0 6px;padding:14px 0 0;border-top:1px dashed #b69c6d}
+.folio-contribute small{flex:1 1 220px;color:#7b6244;font-style:italic;font-size:.82rem}
+.portrait-download{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid #c9a76a;border-radius:999px;background:#2a1a10d9;color:#f3e2bb;font-weight:700;font-size:.82rem;text-decoration:none;white-space:nowrap;box-shadow:0 4px 12px #0007;transition:background-color .15s ease,transform .15s ease}
+.portrait-download:hover,.portrait-download:focus-visible{background:#4a2c18f0;color:#fff4d8;transform:translateX(-50%) translateY(-2px)}
+
+@media(max-width:900px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+    .admin-heading{grid-template-columns:auto minmax(0,1fr)}
+    .admin-heading .ink-button{grid-column:1/-1;justify-self:start}
+    .admin-heading-seal{width:46px;height:46px;font-size:1.2rem}
+    .admin-section-tab{padding:8px 10px;font-size:.76rem}
+    .admin-request .diff{grid-template-columns:1fr}
+}
