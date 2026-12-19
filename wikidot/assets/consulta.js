@@ -386,6 +386,7 @@
 
     /* -------------------------------------------------------------- buscador (Ctrl + K) */
     let paleta = null;
+    let volverA = null; // elemento que tenía el foco antes de abrir el buscador
     let resultados = [];
     let elegido = 0;
     const MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -428,6 +429,7 @@
     }
     function abrirPaleta() {
         crearPaleta();
+        if (paleta.hidden) volverA = document.activeElement;
         ocultar();
         paleta.hidden = false;
         document.documentElement.classList.add('fdj-paleta-abierta');
@@ -443,6 +445,9 @@
         if (!paleta || paleta.hidden) return;
         paleta.hidden = true;
         document.documentElement.classList.remove('fdj-paleta-abierta');
+        // El foco vuelve a donde estaba (si ese elemento sigue en la página).
+        if (volverA && volverA.isConnected && typeof volverA.focus === 'function') volverA.focus({ preventScroll: true });
+        volverA = null;
     }
     function puntaje(texto, q) {
         const t = norm(texto);

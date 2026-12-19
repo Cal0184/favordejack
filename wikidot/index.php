@@ -32,8 +32,10 @@ $datos = [];
 foreach (array_merge(WD_CATEGORIAS, WD_DATOS_EXTRA) as $c) {
     $datos[$c] = wd_datos_url($c);
 }
+$iconos = 'assets/iconos.svg' . favor_v(__DIR__ . '/assets/iconos.svg');
 $boot = [
     'datos' => $datos,
+    'iconos' => $iconos,
     'api' => 'api.php',
     'admin' => $isAdmin,
     'csrf' => $csrf,
@@ -53,20 +55,24 @@ $boot = [
 <body class="wd-body">
 <?php favor_site_bar(); ?>
 
-<main class="wd" id="wd">
+<main class="wd" id="wd" data-modo="portada">
+<script>/* Enlace directo a una sección: cabecera reducida desde el primer pintado (wikidot.js la mantiene al navegar). */
+if (/^#\/(conjuros|clases|razas|trasfondos|dotes|objetos|monstruos|reglas|varios|p|nueva|biblioteca|buscar)(\/|$)/.test(location.hash)) document.getElementById('wd').setAttribute('data-modo', 'interior');</script>
     <header class="wd-head">
-        <a class="wd-title" href="#/">
-            <span class="wd-seal" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M24 12c-5-4-12-5-19-4v29c7-1 14 0 19 4 5-4 12-5 19-4V8c-7-1-14 0-19 4Z"/><path d="M24 12v29"/></svg></span>
-            <span>
+        <div class="wd-head-txt">
+            <a class="wd-title" href="#/" aria-label="Wikidot: inicio del compendio">
                 <h1>Wikidot</h1>
-                <small>Compendio de D&amp;D 5e · reglas de 2014</small>
-            </span>
-        </a>
-        <label class="wd-search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-            <span class="wd-sr">Buscar en todo el compendio</span>
-            <input type="search" id="wd-q" placeholder="Buscar conjuros, monstruos, reglas…" autocomplete="off">
-        </label>
+            </a>
+            <span class="wd-filete" aria-hidden="true"><svg class="wd-ico"><use href="<?= favor_h($iconos) ?>#ico-d20"></use></svg></span>
+            <p class="wd-sub">Compendio de D<span class="wd-amp">&amp;</span>D 5e · Reglas de 2014</p>
+            <div class="wd-search" role="search">
+                <svg class="wd-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+                <label class="wd-sr" for="wd-q">Buscar en todo el compendio</label>
+                <input type="search" id="wd-q" placeholder="Buscar en el compendio…" autocomplete="off" spellcheck="false">
+                <button type="button" class="wd-atajo" id="wd-atajo" hidden><kbd>Ctrl</kbd> <kbd>K</kbd></button>
+            </div>
+        </div>
+        <div class="wd-grabado" aria-hidden="true"></div>
     </header>
 
     <nav class="wd-tabs" id="wd-tabs" aria-label="Categorías"></nav>
