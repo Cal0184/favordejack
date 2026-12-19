@@ -24,7 +24,8 @@ wikidot/
 │  ├─ wikidot.js    Router por # y todas las vistas (plantillas HTML)
 │  ├─ iconos.svg    Sprite de <symbol>: 9 símbolos de categoría (ico-conjuros…ico-varios),
 │  │                ico-d20, ico-biblioteca, ico-filtro y los iconos de datos (ico-tiempo…)
-│  ├─ arte/         dragon-800.webp / dragon-1600.webp (grabado de la portada) y papel.webp
+│  ├─ arte/         dragon-800/1600.webp (grabado de la portada), dragon-cabeza-550/1100.webp
+│  │                (ficha de los dragones) y papel.webp
 │  ├─ fuentes/      EB Garamond 700–800 y cursiva, recorte latino (licencia OFL, OFL.txt)
 │  ├─ consulta.css  Fichas emergentes y buscador Ctrl + K (se cargan en TODO el sitio)
 │  └─ consulta.js   Lógica de lo anterior
@@ -222,7 +223,8 @@ final, los puntos de corte.
   anchas se desplazan dentro de `.wd-tabla`.
 - **Tipografía**: EB Garamond para leer (18–20 px, interlineado 1,5–1,6, líneas de ≤ 75 caracteres)
   y Cinzel solo en etiquetas cortas (cuentas, FUE…CAR, encabezados de grupo).
-- **Imágenes**: el grabado es fondo de `.wd-grabado` (`image-set` 800/1600) y de `.wd-mon-arte`;
+- **Imágenes**: el grabado es fondo de `.wd-grabado` (`image-set` 800/1600) y la cabeza de dragón,
+  de `.wd-mon-arte` (`image-set` 550/1100, solo desde 1100 px);
   los iconos son `<use>` del sprite y heredan `color`. Todo adorno lleva `aria-hidden` y
   `pointer-events:none` cuando se superpone.
 - **Movimiento**: hay `@media (prefers-reduced-motion:reduce)`; respétalo en animaciones nuevas.
@@ -232,8 +234,8 @@ final, los puntos de corte.
   `.wd` se cambia por un marco vino (también con `!important`) porque el dorado no se ve sobre el
   papel. Si un caso necesita otro aspecto, sobrescríbelo solo ahí.
 - **Caché**: CSS y JS se cargan con `?v=<fecha del archivo>` (`favor_v()` / `favor_static()`), igual
-  que `iconos.svg`. Las imágenes de `arte/` y las fuentes llevan `?v=1` escrito en el CSS: si se
-  regeneran, sube ese número. Cloudflare guarda los archivos estáticos; si algo se ve viejo:
+  que `iconos.svg`. Las imágenes de `arte/` y las fuentes llevan `?v=N` escrito en el CSS (el dragón
+  de la portada va en `?v=2`): si se regeneran, sube ese número. Cloudflare guarda los archivos estáticos; si algo se ve viejo:
   «Purge Everything».
 
 ## 5. Consulta rápida en todo el sitio (`consulta.js` / `consulta.css`)
@@ -313,8 +315,10 @@ dos marcas propias: enlaces internos `<a data-wd="conjuros:bola-de-fuego">` (tam
 - Normalmente basta con tocar `wikidot/assets/wikidot.css` (y `consulta.css` para las fichas
   emergentes). Si cambia el HTML, la plantilla está en la función `vista…` de `wikidot.js`; usa las
   piezas de la sección 3 (`ico`, `cabecera`, `cabFicha`, `migas`, panel de filtros).
-- Las ilustraciones se generan con `wikidot/herramientas/arte/` (ver su `README.md`); no uses las
-  láminas de referencia como imagen.
+- Las ilustraciones se generan con `wikidot/herramientas/arte/` (ver su `README.md`). El dragón de
+  la portada y la cabeza de la ficha salen de las láminas 01 y 02 del diseño 03, porque el dueño lo
+  pidió (2026-12-19), pasadas a tinta vino sobre fondo transparente; las láminas completas nunca se
+  usan como fondo ni para simular botones.
 - Probar en 320, 390, 760, 768, 1024 y 1440 px de ancho, con la consola sin errores y sin desborde
   horizontal; con el teclado (Tab, Intro, Escape) y con Ctrl + K.
 - Comprobar: `php -l` en los PHP tocados, `node --check` en los JS y las pruebas de humo

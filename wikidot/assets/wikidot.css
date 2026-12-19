@@ -90,14 +90,15 @@
 .wd-body kbd{display:inline-block;padding:1px 7px;border:1px solid var(--wd-borde-ctrl);border-radius:4px;background:var(--wd-hoja);font:500 15px/1.35 var(--wd-texto);color:var(--wd-tinta);white-space:nowrap}
 .wd-grabado{pointer-events:none;background-repeat:no-repeat}
 
-/* Portada: dos áreas. A la izquierda la marca y el buscador; a la derecha el grabado,
-   que se desvanece hacia el papel por la izquierda y por abajo (viene así de fábrica). */
+/* Portada: dos áreas. A la izquierda la marca y el buscador; a la derecha el grabado
+   (el dragón de la lámina de portada, 1600 × 646), que se desvanece hacia el papel por la
+   izquierda, por la derecha y por abajo (viene así de fábrica). */
 .wd[data-modo="portada"] .wd-head{display:block;min-height:clamp(330px,30vw,376px);padding:clamp(28px,3.2vw,44px) 0 var(--wd-e5);isolation:isolate}
 .wd[data-modo="portada"] .wd-head-txt{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;max-width:520px}
 .wd[data-modo="portada"] .wd-grabado{position:absolute;z-index:0;top:0;right:calc(var(--wd-margen) * -1);width:min(63%,800px);aspect-ratio:2/1;
-    background-image:url(arte/dragon-800.webp?v=1);
-    background-image:-webkit-image-set(url(arte/dragon-800.webp?v=1) 1x,url(arte/dragon-1600.webp?v=1) 2x);
-    background-image:image-set(url(arte/dragon-800.webp?v=1) 1x,url(arte/dragon-1600.webp?v=1) 2x);
+    background-image:url(arte/dragon-800.webp?v=2);
+    background-image:-webkit-image-set(url(arte/dragon-800.webp?v=2) 1x,url(arte/dragon-1600.webp?v=2) 2x);
+    background-image:image-set(url(arte/dragon-800.webp?v=2) 1x,url(arte/dragon-1600.webp?v=2) 2x);
     background-size:contain;background-position:right top}
 .wd[data-modo="portada"] .wd-tabs:empty{display:none}
 
@@ -481,13 +482,17 @@
     .wd-mon-cols>.wd-mon-grupo+.wd-mon-grupo{padding-left:var(--wd-e6);border-left:1px solid var(--wd-borde)}
     /* Grabado del dragón solo en las fichas de dragones, a la derecha, sin texto encima. */
     .wd-mon-cab.wd-con-arte{grid-template-columns:minmax(0,760px) minmax(260px,1fr);column-gap:var(--wd-e5)}
-    /* La cabeza (30–62 % del ancho del grabado) queda entera dentro del recuadro; los bordes
-       derecho e inferior se funden con el papel. */
+    /* La cabeza de la lámina de fichas (1100 × 671) mira al texto. Se escala con el ancho del
+       recuadro para que la cabeza quepa entera también a 1100 px; el cuello sigue fuera del recuadro
+       y los cuatro bordes se funden con el papel. */
     .wd-con-arte .wd-mon-arte{display:block;height:340px;margin:-12px calc(var(--wd-margen) * -1) 0 0;
-        background:url(arte/dragon-1600.webp?v=1) no-repeat;background-size:1040px 520px;background-position:-300px -48px;
-        -webkit-mask-image:linear-gradient(90deg,#000 76%,transparent),linear-gradient(180deg,#000 70%,transparent);
+        background:url(arte/dragon-cabeza-550.webp?v=1) no-repeat;
+        background-image:-webkit-image-set(url(arte/dragon-cabeza-550.webp?v=1) 1x,url(arte/dragon-cabeza-1100.webp?v=1) 2x);
+        background-image:image-set(url(arte/dragon-cabeza-550.webp?v=1) 1x,url(arte/dragon-cabeza-1100.webp?v=1) 2x);
+        background-size:120% auto;background-position:0 0;
+        -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 84%,transparent),linear-gradient(180deg,#000 74%,transparent);
         -webkit-mask-composite:source-in;
-        mask-image:linear-gradient(90deg,#000 76%,transparent),linear-gradient(180deg,#000 70%,transparent);
+        mask-image:linear-gradient(90deg,transparent,#000 8%,#000 84%,transparent),linear-gradient(180deg,#000 74%,transparent);
         mask-composite:intersect}
 }
 @media (max-width:1023px){
@@ -522,7 +527,7 @@
     .wd-filete{font-size:clamp(44px,14vw,56px);margin:6px 0}
     .wd-filete .wd-ico{width:22px;height:22px}
     .wd-sub{font-size:16.5px}
-    .wd[data-modo="portada"] .wd-grabado{top:4px;right:-16px;width:min(62%,300px);background-image:url(arte/dragon-800.webp?v=1)}
+    .wd[data-modo="portada"] .wd-grabado{top:4px;right:-16px;width:min(62%,300px);background-image:url(arte/dragon-800.webp?v=2)}
     .wd-search{width:100%;margin-top:var(--wd-e5);min-height:50px}
     .wd-atajo{display:none!important}
     /* Interior: marca y buscador en una sola fila. */
