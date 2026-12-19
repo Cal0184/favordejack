@@ -96,7 +96,7 @@ function entrar(Navegador $n, string $usuario, string $clave): bool
 $publicas = [
     '', 'login.php', 'olvide-clave.php',
     'bancadigital/', 'archivosdelgremio/', 'archivosdelgremio/relaciones.php',
-    'inventario/', 'tablon/', 'regulaciones/', 'regulaciones/parches.php', 'cronicas/', 'mapa/', 'rolldice/', 'armeria/',
+    'inventario/', 'tablon/', 'regulaciones/', 'regulaciones/parches.php', 'cronicas/', 'mapa/', 'rolldice/', 'armeria/', 'tresalturas/', 'tresalturas/reglas.php',
     'tiendas/lavaritaeconomica/', 'tiendas/lapocionpicante/', 'tiendas/ladamadelasllamas/', 'tiendas/balas-y-sangre/',
     'tiendas/emporio/', 'tiendas/gremio/',
 ];

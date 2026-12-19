@@ -19,6 +19,7 @@ $routes = [
     'map'         => favor_base_path() . 'mapa/',
     'regulations' => favor_base_path() . 'regulaciones/',
     'timeline'    => favor_base_path() . 'cronicas/',
+    'tresalturas' => favor_base_path() . 'tresalturas/',
 ];
 
 function route(string $key, array $routes): string
@@ -508,6 +509,12 @@ button,summary{font:inherit}
         <a class="nav-card" href="<?= route('timeline', $routes) ?>">
             <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 8h24M20 56h24M23 8c0 12 5 17 9 20-4 3-9 8-9 20M41 8c0 12-5 17-9 20 4 3 9 8 9 20"/></svg></span>
             <span><span class="nav-title">Línea de Tiempo</span><span class="nav-sub">Historia del gremio y sus personajes.</span></span>
+            <span class="nav-arrow" aria-hidden="true">›</span>
+        </a>
+
+        <a class="nav-card" href="<?= route('tresalturas', $routes) ?>">
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M32 8 56 17 32 26 8 17Z"/><path d="M8 31l24 9 24-9M8 45l24 9 24-9"/><path d="M8 17v28M56 17v28M32 26v28"/></svg></span>
+            <span><span class="nav-title">Tres Alturas</span><span class="nav-sub">Ajedrez de tres planos: cielo, calles y Bajomontaña.</span></span>
             <span class="nav-arrow" aria-hidden="true">›</span>
         </a>
 

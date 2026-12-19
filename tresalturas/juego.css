@@ -1,0 +1,173 @@
+/* Tres Alturas · ajedrez de tres planos. Colores del gremio (bronce sobre negro). */
+.ta-body{
+    margin:0;
+    min-height:100vh;
+    color:#eadfc9;
+    font-family:'EB Garamond',Georgia,serif;
+    background:
+        radial-gradient(circle at 50% -10%,rgba(157,120,66,.12),transparent 30rem),
+        repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 7px),
+        #090705;
+}
+.ta{max-width:1440px;margin:0 auto;padding:18px clamp(10px,2.4vw,28px) 40px;box-sizing:border-box}
+.ta *,.ta-dialogo *{box-sizing:border-box}
+.ta h1,.ta h2,.ta-dialogo h2{font-family:'Cinzel',Georgia,serif;font-weight:600;color:#f1d79c;letter-spacing:.03em}
+
+/* Cabecera */
+.ta-cabecera{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;margin-bottom:12px}
+.ta-antetitulo{margin:0;color:#a99c87;font-size:15px;text-transform:uppercase;letter-spacing:.14em}
+.ta-cabecera h1{margin:2px 0 4px;font-size:clamp(30px,5vw,46px);line-height:1;text-shadow:0 2px 14px rgba(224,185,111,.25)}
+.ta-lema{margin:0;color:#c9b896;font-size:17px}
+.ta-acciones{display:flex;flex-wrap:wrap;gap:8px}
+.ta-acciones .favor-btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* Estado del turno */
+.ta-estado{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;min-height:48px;margin:0 0 12px;padding:8px 14px;border:1px solid rgba(157,120,66,.5);border-radius:10px;background:linear-gradient(180deg,#19140f,#100c09)}
+.ta-turno{font:600 18px/1.2 'Cinzel',Georgia,serif;color:#f5d590}
+body[data-turno="ocaso"] .ta-turno{color:#d6c3ff}
+.ta-turno::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;border-radius:50%;vertical-align:-1px;background:radial-gradient(circle at 35% 30%,#fff3c4,#c8923a 70%);box-shadow:0 0 8px rgba(245,213,144,.6)}
+body[data-turno="ocaso"] .ta-turno::before{background:radial-gradient(circle at 35% 30%,#a58ad6,#21162e 72%);box-shadow:0 0 8px rgba(170,140,230,.6)}
+.ta-aviso{color:#f0a497;font-weight:600}
+
+/* Saltos entre planos (solo cuando los tableros van uno debajo del otro) */
+.ta-saltos{position:sticky;top:0;z-index:20;display:flex;gap:6px;margin:0 0 10px;padding:6px 0;background:linear-gradient(180deg,#090705 70%,rgba(9,7,5,0))}
+.ta-saltos a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 6px;border:1px solid rgba(157,120,66,.45);border-radius:999px;background:#140f0b;color:#c9b896;text-decoration:none;font:600 14px/1 'Cinzel',Georgia,serif}
+.ta-saltos a b{display:none;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e0b96f;color:#1a1006;font:700 13px/20px 'EB Garamond',serif;text-align:center}
+.ta-saltos a.ta-con-destinos{border-color:#e0b96f;color:#f5d590}
+.ta-saltos a.ta-con-destinos b{display:inline-block}
+
+/* Mesa */
+.ta-mesa{display:grid;gap:18px}
+.ta-planos{display:grid;gap:18px;justify-items:center}
+.ta-plano{width:100%;max-width:460px;scroll-margin-top:62px}
+.ta-plano-nombre{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:19px}
+.ta-plano-nombre small{font:italic 15px 'EB Garamond',serif;color:#a99c87;letter-spacing:0}
+
+.ta-tablero{
+    --claro:#d8c398;--oscuro:#9b7748;--marco:#5a4429;
+    display:grid;grid-template-columns:repeat(7,1fr);
+    aspect-ratio:1;width:100%;
+    padding:6px;border-radius:10px;
+    background:var(--marco);
+    border:1px solid rgba(195,161,106,.55);
+    box-shadow:0 16px 34px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.35);
+}
+.ta-agujas .ta-tablero{--claro:#dfe6ee;--oscuro:#8ea2b8;--marco:#3a4a5e;box-shadow:0 16px 34px rgba(0,0,0,.5),0 0 26px rgba(150,190,240,.14),inset 0 0 0 2px rgba(0,0,0,.3)}
+.ta-agujas .ta-plano-nombre span{color:#cfe0f5}
+.ta-bajo .ta-tablero{--claro:#6a5a7a;--oscuro:#382c45;--marco:#1c1424;box-shadow:0 16px 34px rgba(0,0,0,.6),0 0 26px rgba(120,80,170,.2),inset 0 0 0 2px rgba(0,0,0,.4)}
+.ta-bajo .ta-plano-nombre span{color:#cdb8ec}
+
+.ta-casilla{
+    position:relative;display:grid;place-items:center;
+    min-width:0;aspect-ratio:1;margin:0;padding:0;border:0;border-radius:0;
+    background:var(--oscuro);cursor:pointer;
+    font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;
+}
+.ta-casilla.ta-claro{background:var(--claro)}
+.ta-agujas .ta-casilla{background-image:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.22),transparent 60%)}
+.ta-calles .ta-casilla{background-image:linear-gradient(135deg,rgba(255,255,255,.08),rgba(0,0,0,.08))}
+.ta-bajo .ta-casilla{background-image:radial-gradient(circle at 70% 80%,rgba(160,120,220,.16),transparent 55%)}
+.ta-casilla:focus-visible{outline:3px solid #f5d590;outline-offset:-3px;z-index:2}
+.ta-coord{position:absolute;font:600 10px/1 'EB Garamond',serif;color:rgba(0,0,0,.5);pointer-events:none}
+.ta-bajo .ta-coord{color:rgba(255,255,255,.45)}
+.ta-coord-fila{top:2px;left:3px}
+.ta-coord-col{bottom:2px;right:3px}
+
+.ta-hueco{display:grid;place-items:center;width:100%;height:100%;pointer-events:none}
+.ta-pieza{
+    display:grid;place-items:center;width:80%;height:80%;border-radius:50%;
+    transition:transform .15s;
+}
+.ta-pieza svg{width:66%;height:66%}
+.ta-alba{background:radial-gradient(circle at 35% 28%,#fff4cc,#e8c473 45%,#a4721f 100%);color:#3a2408;border:2px solid #6e4a15;box-shadow:0 3px 6px rgba(0,0,0,.45),inset 0 -2px 3px rgba(0,0,0,.25)}
+.ta-ocaso{background:radial-gradient(circle at 35% 28%,#7b64a0,#32243f 52%,#120c18 100%);color:#e4d6ff;border:2px solid #a78ae0;box-shadow:0 3px 6px rgba(0,0,0,.55),inset 0 -2px 3px rgba(0,0,0,.4)}
+.ta-gob{box-shadow:0 0 0 2px rgba(0,0,0,.5),0 0 0 4px currentColor,0 3px 8px rgba(0,0,0,.55)}
+.ta-alba.ta-gob{box-shadow:0 0 0 2px #2a1906,0 0 0 4px #f5d590,0 3px 10px rgba(0,0,0,.55)}
+.ta-ocaso.ta-gob{box-shadow:0 0 0 2px #0c0810,0 0 0 4px #c9aaf0,0 3px 10px rgba(0,0,0,.6)}
+
+/* Marcas */
+.ta-casilla.ta-ultima::before{content:"";position:absolute;inset:0;background:rgba(255,214,110,.32);pointer-events:none}
+.ta-casilla.ta-sel::before{content:"";position:absolute;inset:0;background:rgba(255,226,140,.45);box-shadow:inset 0 0 0 3px #f5d590;pointer-events:none}
+.ta-casilla.ta-sel .ta-pieza{transform:scale(1.08)}
+.ta-casilla.ta-destino::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(40,120,60,.75);box-shadow:0 0 0 2px rgba(220,255,220,.65);pointer-events:none}
+.ta-casilla.ta-captura::after{content:"";position:absolute;inset:6%;border-radius:50%;box-shadow:inset 0 0 0 4px rgba(200,40,30,.85);pointer-events:none}
+.ta-casilla.ta-tiro::after{content:"";position:absolute;inset:4%;border-radius:50%;border:3px dashed rgba(220,50,30,.95);pointer-events:none;animation:ta-mira 3s linear infinite}
+.ta-casilla.ta-peligro .ta-pieza{animation:ta-peligro 1.2s ease-in-out infinite}
+.ta-casilla.ta-anim .ta-pieza{animation:ta-llega .32s ease-out}
+.ta-casilla.ta-anim-tiro::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,120,60,.85),transparent 70%);animation:ta-tiro .6s ease-out forwards;pointer-events:none}
+@keyframes ta-llega{from{transform:scale(.55);opacity:.4}to{transform:scale(1);opacity:1}}
+@keyframes ta-tiro{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.3)}}
+@keyframes ta-mira{to{transform:rotate(360deg)}}
+@keyframes ta-peligro{0%,100%{filter:drop-shadow(0 0 0 rgba(255,60,40,0))}50%{filter:drop-shadow(0 0 7px rgba(255,60,40,.95))}}
+
+/* Lateral */
+.ta-lateral{display:grid;gap:14px;align-content:start}
+.ta-lateral section{padding:12px 14px;border:1px solid rgba(157,120,66,.45);border-radius:10px;background:linear-gradient(180deg,#17120d,#0f0b08)}
+.ta-lateral h2{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:17px}
+.ta-lateral p{margin:6px 0 0;font-size:17px;line-height:1.4}
+.ta-ficha-vacia,.ta-ficha-donde{color:#a99c87}
+.ta-ficha-icono{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%}
+.ta-ficha-icono svg{width:66%;height:66%}
+.ta-capturas div{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ta-cap-bando{min-width:52px;color:#c9b896;font-weight:600}
+.ta-cap-lista{display:flex;flex-wrap:wrap;gap:3px}
+.ta-mini{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border-width:1px}
+.ta-mini svg{width:68%;height:68%}
+.ta-nada{color:#6f6556}
+.ta-registro ol{max-height:220px;margin:0;padding:0 0 0 28px;overflow:auto;font-size:16px;line-height:1.35;color:#d8cbb2}
+.ta-registro li{padding:2px 0}
+.ta-registro li:last-child{color:#f5d590}
+
+/* Ventana de partida nueva */
+.ta-dialogo{max-width:min(440px,calc(100vw - 24px));padding:0;border:1px solid #9d7842;border-radius:12px;background:#15100c;color:#eadfc9;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.ta-dialogo::backdrop{background:rgba(0,0,0,.65)}
+.ta-dialogo form{padding:18px 20px}
+.ta-dialogo h2{margin:0 0 10px;font-size:22px}
+.ta-dialogo fieldset{margin:0 0 12px;padding:8px 12px;border:1px solid rgba(157,120,66,.45);border-radius:9px}
+.ta-dialogo fieldset[disabled]{opacity:.45}
+.ta-dialogo legend{padding:0 6px;color:#c9b896;font-weight:600}
+.ta-dialogo label{display:flex;align-items:center;gap:9px;min-height:40px;font-size:18px;cursor:pointer}
+.ta-dialogo input{width:18px;height:18px;accent-color:#e0b96f}
+.ta-dialogo-botones{display:flex;justify-content:flex-end;gap:8px}
+.ta-primario{background:#e0b96f!important;color:#1a1006!important;border-color:#e0b96f!important}
+
+/* Tableta: tableros en columna, panel a la derecha */
+@media (min-width:760px){
+    .ta-mesa{grid-template-columns:minmax(0,460px) minmax(260px,1fr);align-items:start}
+    .ta-lateral{position:sticky;top:12px}
+}
+/* Escritorio ancho: los tres planos lado a lado, panel debajo */
+@media (min-width:1180px){
+    .ta-saltos{display:none}
+    .ta-mesa{grid-template-columns:1fr}
+    .ta-planos{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+    .ta-plano{max-width:none}
+    .ta-lateral{position:static;grid-template-columns:1.2fr .8fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+    .ta-casilla *,.ta-casilla::before,.ta-casilla::after{animation:none!important;transition:none!important}
+}
+
+/* Página de reglas */
+.ta-reglas{max-width:900px}
+.ta-reglas section{margin:0 0 18px;padding:14px 18px;border:1px solid rgba(157,120,66,.45);border-radius:10px;background:linear-gradient(180deg,#17120d,#0f0b08)}
+.ta-reglas h2{margin:0 0 8px;font-size:21px}
+.ta-reglas p,.ta-reglas li{font-size:18px;line-height:1.5}
+.ta-reglas ul,.ta-reglas ol{margin:6px 0;padding-left:24px}
+.ta-tabla-piezas{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.ta-tabla-piezas li{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:start;padding:10px 0;border-top:1px solid rgba(157,120,66,.25)}
+.ta-tabla-piezas li:first-child{border-top:0}
+.ta-tabla-piezas .ta-pieza{width:42px;height:42px}
+.ta-tabla-piezas h3{margin:0;font:600 18px 'Cinzel',Georgia,serif;color:#f1d79c}
+.ta-tabla-piezas small{color:#a99c87;font-size:15px}
+.ta-tabla-piezas p{margin:4px 0 0}
+.ta-planos-reglas{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.ta-planos-reglas div{padding:10px 12px;border-radius:9px;border:1px solid rgba(157,120,66,.35)}
+.ta-planos-reglas b{font-family:'Cinzel',Georgia,serif}
+.ta-planos-reglas .ta-r-agujas{background:rgba(142,162,184,.14)}
+.ta-planos-reglas .ta-r-calles{background:rgba(155,119,72,.16)}
+.ta-planos-reglas .ta-r-bajo{background:rgba(106,90,122,.22)}
+
+/* En el móvil, la barra de planos recuerda de quién es el turno */
+.ta-saltos::before{content:"";flex:0 0 14px;align-self:center;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#c8923a 70%);box-shadow:0 0 8px rgba(245,213,144,.6)}
+body[data-turno="ocaso"] .ta-saltos::before{background:radial-gradient(circle at 35% 30%,#a58ad6,#21162e 72%);box-shadow:0 0 8px rgba(170,140,230,.6)}
