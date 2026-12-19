@@ -1,0 +1,9 @@
+{
+ "_info": "Mecánicas extra que se protegen ANTES de traducir (el traductor no las toca): [expresión regular, texto final en español]. «iniciar.bat preparar» lo copia como mecanicas.json. Solo se aplican las de «reglas».",
+ "reglas": [],
+ "ejemplos": [
+  ["\\b(\\d+)-foot-radius sphere\\b", "esfera de \\1 pies de radio"],
+  ["\\b(\\d+)-foot cone\\b", "cono de \\1 pies"],
+  ["\\b(\\d+)-foot cube\\b", "cubo de \\1 pies"]
+ ]
+}

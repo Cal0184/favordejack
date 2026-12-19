@@ -1,0 +1,3 @@
+# Basico (fases 1 a 4 con HTML, Markdown y TXT)
+requests>=2.31
+beautifulsoup4>=4.12

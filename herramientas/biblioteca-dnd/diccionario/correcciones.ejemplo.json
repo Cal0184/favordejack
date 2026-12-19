@@ -1,0 +1,9 @@
+{
+ "_info": "Correcciones del español DESPUÉS de traducir: [expresión regular, reemplazo]. «iniciar.bat preparar» lo copia como correcciones.json. Solo se aplican las de «reglas»; las de «ejemplos» son ideas para copiar.",
+ "reglas": [],
+ "ejemplos": [
+  ["\\b([Ll])anzar un hechizo\\b", "\\1anzar un conjuro"],
+  ["\\bpuntos de vida\\b", "puntos de golpe"],
+  ["\\bclase de armadura\\b", "Clase de Armadura"]
+ ]
+}

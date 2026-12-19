@@ -1,0 +1,3 @@
+# Traductor Argos sin PyTorch: CTranslate2 + SentencePiece (el modelo se descarga aparte)
+ctranslate2>=4.0
+sentencepiece>=0.2
