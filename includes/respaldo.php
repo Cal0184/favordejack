@@ -38,6 +38,7 @@ function favor_backup_paths(): array
         'cronicas/data/cronicas.json',
         'mapa/tiendas.json',
         'admin/data/',
+        'wikidot/privado/',
     ];
 }
 

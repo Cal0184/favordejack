@@ -12,6 +12,7 @@ favor_session_close();
 $routes = [
     'bank'        => favor_base_path() . 'bancadigital/',
     'armory'      => favor_base_path() . 'armeria/',
+    'wiki'        => favor_base_path() . 'wikidot/',
     'inventory'   => favor_base_path() . 'inventario/',
     'dice'        => favor_base_path() . 'rolldice/',
     'files'       => favor_base_path() . 'archivosdelgremio/',
@@ -472,6 +473,12 @@ button,summary{font:inherit}
         <a class="nav-card" href="<?= route('armory', $routes) ?>">
             <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9l31 31M9 12l3-3M40 36l5 5-4 4-5-5M45 41l7 7M49 53l4-4"/><path d="M52 9 21 40M55 12l-3-3M24 36l-5 5 4 4 5-5M19 41l-7 7M15 53l-4-4"/></svg></span>
             <span><span class="nav-title">Armas y Armaduras</span><span class="nav-sub">Catálogo de armas, armaduras y escudos.</span></span>
+            <span class="nav-arrow" aria-hidden="true">›</span>
+        </a>
+
+        <a class="nav-card" href="<?= route('wiki', $routes) ?>">
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M32 16c-6-5-15-6-24-5v38c9-1 18 0 24 5 6-5 15-6 24-5V11c-9-1-18 0-24 5Z"/><path d="M32 16v38M14 21c4 0 8 1 12 3M14 29c4 0 8 1 12 3M38 24c4-2 8-3 12-3M38 32c4-2 8-3 12-3"/></svg></span>
+            <span><span class="nav-title">Wikidot</span><span class="nav-sub">Compendio 5e: conjuros, clases y reglas.</span></span>
             <span class="nav-arrow" aria-hidden="true">›</span>
         </a>
 
