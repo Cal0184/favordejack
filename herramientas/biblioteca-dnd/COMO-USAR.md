@@ -18,6 +18,9 @@ Esta herramienta funciona **en tu PC con Windows 11**. No se sube al servidor de
 
 ## 2. Poner tus archivos
 
+Las páginas de dnd5e.wikidot.com no hace falta guardarlas a mano: la **opción 1** del menú las baja
+a `entrada\wikidot` (apartado 3). Esta carpeta es para lo demás, como tus libros en PDF.
+
 1. Copia tus archivos en la carpeta **`entrada`**: páginas guardadas desde el navegador (`.html`),
    Markdown (`.md`), texto (`.txt`) o PDF (`.pdf`).
 2. Si quieres, ordénalos en subcarpetas; el nombre ayuda a clasificarlos:
@@ -32,7 +35,7 @@ Esta herramienta funciona **en tu PC con Windows 11**. No se sube al servidor de
 Doble clic en **`iniciar.bat`**:
 
 ```
-  1. Fase 1 · Indexar la wiki (nombres y enlaces de dnd5e.wikidot.com)
+  1. Fase 1 · La wiki: índice y copia de sus páginas en tu PC (dnd5e.wikidot.com)
   2. Fase 2 · Procesar mis archivos (carpeta «entrada»)
   3. Fase 3 · Traducir al español
   4. Fase 4 · Exportar (JSON, Markdown, SQLite, MariaDB y ZIP)
@@ -47,8 +50,14 @@ Doble clic en **`iniciar.bat`**:
 
 Lo normal:
 
-1. **Opción 1** (una vez, o cuando quieras actualizar el índice): tarda unos minutos porque espera
-   2 segundos entre página y página para no cargar la wiki. Deja el índice en la carpeta `indice`.
+1. **Opción 1**: hace el índice de la wiki (unos minutos; si ya tienes uno, pulsa Enter para usarlo)
+   y después pregunta qué páginas guardar en tu PC, con cuántas faltan de cada categoría:
+   * **Enter** = todas (puede tardar una hora o más: espera 2 segundos entre página y página);
+   * o escribe categorías, por ejemplo **`clases`** (clases y todas sus subclases) o `clases conjuros`;
+   * **N** = ahora no.
+
+   Puedes cerrar la ventana cuando quieras: al volver a la opción 1 sigue con las que faltan. Las
+   páginas quedan en `entrada\wikidot` y ya no dependes de que la wiki siga en línea.
 2. **Opción 5**: procesa, traduce y exporta todo lo que haya en `entrada`.
    * La traducción puede tardar (un libro entero, horas). Puedes cerrar la ventana cuando quieras:
      al volver a elegir la opción 3 o 5 sigue donde iba.
@@ -89,5 +98,5 @@ Solo cuando el Wikidot (PR #36) ya esté subido al servidor y su regla de aaPane
   2. En una ventana de comandos: `ollama pull translategemma:4b`.
   3. En `config.toml`, cambia `motor = "argos"` por `motor = "ollama"`.
 * **Sin internet**: si la opción 1 no puede conectarse, guarda la portada de dnd5e.wikidot.com con
-  Ctrl+S y, en la opción 1, escribe la ruta de ese archivo.
+  Ctrl+S y, en la opción 1 (pulsa **A** si ya tenías un índice), escribe la ruta de ese archivo.
 * **Empezar de cero**: borra las carpetas `trabajo` y `salida` (tus archivos de `entrada` no se tocan).

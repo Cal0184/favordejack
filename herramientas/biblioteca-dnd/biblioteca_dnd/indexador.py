@@ -1,7 +1,8 @@
 """Fase 1 · Índice de la navegación pública de dnd5e.wikidot.com.
 
-Guarda solo nombres, categorías, subcategorías, enlaces y relaciones entre páginas. No guarda el
-texto de las páginas: las de la profundidad 3 se leen solo para sacar sus enlaces y se descartan.
+Guarda solo nombres, categorías, subcategorías, enlaces y relaciones entre páginas. El texto de las
+páginas lo guarda aparte la orden «descargar» (descargas.py): las de la profundidad 3 se leen aquí solo
+para sacar sus enlaces y se descartan.
 
 Profundidad:
   1 = solo la portada (el menú de la wiki).
@@ -415,8 +416,10 @@ class ConstructorIndice:
 
 # ---------------------------------------------------------------------------- informe legible
 
-def indice_a_markdown(indice: dict) -> str:
+def indice_a_markdown(indice: dict, guardadas: set | None = None) -> str:
+    """Informe legible del índice; marca las páginas cuyo texto ya está guardado en tu PC."""
     r = indice["resumen"]
+    guardadas = guardadas or set()
     lineas = [
         "# Índice de dnd5e.wikidot.com",
         "",
@@ -429,6 +432,7 @@ def indice_a_markdown(indice: dict) -> str:
         f"- Duplicados: {r['duplicados']['repetidos_en_una_pagina']} repetidos en una misma página, "
         f"{r['duplicados']['variantes_de_direccion']} con varias direcciones, "
         f"{r['duplicados']['mismo_titulo']} títulos compartidos",
+        f"- Texto guardado en tu PC: {len(guardadas)} de {r['paginas']} páginas (orden «descargar»)",
         "",
     ]
     marca = {"homebrew": " `HB`", "ua": " `UA`", "oficial": ""}
@@ -445,7 +449,8 @@ def indice_a_markdown(indice: dict) -> str:
             lineas.append("")
             for p in sorted(por_sub[sub], key=lambda x: x["titulo"].lower()):
                 es = f" — {p['titulo_es']}" if p.get("titulo_es") and p["titulo_es"] != p["titulo"] else ""
-                lineas.append(f"- [{p['titulo']}]({p['url']}){es}{marca[p['origen']]}")
+                en_pc = " · guardada en tu PC" if p["pagina"] in guardadas else ""
+                lineas.append(f"- [{p['titulo']}]({p['url']}){es}{marca[p['origen']]}{en_pc}")
             lineas.append("")
     if indice["excluidas"]:
         lineas += ["## Excluidas (reglas de 2024)", ""]
@@ -541,7 +546,8 @@ def indexar(cfg, log: logging.Logger, desde_archivo: str | None = None, profundi
 
     indice = constructor.resultado(prof, fuente)
     escribir_json(carpeta / "indice-wikidot.json", indice)
-    escribir_texto(carpeta / "indice-wikidot.md", indice_a_markdown(indice))
+    from .descargas import guardadas  # aquí y no arriba: descargas.py importa este módulo
+    escribir_texto(carpeta / "indice-wikidot.md", indice_a_markdown(indice, guardadas(cfg, indice)))
     r = indice["resumen"]
     log.info("")
     log.info(f"Índice listo: {r['paginas']} páginas · oficial {r['por_origen']['oficial']}, "

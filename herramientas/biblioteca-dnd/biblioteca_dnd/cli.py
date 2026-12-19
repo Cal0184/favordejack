@@ -4,11 +4,13 @@ Sin argumentos abre un menú. También acepta órdenes (útil para automatizar):
 
   iniciar.bat                         menú
   iniciar.bat indexar [--desde-archivo portada.html] [--profundidad 1|2|3] [--limite N]
+  iniciar.bat descargar [--categoria clases …] [--origen oficial|homebrew|ua] [--limite N] [--forzar]
+                                      guarda en tu PC el texto de las páginas del índice
   iniciar.bat procesar [--forzar]
   iniciar.bat traducir [--motor argos|ollama|libretranslate|diccionario] [--forzar] [--limite N]
                        [--categoria conjuros --categoria dotes …]
   iniciar.bat exportar [--sin-zip]
-  iniciar.bat todo [--indexar] [--motor …] [--sin-zip]      fases 2, 3 y 4 seguidas
+  iniciar.bat todo [--indexar] [--descargar] [--motor …] [--sin-zip]      fases 2, 3 y 4 seguidas
   iniciar.bat estado
   iniciar.bat probar-motor [--motor …] ["texto en inglés"]
   iniciar.bat modelos [listar | instalar | desde-archivo RUTA]
@@ -21,6 +23,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import os
+import re
 import shutil
 import sys
 from collections import Counter
@@ -28,9 +31,9 @@ from pathlib import Path
 
 from . import __version__
 from .config import ErrorConfig, cargar
-from .modelo import CATEGORIAS, NOMBRE_CATEGORIA, Entrada, listar_entradas
+from .modelo import CATEGORIAS, NOMBRE_CATEGORIA, ORIGENES, Entrada, listar_entradas
 from .registro import cerrar_registro, crear_registro, preparar_consola
-from .util import leer_json
+from .util import formato_duracion, leer_json
 
 # Texto propio (no sale de ningún libro) para probar el traductor con cifras, pies y términos.
 TEXTO_PRUEBA = (
@@ -116,6 +119,12 @@ def cmd_indexar(cfg, log, args) -> int:
     return 0
 
 
+def cmd_descargar(cfg, log, args) -> int:
+    from .descargas import descargar
+    r = descargar(cfg, log, categorias=args.categoria, origenes=args.origen, limite=args.limite, forzar=args.forzar)
+    return 1 if r.get("errores") else 0
+
+
 def cmd_procesar(cfg, log, args) -> int:
     from .procesador import procesar
     cuenta = procesar(cfg, log, forzar=args.forzar)
@@ -147,6 +156,15 @@ def cmd_todo(cfg, log, args) -> int:
             log.error(f"La fase 1 falló ({e}); sigo con mis archivos.")
             codigo = 1
         log.info("")
+    if args.descargar:
+        from .descargas import descargar
+        try:
+            if descargar(cfg, log).get("errores"):
+                codigo = 1
+        except Exception as e:
+            log.error(f"No pude descargar las páginas de la wiki ({e}); sigo con lo que ya tengo.")
+            codigo = 1
+        log.info("")
     cuenta = procesar(cfg, log)
     if cuenta.get("errores"):
         codigo = 1
@@ -172,6 +190,10 @@ def lineas_estado(cfg) -> list[str]:
         o = r["por_origen"]
         l.append(f"Índice de la wiki: {r['paginas']} páginas (oficial {o['oficial']}, homebrew {o['homebrew']}, "
                  f"UA {o['ua']}) · {r['excluidas_2024']} excluidas (2024) · {indice['generado'][:16].replace('T', ' ')}")
+        from .descargas import guardadas
+        n = len(guardadas(cfg, indice))
+        l.append(f"Páginas de la wiki guardadas en tu PC: {n} de {r['paginas']}"
+                 + ("" if n >= r["paginas"] else " (opción 1 del menú para guardar las que faltan)"))
     else:
         l.append("Índice de la wiki: todavía no (opción 1 del menú)")
 
@@ -273,9 +295,9 @@ def cmd_preparar(cfg, log, args) -> int:
 
 
 ORDENES = {
-    "indexar": cmd_indexar, "procesar": cmd_procesar, "traducir": cmd_traducir, "exportar": cmd_exportar,
-    "todo": cmd_todo, "estado": cmd_estado, "probar-motor": cmd_probar, "modelos": cmd_modelos,
-    "preparar": cmd_preparar,
+    "indexar": cmd_indexar, "descargar": cmd_descargar, "procesar": cmd_procesar, "traducir": cmd_traducir,
+    "exportar": cmd_exportar, "todo": cmd_todo, "estado": cmd_estado, "probar-motor": cmd_probar,
+    "modelos": cmd_modelos, "preparar": cmd_preparar,
 }
 
 
@@ -292,6 +314,13 @@ def crear_parser() -> argparse.ArgumentParser:
                    help="1 = solo portada · 2 = también las listas (por defecto) · 3 = también los enlaces de cada entrada")
     s.add_argument("--limite", type=int, default=0, help="profundidad 3: revisar como mucho N entradas")
 
+    s = sub.add_parser("descargar", help="fase 1: guarda en tu PC el texto de las páginas del índice")
+    s.add_argument("--categoria", action="append", choices=CATEGORIAS,
+                   help="solo esta categoría (se puede repetir; «clases» incluye las subclases)")
+    s.add_argument("--origen", action="append", choices=ORIGENES, help="solo este origen (se puede repetir)")
+    s.add_argument("--limite", type=int, default=0, help="descarga como mucho N páginas en esta pasada")
+    s.add_argument("--forzar", action="store_true", help="vuelve a descargar también las ya guardadas")
+
     s = sub.add_parser("procesar", help="fase 2: convierte los archivos de «entrada» a Markdown")
     s.add_argument("--forzar", action="store_true", help="vuelve a procesar también los archivos sin cambios")
 
@@ -306,6 +335,7 @@ def crear_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("todo", help="fases 2, 3 y 4 seguidas")
     s.add_argument("--indexar", action="store_true", help="hacer antes también la fase 1")
+    s.add_argument("--descargar", action="store_true", help="guardar antes el texto de las páginas del índice")
     s.add_argument("--motor", help="motor de traducción para esta vez")
     s.add_argument("--sin-zip", action="store_true")
 
@@ -356,9 +386,47 @@ def _preguntar(texto: str, defecto: str = "") -> str:
 
 def _args(**valores) -> argparse.Namespace:
     base = dict(config=None, detallado=False, desde_archivo=None, profundidad=None, limite=0, forzar=False,
-                motor=None, categoria=None, sin_zip=False, indexar=False, texto=None, accion=None, ruta=None)
+                motor=None, categoria=None, origen=None, sin_zip=False, indexar=False, descargar=False, texto=None,
+                accion=None, ruta=None)
     base.update(valores)
     return argparse.Namespace(**base)
+
+
+def _menu_wiki(cfg, args) -> None:
+    """Opción 1: el índice de la wiki y, si quieres, la copia de sus páginas en tu PC."""
+    from .descargas import pendientes_por_categoria
+    from .indexador import cargar_indice
+
+    indice = cargar_indice(cfg)
+    actualizar = True
+    if indice:
+        fecha = indice["generado"][:16].replace("T", " ")
+        resp = _preguntar(f"Ya tienes un índice ({indice['resumen']['paginas']} páginas, {fecha}). "
+                          "Enter = usarlo · A = actualizarlo antes: ")
+        actualizar = resp.lower().startswith("a")
+    if actualizar:
+        print("Lee la portada y las listas de la wiki (solo nombres y enlaces, con pausas entre pedidos).")
+        ruta = _preguntar("Enter = descargar de la web · o escribe la ruta de una portada guardada (.html): ")
+        if ejecutar("indexar", _args(desde_archivo=ruta.strip('"') or None, detallado=args.detallado), cfg) != 0:
+            return
+    faltan = pendientes_por_categoria(cfg)
+    total = sum(faltan.values())
+    if not total:
+        print("\nYa tienes guardado en tu PC el texto de todas las páginas del índice.")
+        return
+    pausa = max(float(cfg["indexar"]["pausa_segundos"]), 0.5)
+    print(f"\nPuedes guardar en tu PC el texto de {total} páginas (unos {formato_duracion(total * pausa)}) "
+          "para que tu biblioteca no dependa de la wiki:")
+    print("  " + " · ".join(f"{c} {faltan[c]}" for c in CATEGORIAS if faltan[c]))
+    resp = _preguntar("Enter = todas · escribe categorías (p. ej. «clases» = clases y subclases) · N = ahora no: ")
+    if resp.lower() in ("n", "no"):
+        return
+    categorias = [c for c in re.split(r"[\s,;]+", resp.lower()) if c] or None
+    desconocidas = [c for c in categorias or [] if c not in CATEGORIAS]
+    if desconocidas:
+        print(f"No conozco: {', '.join(desconocidas)}. Las categorías son: {', '.join(CATEGORIAS)}.")
+        return
+    ejecutar("descargar", _args(categoria=categorias, detallado=args.detallado), cfg)
 
 
 def menu(args) -> int:
@@ -373,7 +441,7 @@ def menu(args) -> int:
         print("=" * 64)
         print(f"  Biblioteca D&D 5e · herramienta local {__version__}")
         print("=" * 64)
-        print("  1. Fase 1 · Indexar la wiki (nombres y enlaces de dnd5e.wikidot.com)")
+        print("  1. Fase 1 · La wiki: índice y copia de sus páginas en tu PC (dnd5e.wikidot.com)")
         print("  2. Fase 2 · Procesar mis archivos (carpeta «entrada»)")
         print("  3. Fase 3 · Traducir al español")
         print("  4. Fase 4 · Exportar (JSON, Markdown, SQLite, MariaDB y ZIP)")
@@ -390,9 +458,7 @@ def menu(args) -> int:
         if opcion == "0":
             return 0
         if opcion == "1":
-            print("Lee la portada y las listas de la wiki (solo nombres y enlaces, con pausas entre pedidos).")
-            ruta = _preguntar("Enter = descargar de la web · o escribe la ruta de una portada guardada (.html): ")
-            ejecutar("indexar", _args(desde_archivo=ruta.strip('"') or None, detallado=args.detallado), cfg)
+            _menu_wiki(cfg, args)
         elif opcion == "2":
             ejecutar("procesar", _args(detallado=args.detallado), cfg)
         elif opcion in ("3", "5"):

@@ -27,6 +27,9 @@ from .proteccion import Protector, cargar_reglas_extra
 from .verificacion import comparar
 
 VERSION_PROTECCION = "1"
+# Sube cuando cambia cómo se arma una entrada traducida (p. ej. el título): se rehacen las entradas,
+# pero las frases siguen saliendo de la memoria (que solo depende de VERSION_PROTECCION y del motor).
+VERSION_ENTRADA = "2"
 IGNORAR_CIFRAS = re.compile(r"\]\([^)]*\)|https?://\S+|<!--.*?-->")
 NIVEL = re.compile(r"^(\d+)(?:st|nd|rd|th)[ -]level$", re.I)
 
@@ -66,7 +69,7 @@ class Traductor:
             if ruta.exists():
                 huella.update(ruta.read_bytes())
         huella.update(json.dumps(self.cfg["traduccion"], sort_keys=True).encode())
-        self.firma_estado = f"{self.firma}|d{huella.hexdigest()[:12]}"
+        self.firma_estado = f"{self.firma}|e{VERSION_ENTRADA}|d{huella.hexdigest()[:12]}"
         self.memoria = Memoria(self.cfg.carpeta("trabajo") / "memoria-traduccion.sqlite", guardar_cada=20)
 
     def cerrar(self) -> None:
@@ -144,6 +147,15 @@ class Traductor:
 
     # .................................................................. una entrada
 
+    def _proteger_titulo(self, texto: str):
+        """El título lleva al final su original completo: sin «(Original)» de cada nombre por dentro."""
+        previo = self.protector.mostrar_original
+        self.protector.mostrar_original = "nunca"
+        try:
+            return self.protector.proteger(texto, set())
+        finally:
+            self.protector.mostrar_original = previo
+
     def _corto_titulo(self, texto: str) -> str:
         if not texto:
             return ""
@@ -179,7 +191,10 @@ class Traductor:
         for i, u in enumerate(unidades):
             if i in directas:
                 continue
-            protegidos.append(self.protector.proteger(u.texto, vistos))
+            if i == indice_h1:
+                protegidos.append(self._proteger_titulo(u.texto))
+            else:
+                protegidos.append(self.protector.proteger(u.texto, vistos))
             pendientes.append(i)
         # 3. Cursivas, negritas y enlaces que se traducen aparte (modo «partes»).
         partes = []
@@ -202,7 +217,7 @@ class Traductor:
             if indice_h1 is not None:
                 titulo_es = traducciones[indice_h1]
             else:
-                titulo_es = self._traducir_protegidos([self.protector.proteger(entrada.titulo, set())], avisos)[0]
+                titulo_es = self._traducir_protegidos([self._proteger_titulo(entrada.titulo)], avisos)[0]
         titulo_es = (titulo_es or entrada.titulo).strip()
         if indice_h1 is not None:
             traducciones[indice_h1] = titulo_es

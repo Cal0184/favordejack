@@ -9,7 +9,8 @@ es gratuita y no usa servicios de pago.
 
 | Fase | Orden | Qué hace |
 |---|---|---|
-| 1 | `indexar` | Lee la navegación pública de dnd5e.wikidot.com y crea un índice JSON con nombres, categorías, subcategorías, enlaces, relaciones y duplicados. Separa oficial, Homebrew y Unearthed Arcana, y excluye las reglas de 2024. Solo guarda nombres y enlaces, no el texto de las páginas. |
+| 1 | `indexar` | Lee la navegación pública de dnd5e.wikidot.com y crea un índice JSON con nombres, categorías, subcategorías, enlaces, relaciones y duplicados. Separa oficial, Homebrew y Unearthed Arcana, y excluye las reglas de 2024. |
+| 1 | `descargar` | Guarda en tu PC el texto de las páginas del índice (todas, o por categoría y origen) en `entrada/wikidot/`, para que la biblioteca no dependa de la wiki: las clases quedan con sus subclases dentro de tu biblioteca. |
 | 2 | `procesar` | Importa los HTML, Markdown, TXT y PDF que copies en `entrada/`. Quita publicidad y menús, conserva tablas, encabezados, listas y referencias, y escribe una entrada Markdown por tema. |
 | 3 | `traducir` | Traduce las entradas con un motor local (Argos, Ollama o LibreTranslate) y el diccionario de D&D 5e. Conserva cifras, dados, CD y distancias en pies, deja el nombre original junto a la traducción y se puede cortar y retomar. |
 | 4 | `exportar` | Genera Markdown y JSON, índice maestro, enlaces internos, SQLite (con búsqueda de texto), SQL para MariaDB, el formato de «Mi biblioteca» del Wikidot de Bonfyr y los ZIP. |
@@ -34,10 +35,11 @@ Sin argumentos, `iniciar.bat` abre un menú. También acepta órdenes:
 
 ```
 iniciar.bat indexar [--desde-archivo portada.html] [--profundidad 1|2|3] [--limite N]
+iniciar.bat descargar [--categoria clases …] [--origen oficial|homebrew|ua] [--limite N] [--forzar]
 iniciar.bat procesar [--forzar]
 iniciar.bat traducir [--motor argos|ollama|libretranslate|diccionario] [--forzar] [--limite N] [--categoria conjuros]
 iniciar.bat exportar [--sin-zip]
-iniciar.bat todo [--indexar] [--motor …] [--sin-zip]      (fases 2, 3 y 4 seguidas)
+iniciar.bat todo [--indexar] [--descargar] [--motor …] [--sin-zip]      (fases 2, 3 y 4 seguidas)
 iniciar.bat estado
 iniciar.bat probar-motor [--motor …] ["texto en inglés"]
 iniciar.bat modelos [listar | instalar | desde-archivo RUTA]
@@ -51,7 +53,8 @@ Opciones generales: `--config otro.toml` y `--detallado` (todos los mensajes tam
 | Carpeta | Contenido |
 |---|---|
 | `entrada/` | Tus archivos. Las subcarpetas ayudan a clasificar: `conjuros`, `clases`, `razas`, `trasfondos`, `dotes`, `objetos`, `reglas`, `varios` (categoría) y `homebrew`, `ua` (origen). Lo que empieza por `_` se ignora. |
-| `indice/` | `indice-wikidot.json` y `indice-wikidot.md` (fase 1). |
+| `entrada/wikidot/` | Las páginas de la wiki que guarda `descargar`: `<categoría>/<página>.html`. |
+| `indice/` | `indice-wikidot.json` y `indice-wikidot.md` (fase 1; marca las páginas ya guardadas en tu PC). |
 | `trabajo/entradas/` | Una entrada Markdown por tema, en inglés (fase 2). |
 | `trabajo/traducidas/` | Las mismas entradas en español (fase 3). |
 | `trabajo/memoria-traduccion.sqlite` | Cada frase ya traducida: permite reanudar y no repetir trabajo. |
@@ -76,6 +79,22 @@ Ninguna de estas carpetas de datos va a Git (ver `.gitignore`).
 * Duplicados: el índice lista los enlaces repetidos en una misma página, las direcciones distintas que
   llevan a la misma página y los títulos repetidos.
 * Si no hay conexión, guarda la portada desde el navegador y usa `indexar --desde-archivo portada.html`.
+
+### Guardar el texto de las páginas (`descargar`)
+
+El índice solo tiene nombres y enlaces. `descargar` baja el texto de las páginas del índice y lo deja
+en `entrada/wikidot/<categoría>/<página>.html`, igual que «Guardar como» del navegador (con su
+dirección). La fase 2 las convierte en entradas, la 3 las traduce y la 4 cambia cada enlace a la wiki
+por un enlace a tu copia. Así, por ejemplo, la página de una clase enlaza a sus subclases dentro de tu
+biblioteca y ya no hace falta que la wiki siga en línea.
+
+* Todas las páginas, o solo algunas: `--categoria clases` (clases y subclases), `--origen oficial`…
+* Misma pausa, `robots.txt` y reintentos que el índice: unas 1.800 páginas por hora como mucho.
+* Se puede cortar cuando quieras: lo ya guardado no se vuelve a pedir (`--forzar` para repetirlo).
+  Las que fallan se reintentan la próxima vez.
+* Las páginas que ya tienes en `entrada` (guardadas a mano, o una entrada con esa `url`) no se
+  descargan otra vez, para no duplicarlas.
+* En el menú está en la opción 1: después del índice, pregunta qué guardar (Enter = todo).
 
 Estructura de `indice-wikidot.json`: `resumen`, `arbol` (secciones → subsecciones → páginas),
 `paginas` (una ficha por página: título, título en español si está en el diccionario, categoría,
