@@ -802,8 +802,22 @@ if (selColor) {
     selColor.addEventListener('change', () => {
         color = COLORES[selColor.value] ? selColor.value : 'rubi';
         guardar(CLAVES.color, color);
+        pintarMuestras();
     });
 }
+// Muestras de color grandes (más visibles que el desplegable, que queda oculto).
+const muestras = document.querySelectorAll('.mesa-muestra[data-color]');
+function pintarMuestras() {
+    muestras.forEach((b) => b.setAttribute('aria-checked', b.dataset.color === color ? 'true' : 'false'));
+}
+muestras.forEach((b) => b.addEventListener('click', () => {
+    if (!COLORES[b.dataset.color]) return;
+    color = b.dataset.color;
+    guardar(CLAVES.color, color);
+    if (selColor) selColor.value = color;
+    pintarMuestras();
+}));
+pintarMuestras();
 
 // Tocar un dado de la bandeja lo quita (como en el lanzador de Google).
 mesa?.addEventListener('click', (ev) => {

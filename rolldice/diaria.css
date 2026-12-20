@@ -1,0 +1,111 @@
+/* Tirada diaria de stats + selector de color de los dados. */
+
+/* ---------- Color de los dados (muestras grandes en vez de un desplegable) ---------- */
+.mesa-colores{width:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(226,190,109,.32);border-radius:12px;background:linear-gradient(145deg,rgba(40,28,18,.92),rgba(14,10,7,.92))}
+.mesa-colores-titulo{color:#ead7a6;font:700 .8rem Cinzel,serif;letter-spacing:.03em;white-space:nowrap}
+.mesa-colores-lista{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.mesa-muestra{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:4px 11px 4px 5px;border:1px solid rgba(226,190,109,.22);border-radius:999px;background:#0d0a07;color:#cdbd99;font:600 .76rem Inter,sans-serif;cursor:pointer;transition:border-color .15s,box-shadow .15s,color .15s}
+.mesa-muestra:hover{border-color:rgba(240,206,130,.6);color:#f3e3bb}
+.mesa-muestra[aria-checked="true"]{border-color:#f0cf80;color:#fff0c8;box-shadow:0 0 0 2px rgba(240,207,128,.35),0 0 14px rgba(241,187,72,.28)}
+.mesa-muestra:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mesa-muestra-dado{width:30px;height:30px;border-radius:7px;background:var(--m-fondo);border:2px solid var(--m-borde);box-shadow:inset 0 -3px 0 rgba(0,0,0,.28),0 2px 5px #0008;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:4px;box-sizing:border-box}
+.mesa-muestra-dado i{border-radius:50%;background:var(--m-punto);margin:1px}
+.mesa-muestra-dado i:nth-child(2),.mesa-muestra-dado i:nth-child(4),.mesa-muestra-dado i:nth-child(6),.mesa-muestra-dado i:nth-child(8){visibility:hidden}
+.mesa-ajustes .mesa-color{display:none!important}
+
+/* ---------- Botón de la tirada diaria ---------- */
+.diaria-boton{width:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;min-height:58px;padding:8px 16px;cursor:pointer;text-align:left;
+  border:1px solid #c79ae8;border-radius:12px;
+  background:radial-gradient(circle at 12% 30%,rgba(255,224,150,.22),transparent 45%),linear-gradient(145deg,#5b2a7a,#2a123d);
+  color:#fbeeff;box-shadow:0 5px 0 #1b0b28,0 10px 22px #0007;transition:transform .12s,filter .15s}
+.diaria-boton:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+.diaria-boton:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #1b0b28}
+.diaria-boton:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.diaria-icono{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffe7a3,#c08a2c);color:#3a1a05;font:700 1.15rem Cinzel,serif;box-shadow:0 0 14px rgba(255,214,120,.45)}
+.diaria-texto{display:grid;gap:2px;min-width:0}
+.diaria-texto b{font:700 1rem Cinzel,serif;letter-spacing:.03em}
+.diaria-texto small{font:600 .74rem Inter,sans-serif;color:#e2cdee;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.diaria-boton.diaria-pendiente{border-color:#f0cf80;animation:diariaLatido 1.8s ease-in-out infinite}
+@keyframes diariaLatido{50%{box-shadow:0 5px 0 #1b0b28,0 0 22px rgba(240,207,128,.55)}}
+/* Gris y quieto cuando ya no se puede (o sin sesión). */
+.diaria-boton:disabled{cursor:not-allowed;border-color:#5a5651;background:linear-gradient(145deg,#3b3936,#272523);color:#a19d97;box-shadow:0 3px 0 #161514;filter:grayscale(1);transform:none}
+.diaria-boton:disabled .diaria-icono{background:#55524d;color:#2a2826;box-shadow:none}
+.diaria-boton:disabled small{color:#8f8a84}
+
+/* ---------- Ventana ---------- */
+body.diaria-abierta{overflow:hidden}
+.diaria-modal{position:fixed;inset:0;z-index:9600;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,3,.78);backdrop-filter:blur(3px)}
+.diaria-modal.abierta{display:flex}
+.diaria-ventana{position:relative;width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 22px 18px;border:1px solid rgba(226,190,109,.45);border-radius:16px;
+  background:radial-gradient(ellipse at top,rgba(120,70,150,.28),transparent 60%),linear-gradient(160deg,#21170f,#0f0b08);
+  color:#ead9b4;box-shadow:0 24px 70px #000c;font-family:Inter,sans-serif}
+.diaria-cerrar{position:absolute;top:10px;right:10px;width:36px;height:36px;border:1px solid rgba(226,190,109,.3);border-radius:50%;background:#120d09;color:#e8d6aa;font-size:1.3rem;line-height:1;cursor:pointer}
+.diaria-modal.lanzando .diaria-cerrar{visibility:hidden}
+.diaria-eyebrow{margin:0;color:#c3a2db;font:700 .7rem Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.diaria-ventana h2{margin:2px 0 14px;font:700 1.45rem Cinzel,serif;color:#f4dc98}
+.diaria-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.diaria-lista-reroll{grid-template-columns:minmax(0,1fr);margin-top:10px}
+.diaria-casilla{position:relative;display:grid;grid-template-columns:1fr auto;grid-template-areas:"num valor" "dados valor" "calc valor";gap:4px 12px;align-items:center;min-height:104px;padding:10px 12px;border:1px solid rgba(226,190,109,.2);border-radius:12px;background:rgba(10,7,5,.6);transition:border-color .2s,box-shadow .2s,background .2s}
+.diaria-num{grid-area:num;color:#a99573;font:700 .68rem Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.diaria-dados{grid-area:dados;display:flex;gap:9px;min-height:40px;perspective:500px}
+.diaria-calculo{grid-area:calc;min-height:1.2em;color:#d7c49b;font:600 .82rem Inter,sans-serif}
+.diaria-calculo em{font-style:normal;margin-left:4px;padding:1px 6px;border-radius:6px;background:rgba(192,138,44,.25);color:#f3cf7a;font-size:.7rem}
+.diaria-valor{grid-area:valor;min-width:2.4ch;text-align:center;font:700 2.3rem Cinzel,serif;color:#5b4b37;transition:color .25s,transform .25s}
+.diaria-valor s{font-size:1.1rem;color:#a37f6b;margin-right:2px}
+.diaria-casilla.rodando{border-color:rgba(199,154,232,.6);box-shadow:0 0 18px rgba(160,100,210,.25)}
+.diaria-casilla.lista .diaria-valor{color:#f4dc98;animation:diariaValor .35s ease-out}
+@keyframes diariaValor{from{transform:scale(1.5);opacity:0}to{transform:none;opacity:1}}
+.diaria-lista-reroll .diaria-casilla{border-style:dashed;border-color:rgba(199,154,232,.45);background:rgba(40,18,58,.45)}
+.diaria-lista-reroll .diaria-num{color:#d0b2e8}
+
+/* Dados 3D (cubo CSS) */
+.diaria-dado{width:38px;height:38px;transition:opacity .3s,transform .3s}
+.diaria-cubo{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition-property:transform;transition-timing-function:cubic-bezier(.18,.7,.25,1)}
+.diaria-cara{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5px;box-sizing:border-box;border-radius:8px;background:var(--d-fondo);border:2px solid var(--d-borde);box-shadow:inset 0 0 8px rgba(0,0,0,.35);backface-visibility:hidden}
+.diaria-cara i{border-radius:50%;margin:1.5px}
+.diaria-cara i.p{background:var(--d-punto);box-shadow:inset 0 1px 1px rgba(0,0,0,.35)}
+.diaria-frente{transform:translateZ(19px)}
+.diaria-atras{transform:rotateY(180deg) translateZ(19px)}
+.diaria-der{transform:rotateY(90deg) translateZ(19px)}
+.diaria-izq{transform:rotateY(-90deg) translateZ(19px)}
+.diaria-arriba{transform:rotateX(90deg) translateZ(19px)}
+.diaria-abajo{transform:rotateX(-90deg) translateZ(19px)}
+.diaria-dado.fuera{opacity:.28;transform:scale(.82)}
+
+/* Elegir el reroll */
+.diaria-modal.eligiendo .diaria-lista:not(.diaria-lista-reroll) .diaria-casilla{cursor:pointer}
+.diaria-modal.eligiendo .diaria-lista:not(.diaria-lista-reroll) .diaria-casilla:hover{border-color:rgba(240,207,128,.6)}
+.diaria-casilla:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.diaria-casilla.elegida{border-color:#f0cf80;background:rgba(80,50,20,.55);box-shadow:0 0 0 2px rgba(240,207,128,.3)}
+.diaria-decision{margin-top:14px}
+.diaria-decision p{margin:0 0 10px}
+.diaria-pregunta{color:#e8d6aa;font-size:.92rem}
+.diaria-pregunta b{color:#f4dc98;font-family:Cinzel,serif;font-size:1.1rem}
+.diaria-botones{display:flex;flex-wrap:wrap;gap:10px}
+.diaria-botones button{flex:1 1 200px;min-height:48px;padding:0 16px;border-radius:11px;cursor:pointer;font:700 .9rem Cinzel,serif}
+.diaria-cambiar,.diaria-listo{border:1px solid #d1b36b;background:linear-gradient(145deg,#f0d782,#a87327);color:#1c1209;box-shadow:0 4px 0 #614216}
+.diaria-quedar{border:1px solid rgba(226,190,109,.4);background:#120d09;color:#e5d4ad}
+.diaria-botones button:disabled{opacity:.45;cursor:default;box-shadow:none}
+.diaria-botones button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.diaria-resultado{display:flex;flex-wrap:wrap;gap:8px}
+.diaria-resultado b{min-width:52px;padding:6px 10px;border:1px solid rgba(240,207,128,.5);border-radius:10px;background:#1a120b;text-align:center;font:700 1.5rem Cinzel,serif;color:#f4dc98}
+.diaria-total{color:#c9b68e;font-weight:600}
+.diaria-ok{color:#a8cf86}
+.diaria-aviso,.diaria-error{color:#f0a48d}
+
+@media (max-width:819px){
+  .mesa-colores{grid-template-columns:1fr}
+  .mesa-colores-lista{justify-content:flex-start}
+  .diaria-modal{padding:0;align-items:stretch}
+  .diaria-ventana{width:100%;max-height:100dvh;border-radius:0;padding:18px 14px 16px}
+  .diaria-ventana h2{font-size:1.2rem;margin-bottom:10px}
+  .diaria-lista{grid-template-columns:minmax(0,1fr);gap:8px}
+  .diaria-casilla{min-height:88px;padding:8px 10px}
+  .diaria-dado{width:32px;height:32px}
+  .diaria-frente{transform:translateZ(16px)}.diaria-atras{transform:rotateY(180deg) translateZ(16px)}
+  .diaria-der{transform:rotateY(90deg) translateZ(16px)}.diaria-izq{transform:rotateY(-90deg) translateZ(16px)}
+  .diaria-arriba{transform:rotateX(90deg) translateZ(16px)}.diaria-abajo{transform:rotateX(-90deg) translateZ(16px)}
+  .diaria-valor{font-size:2rem}
+}
+@media (max-width:380px){.mesa-muestra span:last-child{display:none}.mesa-muestra{padding:4px}}
+@media (prefers-reduced-motion:reduce){.diaria-boton.diaria-pendiente{animation:none}.diaria-casilla.lista .diaria-valor{animation:none}}

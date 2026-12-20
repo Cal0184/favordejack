@@ -8,8 +8,8 @@ declare(strict_types=1);
  * para todo o uno distinto por tipo de aviso (compras, misiones, tiradas).
  * Se guarda en admin/data/discord.json (el navegador no puede leerlo; viaja en
  * el respaldo):
- *   webhooks: { general, compras, misiones, tiradas }   enlaces (vacío = usa general)
- *   events:   { compras, misiones, tiradas }            true/false
+ *   webhooks: { general, compras, misiones, tiradas, stats }   enlaces (vacío = usa general)
+ *   events:   { compras, misiones, tiradas, stats }            true/false
  *   log:      últimos envíos con su resultado
  *
  * Si Discord no responde, la web sigue igual: el aviso solo queda en el log.
@@ -20,8 +20,9 @@ const FAVOR_DISCORD_EVENTS = [
     'compras' => 'Compras en las tiendas',
     'misiones' => 'Misiones: nuevas, iniciadas, terminadas o eliminadas (tablón y Archivos)',
     'tiradas' => 'Tiradas críticas (20 o 1 natural en un d20)',
+    'stats' => 'Tirada diaria de stats (resultado final de cada jugador)',
 ];
-const FAVOR_DISCORD_COLORS = ['compras' => 0xC49251, 'misiones' => 0x5A7A3D, 'tiradas' => 0xB0413E, 'prueba' => 0x4F6F8F];
+const FAVOR_DISCORD_COLORS = ['compras' => 0xC49251, 'misiones' => 0x5A7A3D, 'tiradas' => 0xB0413E, 'stats' => 0x8A5CB8, 'prueba' => 0x4F6F8F];
 const FAVOR_DISCORD_LOG_MAX = 30;
 
 function favor_discord_config(): array
