@@ -106,14 +106,39 @@ try {
     tablon_ensure_schema($db);
 
     // Subir la imagen de una caza (antes de guardarla).
+    // dest=cartel: ilustración o cartel propio de una misión excepcional (media/carteles/).
     if ($action === 'image') {
-        tablon_respond(true, tablon_guardar_imagen($_FILES['image'] ?? [], tablon_str($data, 'name', 80)));
+        $poster = ($data['dest'] ?? '') === 'cartel';
+        tablon_respond(true, tablon_guardar_imagen($_FILES['image'] ?? [], tablon_str($data, 'name', 80), $poster ? 'cartel' : 'caza', $poster && ($data['own'] ?? '') === '1'));
+    }
+
+    // Recompensas habituales (normal / excepcional) que se proponen al crear una misión.
+    if ($action === 'defaults') {
+        tablon_recompensas_guardar($db, (int)($data['normal'] ?? 0), (int)($data['excepcional'] ?? 0));
+        tablon_respond(true, ['message' => 'Recompensas habituales guardadas.', 'rewards' => tablon_recompensas($db)]);
+    }
+
+    // Cambiar el tamaño de un cartel excepcional en el tablón (queda encima de los demás).
+    if ($action === 'resize') {
+        if (!tablon_excepcional_disponible($db)) throw new RuntimeException('Falta aplicar la migración 011 (Panel del DM → Migraciones).');
+        tablon_mision($db, $id);
+        $layer = tablon_next_layer($db);
+        $scale = tablon_num($data, 'scale', TABLON_EXC_ESCALA[0], TABLON_EXC_ESCALA[1], 1);
+        tablon_exec($db, "UPDATE Mision SET Escala=?,Capa=? WHERE ID=? AND Categoria='excepcional'", [$scale, $layer, $id])->close();
+        tablon_respond(true, ['layer' => $layer, 'scale' => $scale]);
     }
 
     // Crear o editar el papel.
     if ($action === 'save') {
+        $exceptional = ($data['category'] ?? '') === 'excepcional';
+        if ($exceptional && !tablon_excepcional_disponible($db)) throw new RuntimeException('Para crear misiones excepcionales falta aplicar la migración 011 (Panel del DM → Migraciones).');
+        $poster = $exceptional ? tablon_cartel_limpiar(is_array($data['poster'] ?? null) ? $data['poster'] : []) : null;
+        if ($poster && $poster['mode'] === 'propio' && $poster['own'] === '') throw new RuntimeException('Sube la imagen del cartel propio (PNG o WebP transparente).');
+        $escala = tablon_num($data, 'scale', TABLON_EXC_ESCALA[0], TABLON_EXC_ESCALA[1], 1);
         $name = tablon_str($data, 'name', 160);
-        $text = tablon_str($data, 'text', 1200);
+        // La misión excepcional lleva la descripción completa (más larga que el texto de un papel).
+        $text = tablon_str($data, 'text', $exceptional ? 8000 : 1200);
+        if ($exceptional) $data['kind'] = 'aviso';
         $hunt = ($data['kind'] ?? '') === 'caza';
         $image = $hunt ? tablon_imagen_valida((string)($data['image'] ?? '')) : '';
         $stars = $hunt ? max(1, min(TABLON_MAX_ESTRELLAS, (int)($data['stars'] ?? 1))) : 0;
@@ -142,6 +167,11 @@ try {
             tablon_mision($db, $id);
             tablon_exec($db, 'UPDATE Mision SET Nombre=?,Descripcion=?,RecompensaGeneral=?,Detalles=?,Tipo=?,Papel=?,Tamano=?,Letra=?,Tinta=?,Clase=?,Imagen=?,ImagenRatio=?,Estrellas=? WHERE ID=?',
                 [$name, $text, $reward, $details, $type, $paper, $size, $font, $ink, $kind, $image, $imageRatio, $stars, $id])->close();
+            // Categoría y cartel: solo si la migración 011 está aplicada (si no, se deja todo como estaba).
+            if (tablon_excepcional_disponible($db)) {
+                tablon_exec($db, 'UPDATE Mision SET Categoria=?,Cartel=?,Escala=? WHERE ID=?',
+                    [$exceptional ? 'excepcional' : 'normal', $poster ? json_encode($poster, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null, $exceptional ? $escala : 1, $id])->close();
+            }
             favor_recompensa_guardar($db, $id, $coinReward);
             tablon_respond(true, ['message' => 'Misión actualizada.', 'id' => $id]);
         }
@@ -150,13 +180,21 @@ try {
         // Medio alto del papel en % del tablón (3:2), para que no quede cortado abajo.
         $ratio = $paper === 0 ? $imageRatio : TABLON_PAPELES[$paper]['ratio'];
         $half = TABLON_TAMANOS[$size][1] * ($paper === 0 ? 1 : TABLON_PAPELES[$paper]['escala']) / $ratio * 1.5 / 2;
+        if ($poster) $half = tablon_cartel_medidas($poster, $escala)[1];
         [$x, $y] = tablon_free_spot($db, $half);
         $rot = random_int(-40, 40) / 10;
         tablon_exec($db, "INSERT INTO Mision (Nombre,Tipo,Estado,Descripcion,RecompensaGeneral,CreadoPor,EnTablon,Papel,Tamano,Letra,Tinta,PosX,PosY,Giro,Capa,Detalles,Clase,Imagen,ImagenRatio,Estrellas) VALUES (?,?,'Publicada',?,?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [$name, $type, $text, $reward, (string)$admin['username'], $paper, $size, $font, $ink, $x, $y, $rot, tablon_next_layer($db), $details, $kind, $image, $imageRatio, $stars])->close();
         $id = (int)$db->insert_id;
+        if ($poster) {
+            tablon_exec($db, "UPDATE Mision SET Categoria='excepcional',Cartel=?,Escala=? WHERE ID=?",
+                [json_encode($poster, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $escala, $id])->close();
+        }
         favor_recompensa_guardar($db, $id, $coinReward);
-        tablon_discord(($hunt ? '🎯 Nueva caza de cabezas: ' : '📜 Nueva misión en el tablón: ') . $name, $text, [['Recompensa', $reward], ['Tipo', $type], ['Dificultad', $hunt ? str_repeat('★', $stars) : '']]);
+        $title = $poster ? '👑 Nueva misión excepcional: ' : ($hunt ? '🎯 Nueva caza de cabezas: ' : '📜 Nueva misión en el tablón: ');
+        $fields = [['Recompensa', $reward], ['Tipo', $type], ['Dificultad', $hunt ? str_repeat('★', $stars) : '']];
+        if ($poster) array_push($fields, ['Solicitante', $poster['requester']], ['Destino', $poster['destination']], ['Duración', $poster['duration']]);
+        tablon_discord($title . $name, $text, $fields);
         tablon_respond(true, ['message' => 'Misión clavada en el tablón.', 'id' => $id]);
     }
 

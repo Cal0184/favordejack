@@ -43,6 +43,8 @@ tiendas/emporio/data/retirados/
 # --- Crónicas: eventos y archivos subidos (van en el respaldo) ---
 cronicas/data/cronicas.json
 media/cronicas/
+# --- Tablón: imágenes de los carteles excepcionales (van en el respaldo) ---
+media/carteles/
 instalar/clave.php
 
 # --- Seguridad: secretos, claves, volcados y archivos locales ---

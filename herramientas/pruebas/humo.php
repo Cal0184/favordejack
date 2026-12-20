@@ -56,6 +56,21 @@ final class Navegador
         curl_close($ch);
         return [$codigo, is_string($cuerpo) ? $cuerpo : '', $tipo];
     }
+
+    /** POST con cuerpo JSON (el Tablón recibe así sus acciones). */
+    public function json(string $ruta, array $datos): array
+    {
+        $ch = curl_init($this->base . '/' . ltrim($ruta, '/'));
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $this->jar, CURLOPT_COOKIEFILE => $this->jar, CURLOPT_TIMEOUT => 30,
+            CURLOPT_USERAGENT => 'bonfyr-humo/1.0', CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($datos),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        ]);
+        $cuerpo = (string)curl_exec($ch);
+        $codigo = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        return [$codigo, json_decode($cuerpo, true) ?: []];
+    }
 }
 
 function prueba(string $nombre, bool $ok, string $detalle = ''): void
@@ -178,6 +193,27 @@ prueba('Migraciones muestra la versión del esquema', $c === 200 && str_contains
 $h = json_decode($b, true);
 prueba('verificar.php descarga huellas válidas', $c === 200 && !empty($h['archivos']['index.php']), "código $c");
 prueba('las huellas no incluyen datos vivos', is_array($h) && !isset($h['archivos']['config.local.php']) && !isset($h['archivos']['regulaciones/data/regulations.json']));
+
+echo "\n6. Tablón: misión excepcional\n";
+[$c, $b] = $dm->pedir('tablon/');
+$boot = preg_match('#<script id="tablon-data" type="application/json">(.*?)</script>#s', $b, $mm) ? json_decode($mm[1], true) : [];
+$tcsrf = (string)($boot['csrf'] ?? '');
+if (!empty($boot['excAvailable'])) {
+    [$c, $r] = $dm->json('tablon/api.php', ['action' => 'save', 'csrf' => $tcsrf, 'category' => 'excepcional', 'name' => 'Prueba de humo excepcional', 'text' => "Línea 1\n\nLínea 2",
+        'poster' => ['mode' => 'auto', 'style' => 99, 'requester' => 'Axe Rein', 'effect' => 'brasas', 'effectColor' => 'red;}', 'art' => '../config.local.php', 'minPlayers' => 9, 'maxPlayers' => 2], 'scale' => 5]);
+    prueba('crea una misión excepcional', $c === 200 && ($r['ok'] ?? false), "código $c");
+    $nid = (int)($r['id'] ?? 0);
+    [, $b] = $dm->pedir('tablon/?datos=1');
+    $mis = array_values(array_filter(json_decode($b, true)['missions'] ?? [], static fn($m) => $m['id'] === $nid))[0] ?? [];
+    $pc = $mis['poster'] ?? [];
+    prueba('el cartel se guarda validado (plantilla, color, ruta, escala, participantes)', ($mis['category'] ?? '') === 'excepcional' && ($pc['style'] ?? 0) === 6 && $pc['effectColor'] === '#ff8a2a' && $pc['art'] === '' && (float)($mis['scale'] ?? 0) === 2.0 && $pc['minPlayers'] === 2 && $pc['maxPlayers'] === 9);
+    [$c] = $jug->json('tablon/api.php', ['action' => 'resize', 'csrf' => $csrf, 'id' => $nid, 'scale' => 1]);
+    prueba('un jugador no puede cambiar el cartel', $c === 400 || $c === 403, "código $c");
+    [$c, $r] = $dm->json('tablon/api.php', ['action' => 'unpin', 'csrf' => $tcsrf, 'id' => $nid]);
+    prueba('la misión de prueba se descuelga', $c === 200 && ($r['ok'] ?? false));
+} else {
+    prueba('tablón sin migración 011: la categoría excepcional queda desactivada', str_contains($b, 'migración 011'));
+}
 
 echo "\nResultado: $pasadas correctas, $fallos con fallo.\n";
 exit($fallos ? 1 : 0);
