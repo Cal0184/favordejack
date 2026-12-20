@@ -397,6 +397,7 @@
     let opciones = [];      // filas que se pueden elegir, en el orden de la lista
     let elegido = 0;
     let filtro = '';        // '' = todo, una categoría o 'textos'
+    let filtroPorPrefijo = false; // el filtro lo puso un prefijo («regla:»…): se quita al borrar el prefijo
     let ultima = null;      // última búsqueda: { c, filas, textos }
     let tFicha = 0;
     let pedidoFicha = 0;
@@ -713,6 +714,7 @@
             const b = e.target.closest('[data-filtro]');
             if (!b) return;
             filtro = b.dataset.filtro;
+            filtroPorPrefijo = false;
             if (filtro === 'textos') buscarTextos(); else pintar();
             input.focus();
         });
@@ -754,6 +756,7 @@
         const input = paleta.querySelector('input');
         input.value = typeof texto === 'string' ? texto : '';
         filtro = '';
+        filtroPorPrefijo = false;
         buscar(input.value);
         input.focus();
         cargarIndice().then(() => { if (!paleta.hidden) buscar(input.value); }).catch(() => {
@@ -782,8 +785,7 @@
         try { idx = await cargarIndice(); } catch { return; }
         if (!paleta || norm(paleta.querySelector('input').value) !== clave) return;
         const filas = buscarEnIndice(idx, c);
-        if (c.cat) filtro = c.cat;
-        else if (filtro && filtro !== 'textos' && ultima && ultima.c.cat) filtro = '';
+        if (c.cat) { filtro = c.cat; filtroPorPrefijo = true; } else if (filtroPorPrefijo) { filtro = ''; filtroPorPrefijo = false; }
         ultima = { clave, c, filas, textos: null };
         // Con pocos resultados se busca también dentro de los textos.
         if (filas.length < 6 && c.frase.length >= 3) buscarTextos(true);
@@ -794,7 +796,7 @@
     async function buscarTextos(sinCambiarFiltro = false) {
         const u = ultima;
         if (!u || !u.c.toks.length) return;
-        if (!sinCambiarFiltro) filtro = 'textos';
+        if (!sinCambiarFiltro) { filtro = 'textos'; filtroPorPrefijo = false; }
         if (listaTextos) { u.textos = buscarEnTextos(listaTextos, u.c); pintar(); return; }
         u.textos = 'cargando';
         pintar();
@@ -936,7 +938,7 @@
     }
     function elegir(o, otraPestaña = false) {
         if (!o) return;
-        if (o.tipo === 'mas') { filtro = o.filtro; if (filtro === 'textos') buscarTextos(); else pintar(); return; }
+        if (o.tipo === 'mas') { filtro = o.filtro; filtroPorPrefijo = false; if (filtro === 'textos') buscarTextos(); else pintar(); return; }
         if (o.tipo === 'textos') { buscarTextos(); return; }
         const destino = destinoDeOpcion(o);
         if (o.tipo !== 'todo') guardarReciente(o);
