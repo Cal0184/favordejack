@@ -150,6 +150,10 @@
 .wd-cuenta strong{color:var(--wd-tinta)}
 .wd-tag{display:inline-block;padding:0 6px;border:1px solid var(--wd-borde-ctrl);border-radius:3px;background:var(--wd-hoja);color:var(--wd-tinta-2);
     font:600 12px/1.55 var(--wd-etiqueta);letter-spacing:.06em;vertical-align:.18em;white-space:nowrap}
+/* Regla opcional (las dotes, la multiclase, las «Variante: …»): la misma etiqueta, en vino. */
+.wd-tag.wd-opcional{border-color:var(--wd-vino);color:var(--wd-vino);text-decoration:none}
+:is(h2,h3,h4,h5,h6,.wd-entrada-n) .wd-opcional{margin-left:.35em;vertical-align:middle}
+.wd-lateral .wd-opcional{margin-left:4px;padding:0 4px;font-size:10.5px;vertical-align:.12em}
 .wd-link{padding:0;border:0;background:none;color:var(--wd-vino);font:inherit;text-decoration:underline;text-decoration-color:rgba(117,29,25,.45);text-underline-offset:.17em;cursor:pointer}
 .wd-link:hover{text-decoration-color:currentColor;text-decoration-thickness:2px}
 .wd-ext{display:inline-flex;align-items:baseline;gap:.3em;font-size:17.5px}
@@ -182,10 +186,8 @@
 .wd-chevron{display:none;color:var(--wd-vino);font-size:32px;line-height:1}
 .wd-vista a.wd-entrada:hover{background:var(--wd-tinte)}
 .wd-vista a.wd-entrada:hover .wd-entrada-n{text-decoration:underline;text-decoration-thickness:2px}
-.wd-colofon{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--wd-e3) var(--wd-e7);font-size:17px;color:var(--wd-tinta-2)}
+.wd-colofon{max-width:84ch;font-size:17px;color:var(--wd-tinta-2)}
 .wd-colofon p{margin:0}
-.wd-colofon .wd-intro{font-size:inherit}
-.wd-colofon strong,.wd-colofon em{color:var(--wd-tinta)}
 
 /* ---------------------------------------------------------------- filtros */
 .wd-barra{display:flex;flex-direction:column;gap:var(--wd-e3);margin:var(--wd-e5) 0 var(--wd-e4)}
@@ -284,7 +286,7 @@
 .wd-texto p>strong:first-child{color:var(--wd-vino)}
 .wd-texto h2{margin:1.3em 0 .4em;font:700 clamp(27px,2.6vw,32px)/1.15 var(--wd-texto);color:var(--wd-vino)}
 .wd-texto h3{margin:1.2em 0 .35em;font:700 24px/1.2 var(--wd-texto);color:var(--wd-vino)}
-.wd-texto h4,.wd-texto h5{margin:1em 0 .3em;font:700 20px/1.25 var(--wd-texto);color:var(--wd-vino)}
+.wd-texto h4,.wd-texto h5,.wd-texto h6{margin:1em 0 .3em;font:700 20px/1.25 var(--wd-texto);color:var(--wd-vino)}
 .wd-texto ul,.wd-texto ol{margin:0 0 .8em;padding-left:1.4em}
 .wd-texto li{margin:.15em 0}
 .wd-texto li::marker{color:var(--wd-vino)}
@@ -295,7 +297,7 @@
 .wd-texto th,.wd-texto td{padding:6px 12px;border-bottom:1px solid var(--wd-borde);text-align:left;vertical-align:top}
 .wd-texto thead td,.wd-texto th{background:var(--wd-banda);font-weight:700;border-bottom-color:var(--wd-borde-ctrl)}
 .wd-texto caption{padding:0 0 6px;text-align:left;font-weight:700;color:var(--wd-vino)}
-.wd-texto h2[id],.wd-texto h3[id],.wd-texto h4[id],.wd-texto h5[id]{scroll-margin-top:var(--wd-e5)}
+.wd-texto h2[id],.wd-texto h3[id],.wd-texto h4[id],.wd-texto h5[id],.wd-texto h6[id]{scroll-margin-top:var(--wd-e5)}
 
 /* Dados: sello pequeño con borde vino; se tiran con clic, Intro o Espacio. */
 .wd-dado{display:inline;padding:0 .32em 0 1.3em;border:1px solid var(--wd-vino);border-radius:4px;
@@ -327,6 +329,24 @@
 .wd-rasgo{margin:var(--wd-e5) 0 0;scroll-margin-top:var(--wd-e5)}
 .wd-rasgo>h3{display:flex;align-items:center;gap:var(--wd-e3);margin:0 0 var(--wd-e2);font:700 25px/1.2 var(--wd-texto);color:var(--wd-vino)}
 .wd-rasgo>h3::after{content:"";flex:1;height:1px;background:var(--wd-borde)}
+/* Subclases dentro del rasgo del nivel en que se eligen: el tipo de subclase, la del SRD con sus
+   rasgos y el índice de las demás (los títulos bajan dos niveles: h2 → h4, h3 → h5). */
+.wd-subclases{margin:var(--wd-e4) 0 0;padding:var(--wd-e4) var(--wd-e5) var(--wd-e5);border:1px solid var(--wd-borde-ctrl);border-left:4px solid var(--wd-vino);border-radius:var(--wd-radio);background:var(--wd-hoja)}
+.wd-subclases-etq{margin:0 0 var(--wd-e2);font:600 12.5px/1.4 var(--wd-etiqueta);letter-spacing:.08em;text-transform:uppercase;color:var(--wd-tinta-2)}
+.wd-subclases .wd-texto>h4:first-child{margin-top:0}
+.wd-subclases .wd-texto h4{font-size:24px;line-height:1.2}
+.wd-subclase-srd,.wd-subclases .wd-indice{margin:var(--wd-e5) 0 0;padding-top:var(--wd-e4);border-top:1px solid var(--wd-borde)}
+.wd-subclases .wd-rasgo{margin-top:var(--wd-e4)}
+.wd-subclases .wd-rasgo>h5{display:flex;align-items:center;gap:var(--wd-e3);margin:0 0 var(--wd-e2);font:700 21px/1.2 var(--wd-texto);color:var(--wd-vino)}
+.wd-subclases .wd-rasgo>h5::after{content:"";flex:1;height:1px;background:var(--wd-borde)}
+.wd-subclases .wd-indice{scroll-margin-top:var(--wd-e5)}
+.wd-subclases .wd-indice>h4{margin:0 0 var(--wd-e2);font:700 24px/1.2 var(--wd-texto);color:var(--wd-vino)}
+.wd-lateral a.wd-lat-sub{padding-left:calc(var(--wd-e4) + 16px);font-size:15.5px}
+/* Dentro del recuadro (fondo de hoja) la sombra de las tablas se tapa con el color de la hoja. */
+.wd-subclases .wd-tabla{background:linear-gradient(90deg,var(--wd-hoja) 30%,rgba(251,244,232,0)) left/40px 100% no-repeat local,
+    linear-gradient(270deg,var(--wd-hoja) 30%,rgba(251,244,232,0)) right/40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%,rgba(44,32,27,.22),transparent) left/14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%,rgba(44,32,27,.22),transparent) right/14px 100% no-repeat scroll}
 .wd-resalte{animation:wd-resalte 2.4s ease-out}
 @keyframes wd-resalte{from{background:rgba(117,29,25,.14);box-shadow:-10px 0 0 rgba(117,29,25,.14),10px 0 0 rgba(117,29,25,.14)}to{background:transparent;box-shadow:none}}
 
@@ -371,8 +391,8 @@
 .wd-indice{margin:var(--wd-e7) 0 0}
 .wd-indice>h2{display:flex;align-items:center;gap:var(--wd-e4);margin:0 0 var(--wd-e2);font:700 clamp(27px,2.7vw,34px)/1.1 var(--wd-texto);color:var(--wd-vino)}
 .wd-indice>h2::after{content:"";flex:1;height:1px;background:var(--wd-vino);opacity:.75}
-.wd-grupo h3{margin:var(--wd-e5) 0 var(--wd-e2);padding-bottom:6px;border-bottom:1px solid var(--wd-borde);font:700 13.5px/1.4 var(--wd-etiqueta);letter-spacing:.08em;text-transform:uppercase;color:var(--wd-tinta-2)}
-.wd-grupo h3 a{color:var(--wd-vino)}
+.wd-grupo h3,.wd-grupo h5{margin:var(--wd-e5) 0 var(--wd-e2);padding-bottom:6px;border-bottom:1px solid var(--wd-borde);font:700 13.5px/1.4 var(--wd-etiqueta);letter-spacing:.08em;text-transform:uppercase;color:var(--wd-tinta-2)}
+.wd-grupo h3 a,.wd-grupo h5 a{color:var(--wd-vino)}
 .wd-grupo ul{margin:0;padding:0;list-style:none;columns:3 240px;column-gap:var(--wd-e6);column-rule:1px solid var(--wd-borde)}
 .wd-grupo li{break-inside:avoid;padding:5px 0;border-bottom:1.5px dotted rgba(136,100,84,.5);font-size:17.5px;line-height:1.3}
 .wd-grupo small{color:var(--wd-tinta-2);font-size:15px;font-style:italic}
@@ -413,12 +433,6 @@
 .wd-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:var(--wd-e4);margin:0 0 var(--wd-e4)}
 .wd-area{margin:var(--wd-e4) 0}
 .wd-editor .wd-acciones{margin-top:var(--wd-e5);padding-top:var(--wd-e4);border-top:1px solid var(--wd-borde)}
-
-/* ---------------------------------------------------------------- pie */
-.wd-pie{position:relative;margin-top:var(--wd-e7);padding:var(--wd-e6) 0 var(--wd-e2);border-top:1px solid var(--wd-borde-ctrl);color:var(--wd-tinta-2);font-size:15.5px;line-height:1.55}
-.wd-pie::before{content:"";position:absolute;left:50%;top:-7px;width:13px;height:13px;margin-left:-6.5px;background:var(--wd-rombo) center/contain no-repeat}
-.wd-pie p{max-width:96ch;margin:0 auto var(--wd-e3)}
-.wd-pie a{color:var(--wd-vino);overflow-wrap:anywhere;text-underline-offset:.15em}
 
 /* ---------------------------------------------------------------- aviso (tirada de dados) */
 .wd-toast{position:fixed;left:12px;right:12px;bottom:84px;z-index:60;display:flex;align-items:center;gap:var(--wd-e3);
@@ -469,6 +483,32 @@
 .wd-body .fdj-p-ajuste:hover{background:#F3E4D3}
 .wd-body .fdj-tarjeta :focus-visible,.wd-body .fdj-paleta :focus-visible{outline:3px solid var(--wd-vino)!important;outline-offset:2px!important}
 .wd-body .fdj-paleta .fdj-p-buscar input:focus-visible{outline:none!important}
+/* Buscador: filtros, grupos, resaltado y ficha al lado, en papel y tinta. */
+.wd-body .fdj-p-cerrar{border-color:var(--wd-borde-ctrl);background:var(--wd-papel);color:var(--wd-tinta)}
+.wd-body .fdj-p-cerrar:hover{background:#F3E4D3}
+.wd-body .fdj-p-filtros{border-bottom:1px solid var(--wd-borde)}
+.wd-body .fdj-p-filtros button,.wd-body .fdj-p-ejemplos button{border-color:var(--wd-borde-ctrl);color:var(--wd-tinta);font-family:var(--wd-texto)}
+.wd-body .fdj-p-filtros button:hover,.wd-body .fdj-p-ejemplos button:hover{background:var(--wd-tinte)}
+.wd-body .fdj-p-filtros button b{color:var(--wd-tinta-2)}
+.wd-body .fdj-p-filtros button[aria-pressed="true"]{border-color:var(--wd-vino);background:var(--wd-vino);color:var(--wd-sel-txt)}
+.wd-body .fdj-p-filtros button[aria-pressed="true"] b{color:var(--wd-sel-txt)}
+.wd-body .fdj-p-lista .fdj-p-grupo{color:var(--wd-tinta-2);font-family:var(--wd-etiqueta);font-size:11.5px}
+.wd-body .fdj-p-en,.wd-body .fdj-p-donde,.wd-body .fdj-p-frag,.wd-body .fdj-p-ayuda{color:var(--wd-tinta-2)}
+.wd-body .fdj-p-lista mark{background:rgba(117,29,25,.13)}
+.wd-body .fdj-p-lista .fdj-p-mas{color:var(--wd-vino)}
+.wd-body .fdj-p-ayuda kbd{border-color:var(--wd-borde-ctrl);background:var(--wd-papel);color:var(--wd-tinta)}
+.wd-body .fdj-p-lista li[aria-selected="true"] .fdj-p-en,.wd-body .fdj-p-lista li[aria-selected="true"] .fdj-p-donde,
+.wd-body .fdj-p-lista li[aria-selected="true"] .fdj-p-frag,.wd-body .fdj-p-lista li.fdj-p-mas[aria-selected="true"]{color:var(--wd-sel-txt)}
+.wd-body .fdj-p-lista li[aria-selected="true"] mark{background:rgba(255,248,235,.24)}
+.wd-body .fdj-p-ficha{border-left:1px solid var(--wd-borde);background:var(--wd-papel);color:var(--wd-tinta)}
+.wd-body .fdj-p-ficha .fdj-t-cab{background:var(--wd-papel)}
+.wd-body .fdj-p-ficha .fdj-t-nombre{color:var(--wd-vino);font:800 20px/1.15 var(--wd-texto)}
+.wd-body .fdj-p-ficha a{color:var(--wd-vino)}
+.wd-body .fdj-p-ficha mark{background:rgba(117,29,25,.14)}
+.wd-body .fdj-p-ficha-vacia{color:var(--wd-tinta-2)}
+.wd-body .fdj-p-ficha kbd{border-color:var(--wd-borde-ctrl);background:var(--wd-hoja);color:var(--wd-tinta)}
+.wd-body .fdj-t-tag.fdj-t-opcional{border-color:var(--wd-vino);background:transparent;color:var(--wd-vino)}
+.wd-body .fdj-p-lista li[aria-selected="true"] .fdj-t-tag.fdj-t-opcional{border-color:rgba(255,248,235,.6);color:var(--wd-sel-txt)}
 
 /* ---------------------------------------------------------------- tableta */
 @media (max-width:1099px){
@@ -513,7 +553,6 @@
     .wd-lateral details[open] summary,.wd-lateral>strong{border-bottom:1px solid var(--wd-borde)}
     .wd-lateral nav,.wd-lateral>a{padding:var(--wd-e1) 0}
     .wd-lateral>a:last-child{margin-bottom:var(--wd-e2)}
-    .wd-colofon{grid-template-columns:minmax(0,1fr)}
 }
 
 /* ---------------------------------------------------------------- móvil */
@@ -605,7 +644,9 @@
     .wd-mon-sec{font-size:27px}
     .wd-grupo ul{columns:1}
     .wd-colofon{font-size:16px}
-    .wd-pie{font-size:14.5px}
+    .wd-subclases{margin-left:calc(var(--wd-e2) * -1);margin-right:calc(var(--wd-e2) * -1);padding:var(--wd-e3) var(--wd-e3) var(--wd-e4)}
+    .wd-subclases .wd-texto h4,.wd-subclases .wd-indice>h4{font-size:22px}
+    .wd-subclases .wd-rasgo>h5{font-size:20px}
     .wd-acciones .wd-btn-peligro{margin-left:0}
 }
 @media (max-width:360px){

@@ -80,19 +80,6 @@ if (/^#\/(conjuros|clases|razas|trasfondos|dotes|objetos|monstruos|reglas|varios
     <section id="wd-vista" class="wd-vista" aria-live="polite">
         <p class="wd-cargando">Abriendo el compendio…</p>
     </section>
-
-    <footer class="wd-pie">
-        <p>Esta obra incluye materiales extraídos del Documento de referencia del sistema 5.1 (“SRD 5.1”) de Wizards of the Coast LLC,
-        que está disponible en <a href="https://dnd.wizards.com/es/resources/systems-reference-document" rel="noopener" target="_blank">https://dnd.wizards.com/es/resources/systems-reference-document</a>.
-        El SRD 5.1 tiene la licencia Creative Commons Atribución/Reconocimiento 4.0 Licencia Pública Internacional, que está disponible en
-        <a href="https://creativecommons.org/licenses/by/4.0/legalcode.es" rel="noopener" target="_blank">https://creativecommons.org/licenses/by/4.0/legalcode.es</a>.</p>
-        <p>El bestiario usa la traducción oficial del SRD 5.1 al español, con las distancias pasadas de metros a pies.
-        El resto usa la traducción de la comunidad de Foundry VTT
-        (<a href="https://github.com/HonzoNebro/dnd5e-es-compendium" rel="noopener" target="_blank">dnd5e-es-compendium</a>), con cambios de formato.
-        Lo que no forma parte del SRD aparece solo como índice con enlace a
-        <a href="https://dnd5e.wikidot.com/" rel="noopener" target="_blank">dnd5e.wikidot.com</a>.
-        Proyecto sin fines de lucro, sin relación con Wizards of the Coast.</p>
-    </footer>
 </main>
 
 <div class="wd-toast" id="wd-toast" role="status" hidden></div>

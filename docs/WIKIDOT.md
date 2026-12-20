@@ -61,7 +61,6 @@ Archivos comunes del sitio que la Wikidot usa (no se tocan desde la Wikidot):
     </header>
     <nav class="wd-tabs" id="wd-tabs"><!-- categorías: <a href="#/conjuros" aria-current="page"><svg class="wd-ico"/><span>Conjuros</span></a> --></nav>
     <section class="wd-vista" id="wd-vista" aria-live="polite"><!-- aquí pinta wikidot.js cada vista --></section>
-    <footer class="wd-pie"><!-- atribución del SRD (licencia CC BY 4.0): obligatoria y literal --></footer>
   </main>
   <div class="wd-toast" id="wd-toast" role="status" hidden><!-- resultado de una tirada de dados --></div>
   <script type="application/json" id="wd-boot">{"datos": {…}, "api": "api.php", "admin": false, "csrf": "", "iconos": "assets/iconos.svg?v=…"}</script>
@@ -75,24 +74,28 @@ Archivos comunes del sitio que la Wikidot usa (no se tocan desde la Wikidot):
 - **En la portada no hay pestañas** (el índice de nueve entradas ya lleva a cada sección); solo
   aparece «Mi biblioteca» para el admin.
 - `#wd-atajo` se muestra solo con ratón y teclado si existe `window.FavorConsulta`; abre el buscador Ctrl + K.
+- **Sin texto de bienvenida ni créditos.** El dueño los quitó el 2026-12-20 (portada y pie
+  `.wd-pie`). Si algún día se quieren de vuelta, el texto literal está en el historial de Git:
+  `git show 7bf45e5:wikidot/index.php` (pie) y `git show 7bf45e5:wikidot/assets/wikidot.js` (portada).
 
 ## 3. Rutas y vistas (`wikidot.js`)
 
 | Dirección | Vista (función) | Qué se ve |
 |---|---|---|
-| `#/` | `vistaInicio` | Portada: índice de nueve entradas y colofón |
+| `#/` | `vistaInicio` | Portada: índice de nueve entradas y nota de la consulta rápida |
 | `#/conjuros`, `#/conjuros/<id>` | `vistaConjuros`, `vistaConjuro` | Lista con filtros, ficha |
-| `#/clases`, `#/clases/<id>/<rasgo>` | `vistaClases`, `vistaClase` | Clases, ficha con índice lateral de rasgos |
+| `#/clases`, `#/clases/<id>/<rasgo>` | `vistaClases`, `vistaClase` | Clases, ficha con índice lateral de rasgos; las subclases van dentro del rasgo del nivel en que se eligen |
 | `#/razas`, `#/trasfondos`, `#/dotes` (+`/<id>`) | `vistaSimple` | Lista y ficha |
 | `#/objetos`, `#/objetos/<id>` | `vistaObjetos`, `vistaObjeto` | Lista con filtros, ficha |
 | `#/monstruos`, `#/monstruos/<id>/<rasgo>` | `vistaMonstruos`, `vistaMonstruo` | Bestiario con filtros, bloque de estadísticas |
 | `#/reglas`, `#/reglas/<id>/<apartado>` | `vistaReglas` | Grupos de reglas, lectura con índice lateral |
 | `#/varios` | `vistaVarios` | Índice de páginas fuera del SRD |
-| `#/buscar/<texto>` | `vistaBuscar` | Resultados (nombres y apartados) |
+| `#/buscar/<texto>` | `vistaBuscar` | Todos los resultados: el motor de Ctrl + K (nombres y apartados) más la wiki en inglés y la biblioteca privada |
 | `#/biblioteca`, `#/p/<cat>/<id>`, `#/nueva/<cat>` | `vistaBiblioteca`, `vistaPrivada` | Biblioteca privada (solo admin) |
 
 Flujo: `router()` lee el `#`, pone `data-modo` en `#wd`, la vista escribe `$vista.innerHTML`,
-`anclarTitulos()` da un `id` a los títulos (`h-…`), `prepararDados()` hace enfocables los dados y,
+`anclarTitulos()` da un `id` a los títulos (`h-…`), `marcarOpcionales()` añade la marca «Opcional»,
+`prepararDados()` hace enfocables los dados y,
 si la dirección trae un tercer tramo, `irAncla()` baja hasta él y lo resalta (`.wd-resalte`). Todo
 texto se escapa con `esc()`; el HTML que viene de los datos pasa por `seguro()` (lista blanca).
 
@@ -108,6 +111,21 @@ Piezas reutilizables (úsalas en vistas nuevas en lugar de escribir el HTML a ma
 | `campoNombre`, `botonFiltros`, `prepararFiltros`, `contarFiltros`, `sinResultados`, `alLimpiar` | Panel de filtros (plegable en el móvil, «Filtros (n)» con la cuenta real) y aviso de lista vacía con «Quitar filtros» |
 | `EXT` | Marca de enlace externo: `↗` + texto para lectores de pantalla |
 | `aviso(html, dado)` | Aviso inferior (`#wd-toast`) con botón de cerrar |
+| `OPCIONAL`, `esOpcional(cat, id)` | Marca `<span class="wd-tag wd-opcional">Opcional</span>` y si una categoría o regla es opcional |
+
+**Reglas opcionales.** Llevan la marca «Opcional»: las dotes (portada, lista y ficha), las reglas
+de `REGLAS_OPCIONALES` (`multiclase`, `opciones-de-personalizacion`; también en el índice lateral,
+la lista de reglas y la búsqueda), todo título que empieza por «Variante» (también las variantes del
+bestiario) y los párrafos que empiezan con «Opcionalmente». `marcarOpcionales(raiz)` lo hace después
+de `anclarTitulos()`, así que no cambia ninguna ancla. `consulta.js` tiene su propia copia de
+`REGLAS_OPCIONALES` para el buscador: si se añade una regla, cámbiala en los dos archivos.
+
+**Subclases en su nivel** (`subclasesEnSuNivel(c)` en `vistaClase`). Los datos traen las subclases
+al final del texto de la clase (dos `h2`: el tipo de subclase y la del SRD). La vista las mueve,
+con los rasgos de la subclase del SRD y el índice de la wiki, dentro del rasgo con el que se elige
+(Tradición arcana, Juramento sagrado…), baja un nivel sus títulos (`h2`→`h4`) y rehace el índice
+lateral en el orden de la página. Las anclas (`h-…`, `r-…`) son las mismas de antes, así que los
+enlaces directos siguen funcionando. Si los datos no encajan, la ficha queda como antes.
 
 ### HTML de cada tipo de vista (simplificado)
 
@@ -122,7 +140,7 @@ Piezas reutilizables (úsalas en vistas nuevas en lugar de escribir el HTML a ma
   <span class="wd-entrada-d">descripción</span><span class="wd-entrada-num">319 en el SRD</span></span>
   <span class="wd-chevron">›</span></a></li>…</ul>
 <div class="wd-regla wd-regla-rombo"><i></i></div>
-<section class="wd-colofon"><p class="wd-intro">…</p><p class="wd-nota">… <kbd>Ctrl</kbd> + <kbd>K</kbd> …</p></section>
+<section class="wd-colofon" aria-label="Consulta rápida"><p class="wd-nota">Consulta rápida: … <kbd>Ctrl</kbd> + <kbd>K</kbd> …</p></section>
 
 <!-- Cabecera de una lista -->
 <header class="wd-seccion"><svg class="wd-ico wd-emblema"/><div><h2>Conjuros</h2><p>descripción</p></div></header>
@@ -163,6 +181,17 @@ Piezas reutilizables (úsalas en vistas nuevas en lugar de escribir el HTML a ma
   <div class="wd-cuerpo"><div class="wd-texto">…</div>
     <section class="wd-rasgo" id="r-…"><h3>…</h3><div class="wd-texto">…</div></section></div>
 </div>
+
+<!-- Clase: bloque de subclases dentro del rasgo del nivel en que se elige -->
+<section class="wd-rasgo" id="r-…"><h3>Tradición arcana</h3><div class="wd-texto">…</div>
+  <section class="wd-subclases" aria-label="Subclases de Mago">
+    <p class="wd-subclases-etq">Subclases · se elige en el nivel 2</p>
+    <div class="wd-texto"><h4 id="h-tradiciones-arcanas">…</h4>…</div>
+    <div class="wd-subclase-srd"><p class="wd-subclases-etq">Subclase del SRD</p>
+      <div class="wd-texto"><h4 id="h-escuela-de-evocacion">…</h4>…</div>
+      <section class="wd-rasgo" id="r-…"><h5>Escultor de conjuros</h5><div class="wd-texto">…</div></section>…</div>
+    <section class="wd-indice" id="otras-subclases"><h4>…</h4>…</section></section></section>
+<!-- en el índice lateral, las entradas de la subclase llevan class="wd-lat-sub" (sangradas) -->
 
 <!-- Monstruo -->
 <article class="wd-ficha wd-mon">
@@ -213,7 +242,7 @@ conserva su aspecto oscuro.
 
 El archivo está ordenado por bloques con comentarios: fuentes, cabecera común (y sus variantes
 `[data-modo]`), pestañas, piezas comunes, portada, filtros, tablas de lista, fichas, bestiario,
-índices, búsqueda, biblioteca privada, pie, aviso, consulta rápida dentro de la Wikidot y, al
+índices, búsqueda, biblioteca privada, aviso, consulta rápida dentro de la Wikidot y, al
 final, los puntos de corte.
 
 - **Puntos de corte**: 760 px (móvil, el mismo de siempre), 899 px (índice lateral encima del
@@ -259,10 +288,22 @@ final, los puntos de corte.
     <p class="fdj-tirada"></p> <a class="fdj-t-abrir">Abrir en la Wikidot →</a></div>
 </div>
 
-<!-- Buscador Ctrl + K -->
-<div class="fdj-paleta"><div class="fdj-p-caja">
-  <label class="fdj-p-buscar"><span class="fdj-p-lupa">⌕</span><input type="search"></label>
-  <ul class="fdj-p-lista"><li aria-selected="true"><strong>…</strong> <span class="fdj-t-tag">…</span><small>…</small></li></ul>
+<!-- Buscador Ctrl + K (.fdj-p-con-ficha: desde 960 px, con vista previa a la derecha) -->
+<div class="fdj-paleta"><div class="fdj-p-caja fdj-p-con-ficha" role="dialog" aria-modal="true">
+  <div class="fdj-p-buscar"><label class="fdj-p-campo"><span class="fdj-p-lupa">⌕</span>
+    <input type="search" role="combobox" aria-controls="fdj-p-lista" aria-activedescendant="fdj-op-0"></label>
+    <button class="fdj-p-cerrar">Esc</button></div>
+  <div class="fdj-p-filtros" role="group"><button aria-pressed="true">Todo <b>12</b></button><button aria-pressed="false">Conjuros <b>5</b></button>…</div>
+  <div class="fdj-p-cuerpo">
+    <div class="fdj-p-col"><ul class="fdj-p-lista" id="fdj-p-lista" role="listbox">
+        <li class="fdj-p-grupo" aria-hidden="true">Conjuros <b>5</b></li>
+        <li class="fdj-p-op" role="option" id="fdj-op-0" aria-selected="true"><span class="fdj-p-tit"><strong><mark>Bola</mark> de <mark>fuego</mark></strong>
+          <span class="fdj-p-en">Fireball</span> <span class="fdj-t-tag">Conjuro</span></span><small>Evocación de nivel 3 · …</small></li>
+        <li class="fdj-p-op fdj-p-op-texto">…<span class="fdj-p-frag">…</span></li>   <!-- coincidencia dentro de un texto -->
+        <li class="fdj-p-op fdj-p-mas">Ver los 9 conjuros →</li></ul>
+      <div class="fdj-p-ayuda"><!-- sin texto: ayuda y ejemplos (.fdj-p-ejemplos button) --></div></div>
+    <aside class="fdj-p-ficha"><!-- vista previa: la misma ficha que la tarjeta emergente, o el apartado --></aside></div>
+  <p class="fdj-p-sr" aria-live="polite"><!-- cuenta para lectores de pantalla --></p>
   <footer class="fdj-p-pie"><span><kbd>↑</kbd><kbd>↓</kbd> elegir…</span><button class="fdj-p-ajuste">Fichas al pasar el ratón: sí (apagar)</button></footer>
 </div></div>
 ```
@@ -272,7 +313,28 @@ final, los puntos de corte.
 - En la propia Wikidot no se marca nada: allí la ficha emergente sale en los enlaces `a[data-wd]`.
 - Cada navegador recuerda si están apagadas: `localStorage` clave `fdj-consulta`.
 - Otras páginas pueden abrir el buscador con `window.FavorConsulta.abrir()`; al cerrarlo, el foco
-  vuelve al elemento que lo tenía antes.
+  vuelve al elemento que lo tenía antes. `window.FavorConsulta.buscar(texto)` devuelve los
+  resultados del motor (promesa); la página `#/buscar/…` de la Wikidot lo usa, así que las dos
+  ordenan igual.
+
+**Motor del buscador** (todo en el navegador, con `indice.json`; sin servidor):
+
+- Busca en el nombre en español, el nombre en inglés, el alias y la línea de resumen (escuela y
+  nivel, rareza, tipo y VD…). Cada palabra puede coincidir entera, por el principio, por la raíz
+  (`raiz()`: agarre ↔ agarrado, envenenada ↔ envenenado) o con una errata (`distancia()`, una letra
+  en palabras de 4 a 6 letras y dos desde 7). Los números deben coincidir exactos («evocación 3»).
+- No importa el orden de las palabras ni las tildes. Primero pesan el nombre completo y el principio
+  del nombre; los títulos de apartado (`h`) solo salen si su propio título coincide.
+- Prefijos de categoría: `conjuro:`, `monstruo:`, `objeto:`, `regla:`, `clase:`, `raza:`,
+  `trasfondo:`, `dote:` y `texto:` (también en plural, y `hechizo`, `criatura`, `bestiario`).
+  Las fichas de filtro hacen lo mismo con el ratón.
+- **Dentro de los textos**: con pocos resultados (o con «Buscar … dentro de todos los textos» o
+  `texto:`) carga los ocho JSON y busca en cada apartado; los cortes (`partesDe()`) usan las mismas
+  anclas que `anclarTitulos()` e `indice.py`, así que el resultado abre el apartado exacto.
+- Sin texto muestra los últimos abiertos (`localStorage` clave `fdj-consulta-recientes`, ocho como
+  máximo) y ejemplos. `Ctrl`/`⌘` + `Enter` abre en otra pestaña; la última fila lleva a `#/buscar/…`.
+- Todo lo que se pinta pasa por `esc()`; el resaltado (`resaltar()`) escapa letra por letra antes de
+  poner `<mark>`.
 
 ## 6. Datos (`data/*.json`)
 
@@ -296,8 +358,8 @@ dos marcas propias: enlaces internos `<a data-wd="conjuros:bola-de-fuego">` (tam
 
 ## 7. Lo que no se debe tocar (o solo con cuidado)
 
-1. **El pie con la atribución del SRD**: lo exige la licencia CC BY 4.0. Se puede cambiar su
-   aspecto, no quitarlo ni cambiar el texto.
+1. **Créditos del SRD**: el dueño decidió quitarlos de la página el 2026-12-20 (ver la sección 2).
+   No volver a ponerlos ni cambiarlos sin que él lo pida; el texto literal está en el historial de Git.
 2. **Los `id` y las anclas** (`#/cat/<id>`, `h-…`, `m-…`, `r-…`, `data-wd`): hay enlaces que dependen
    de ellos en todo el sitio.
 3. **`data/*.json` a mano**: se regeneran con `wikidot/herramientas/construir.py` (y `bestiario.py`,
@@ -320,7 +382,8 @@ dos marcas propias: enlaces internos `<a data-wd="conjuros:bola-de-fuego">` (tam
   pidió (2026-12-19), pasadas a tinta vino sobre fondo transparente; las láminas completas nunca se
   usan como fondo ni para simular botones.
 - Probar en 320, 390, 760, 768, 1024 y 1440 px de ancho, con la consola sin errores y sin desborde
-  horizontal; con el teclado (Tab, Intro, Escape) y con Ctrl + K.
+  horizontal; con el teclado (Tab, Intro, Escape) y con Ctrl + K (errata, orden de palabras,
+  inglés, prefijo `regla:`, búsqueda en los textos y vista previa desde 960 px).
 - Comprobar: `php -l` en los PHP tocados, `node --check` en los JS y las pruebas de humo
   (`php herramientas/pruebas/humo.php http://127.0.0.1:8080`).
 - Entrega: solo los archivos tocados, con sus rutas, más un `COMO-SUBIR.md` con pasos simples
