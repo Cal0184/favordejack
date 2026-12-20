@@ -667,7 +667,7 @@
             <div class="fdj-p-buscar"><label class="fdj-p-campo"><span class="fdj-p-lupa" aria-hidden="true">⌕</span>
                 <input type="search" placeholder="Conjuro, monstruo, objeto, regla… (también en inglés)" autocomplete="off" spellcheck="false"
                     role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="fdj-p-lista" aria-label="Buscar en el compendio de la Wikidot"></label>
-                <button type="button" class="fdj-p-cerrar" aria-label="Cerrar el buscador"><span class="fdj-p-cerrar-k" aria-hidden="true">Esc</span><span class="fdj-p-cerrar-x" aria-hidden="true">×</span></button></div>
+                <button type="button" class="fdj-p-cerrar" aria-label="Cerrar el buscador"><span class="fdj-p-cerrar-k" aria-hidden="true">Esc</span><span class="fdj-p-cerrar-x" aria-hidden="true">Cerrar</span></button></div>
             <div class="fdj-p-filtros" role="group" aria-label="Filtrar por categoría" hidden></div>
             <div class="fdj-p-cuerpo">
                 <div class="fdj-p-col"><ul class="fdj-p-lista" id="fdj-p-lista" role="listbox" aria-label="Resultados"></ul><div class="fdj-p-ayuda" hidden></div></div>
