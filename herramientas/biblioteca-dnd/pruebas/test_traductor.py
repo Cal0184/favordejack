@@ -69,7 +69,7 @@ class Proteccion(Base):
             "damage. DC 15 Strength saving throw. It costs 1,500 gp and weighs 20 lb. Range 80/320 ft.")
         c = e.contenido
         for esperado in ("30 pies", "+5 a impactar", "alcance 5 pies", "Impacto: 7 (2d6 + 3) de daño cortante",
-                         "CD 15 tirada de salvación de Fuerza", "1.500 po", "20 libras", "80/320 pies"):
+                         "Tirada de salvación de Fuerza CD 15", "1.500 po", "20 libras", "80/320 pies"):
             self.assertIn(esperado, c)
         self.assertEqual(avisos, [])
 

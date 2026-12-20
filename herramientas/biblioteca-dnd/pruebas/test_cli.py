@@ -53,7 +53,7 @@ class Ordenes(unittest.TestCase):
         salida = io.StringIO()
         with contextlib.redirect_stdout(salida):
             self.assertEqual(cli.main(["--config", self.config, "probar-motor"]), 0)
-        self.assertIn("CD 13 tirada de salvación de Sabiduría", salida.getvalue())
+        self.assertIn("tirada de salvación de Sabiduría CD 13", salida.getvalue())
         self.assertIn("50 po", salida.getvalue())
 
     def test_menu(self):

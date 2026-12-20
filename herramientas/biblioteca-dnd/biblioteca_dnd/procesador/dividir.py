@@ -46,6 +46,31 @@ def _renivelar(lineas: list[str]) -> list[str]:
     return salida
 
 
+def titulos_nivel_1(md: str) -> list[str]:
+    """Textos de los encabezados «# …» (fuera de los bloques de código)."""
+    salida, en_codigo = [], False
+    for l in md.split("\n"):
+        if l.startswith("```"):
+            en_codigo = not en_codigo
+        m = None if en_codigo else ENCABEZADO.match(l)
+        if m and len(m.group(1)) == 1:
+            salida.append(m.group(2))
+    return salida
+
+
+def bajar_encabezados(md: str) -> str:
+    """«# Sección» → «## Sección» (y así todos, hasta «######»): deja el «#» libre para el título."""
+    salida, en_codigo = [], False
+    for l in md.split("\n"):
+        if l.startswith("```"):
+            en_codigo = not en_codigo
+        m = None if en_codigo else ENCABEZADO.match(l)
+        if m:
+            l = "#" * min(len(m.group(1)) + 1, 6) + " " + m.group(2)
+        salida.append(l)
+    return "\n".join(salida)
+
+
 def quitar_marcas(md: str) -> tuple[str, str]:
     """Quita las marcas de página y devuelve (texto, primera página)."""
     primera = ""

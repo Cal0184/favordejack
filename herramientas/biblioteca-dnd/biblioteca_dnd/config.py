@@ -2,10 +2,12 @@
 
 El archivo config.toml vive junto a iniciar.bat. Si no existe, se crea copiando
 config.ejemplo.toml la primera vez. Cualquier clave que falte toma el valor por defecto.
+Un config.toml de una versión anterior se pone al día solo (actualizar_config), con copia.
 """
 from __future__ import annotations
 
 import copy
+import re
 import shutil
 import tomllib
 from pathlib import Path
@@ -114,7 +116,8 @@ DEFECTO: dict[str, Any] = {
         "reglas": [],
     },
     "traduccion": {
-        "motor": "argos",
+        # ollama (TranslateGemma 12B, predeterminado) · argos (opcional, sin tarjeta gráfica) · libretranslate · diccionario
+        "motor": "ollama",
         # «titulo» = «Bola de fuego (Fireball)» solo en el título; «primera» = también la primera
         # vez que aparece cada nombre en el texto; «siempre»; «nunca».
         "mostrar_original": "primera",
@@ -122,6 +125,10 @@ DEFECTO: dict[str, Any] = {
         "miles_con_punto": True,
         "reintentos": 2,
         "guardar_cada": 1,
+        # Frases de reglas con su traducción oficial (daño, salvaciones, pruebas, ataques) y nombres
+        # de campo («**Range:**» → «**Alcance:**»): el traductor no las toca.
+        "proteger_reglas": True,
+        "proteger_campos": True,
     },
     "motores": {
         "argos": {
@@ -135,13 +142,15 @@ DEFECTO: dict[str, Any] = {
         },
         "ollama": {
             "url": "http://localhost:11434",
-            "modelo": "translategemma:4b",
+            "modelo": "translategemma:12b",
             "estilo": "translategemma",
             "temperatura": 0.0,
+            "temperatura_reintento": 0.3,
             "contexto": 8192,
             "tiempo_espera": 600,
+            "mantener_cargado": "15m",
             "enmascarar_terminos": False,
-            "marcador": "⟦{n}⟧",
+            "marcador": "[{n}]",
         },
         "libretranslate": {
             "url": "http://localhost:5000",
@@ -152,7 +161,7 @@ DEFECTO: dict[str, Any] = {
         },
         "diccionario": {
             "enmascarar_terminos": True,
-            "marcador": "⟦{n}⟧",
+            "marcador": "[{n}]",
         },
     },
     "exportar": {
@@ -172,6 +181,74 @@ class ErrorConfig(Exception):
     pass
 
 
+VERSION_CONFIG = "1.2.0"
+BOM = b"\xef\xbb\xbf"
+# Marca que deja la puesta al día (y que ya trae config.ejemplo.toml): con ella no se vuelve a aplicar,
+# así que si después eliges Argos a propósito, se respeta.
+MARCA_CONFIG = f"# Versión de la configuración: {VERSION_CONFIG} (no borres esta línea)"
+MARCA_RE = re.compile(r"^\s*#\s*Versi[oó]n de la configuraci[oó]n:\s*(\d+)\.(\d+)", re.M)
+# Valores predeterminados antiguos que se cambian por los nuevos (si los cambiaste tú, se respetan).
+CAMBIOS_CONFIG = [
+    ("traduccion", "motor", "argos", "ollama"),
+    ("motores.ollama", "modelo", "translategemma:4b", "translategemma:12b"),
+    ("motores.ollama", "marcador", "⟦{n}⟧", "[{n}]"),
+    ("motores.diccionario", "marcador", "⟦{n}⟧", "[{n}]"),
+]
+COMENTARIOS_CONFIG = {
+    "# argos           = Argos Translate, sin conexión y gratis (recomendado; se instala con instalar.bat)":
+        "# argos           = Argos Translate, sin conexión y gratis (opcional; se instala con instalar.bat)",
+    "# ollama          = un modelo local en Ollama (mejor calidad; necesita un buen PC)":
+        "# ollama          = TranslateGemma 12B en Ollama (predeterminado; la mejor calidad, tarjeta de 12 GB)",
+    "# translategemma:4b (unos 3 GB, sirve en casi cualquier PC) · translategemma:12b (8 GB, mejor)":
+        "# translategemma:12b (8 GB, predeterminado) · translategemma:4b (unos 3 GB, para PC más modestos)",
+}
+
+
+def actualizar_config(ruta: Path) -> list[str]:
+    """Pone al día un config.toml de una versión anterior sin perder tus cambios ni tus comentarios:
+    solo cambia los valores que seguían siendo los predeterminados antiguos (Argos, translategemma:4b,
+    marcadores ⟦n⟧). Antes guarda una copia «config.toml.antes-1.2.0» y deja la línea MARCA_CONFIG
+    para no repetirlo nunca. Devuelve lo que cambió (la segunda vez, nada)."""
+    if not ruta.exists():
+        return []
+    bruto = ruta.read_bytes()
+    try:
+        texto = bruto.removeprefix(BOM).decode("utf-8")
+    except UnicodeDecodeError:
+        return []  # cargar() explica cómo guardarlo bien
+    marca = MARCA_RE.search(texto)
+    if marca and (int(marca[1]), int(marca[2])) >= tuple(int(x) for x in VERSION_CONFIG.split(".")[:2]):
+        return []
+    lineas = [x for x in texto.splitlines(keepends=True) if not MARCA_RE.match(x)]
+    seccion, hechos, tocado = "", [], False
+    for k, linea in enumerate(lineas):
+        cuerpo = linea.rstrip("\r\n")
+        fin = linea[len(cuerpo):]
+        m = re.match(r"^\s*\[([^\[\]]+)\]\s*(?:#.*)?$", cuerpo)
+        if m:
+            seccion = m[1].strip()
+            continue
+        if cuerpo.strip() in COMENTARIOS_CONFIG:
+            sangria = cuerpo[: len(cuerpo) - len(cuerpo.lstrip())]
+            lineas[k] = sangria + COMENTARIOS_CONFIG[cuerpo.strip()] + fin
+            tocado = True
+            continue
+        for sec, clave, viejo, nuevo in CAMBIOS_CONFIG:
+            if seccion != sec:
+                continue
+            m = re.match(rf"^(\s*{re.escape(clave)}\s*=\s*)([\"'])({re.escape(viejo)})\2(.*)$", cuerpo)
+            if m:
+                lineas[k] = f"{m[1]}{m[2]}{nuevo}{m[2]}{m[4]}{fin}"
+                hechos.append(f"[{sec}] {clave}: «{viejo}» → «{nuevo}»")
+    copia = ruta.with_name(f"{ruta.name}.antes-{VERSION_CONFIG}")
+    if not copia.exists():
+        shutil.copyfile(ruta, copia)
+    fin = "\r\n" if "\r\n" in texto else "\n"
+    cuerpo = MARCA_CONFIG + fin + "".join(lineas)
+    ruta.write_bytes((BOM if bruto.startswith(BOM) else b"") + cuerpo.encode("utf-8"))
+    return hechos or (["comentarios de los motores"] if tocado else [])
+
+
 def _mezclar(base: dict, extra: dict) -> dict:
     for clave, valor in extra.items():
         if isinstance(valor, dict) and isinstance(base.get(clave), dict):
@@ -188,6 +265,7 @@ class Config(dict):
         super().__init__(datos)
         self.base = base
         self.archivo = archivo
+        self.cambios: list[str] = []   # lo que actualizar_config cambió al cargar (para avisar una vez)
 
     def ruta(self, clave: str) -> Path:
         valor = Path(self["carpetas"][clave])
@@ -211,6 +289,7 @@ def cargar(archivo: str | Path | None = None, base: Path | None = None, crear: b
     ejemplo = base / "config.ejemplo.toml"
     if not ruta.exists() and crear and ejemplo.exists() and archivo is None:
         shutil.copyfile(ejemplo, ruta)
+    cambios = actualizar_config(ruta) if archivo is None else []
     datos = copy.deepcopy(DEFECTO)
     if ruta.exists():
         try:
@@ -225,6 +304,7 @@ def cargar(archivo: str | Path | None = None, base: Path | None = None, crear: b
     else:
         ruta = None
     cfg = Config(datos, base, ruta)
+    cfg.cambios = cambios
     validar(cfg)
     return cfg
 

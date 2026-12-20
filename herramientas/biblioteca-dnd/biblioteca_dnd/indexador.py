@@ -61,15 +61,9 @@ def _bs(html: str):
 
 
 def titulo_de_pagina(soup) -> str:
-    for sel in ("#page-title", "h1#page-title", "meta[property='og:title']"):
-        nodo = soup.select_one(sel)
-        if nodo:
-            t = nodo.get("content") if nodo.name == "meta" else nodo.get_text(" ", strip=True)
-            if t and t.strip():
-                return normalizar_espacios(t)
-    if soup.title and soup.title.string:
-        return normalizar_espacios(re.split(r"\s+[-|–]\s+", soup.title.string)[0])
-    return ""
+    """El mismo criterio que la fase 2 (nunca el nombre del sitio, «DND 5th Edition»)."""
+    from .procesador.html_md import titulo_html
+    return titulo_html(soup)
 
 
 def analizar_html(html: str, url_pagina: str, clasif: Clasificador) -> PaginaAnalizada:

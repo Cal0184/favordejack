@@ -146,7 +146,7 @@ def descargar(cfg, log: logging.Logger, categorias=None, origenes=None, limite: 
     log.info(f"  Espera {descargador.pausa:g} s entre páginas: unos "
              f"{formato_duracion(len(pendientes) * max(descargador.pausa, 0.5))} en total.")
     log.info("  Puedes cerrar la ventana o pulsar Ctrl+C cuando quieras: al volver, sigue donde iba.")
-    progreso = Progreso(len(pendientes), log)
+    progreso = Progreso(len(pendientes), log, unidad="páginas")
     try:
         for d in pendientes:
             html = descargador.obtener(d["url"], cache=False)

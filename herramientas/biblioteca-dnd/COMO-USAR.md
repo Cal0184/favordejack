@@ -11,10 +11,17 @@ Esta herramienta funciona **en tu PC con Windows 11**. No se sube al servidor de
    * Si no tienes Python, el instalador ofrece instalarlo (responde **S**). Si no puede, descárgalo de
      <https://www.python.org/downloads/windows/>, marca **«Add python.exe to PATH»** al instalar y vuelve
      a abrir `instalar.bat`.
-3. Responde **S** a las dos preguntas:
-   * «Instalar la lectura de PDF»;
-   * «Instalar el traductor Argos y su modelo» (descarga el modelo inglés→español una sola vez).
-4. Al final verás un resumen («Motor de traducción «argos»: listo…»). Pulsa una tecla para cerrar.
+3. Responde a las dos preguntas:
+   * «Instalar la lectura de PDF»: **S**;
+   * «Instalar el traductor opcional Argos»: **N** si tienes una tarjeta gráfica como la RTX 3060
+     (usarás Ollama, que traduce mejor); **S** solo si quieres una alternativa que funciona sin tarjeta
+     gráfica.
+4. Instala el traductor predeterminado, **Ollama** (gratis):
+   1. Descárgalo de <https://ollama.com> e instálalo. Queda abierto junto al reloj de Windows.
+   2. Abre una ventana de comandos (tecla Windows, escribe `cmd`, Enter) y escribe:
+      `ollama pull translategemma:12b`
+      Descarga el modelo una sola vez (varios GB; tarda un rato).
+5. Al final verás un resumen («Motor de traducción «ollama»: listo…»). Pulsa una tecla para cerrar.
 
 ## 2. Poner tus archivos
 
@@ -42,7 +49,7 @@ Doble clic en **`iniciar.bat`**:
   5. Hacer 2, 3 y 4 seguidas
   6. Ver estado
   7. Probar el traductor con un texto
-  8. Instalar el modelo de traducción (Argos, inglés→español)
+  8. Descargar el modelo del traductor opcional Argos (sin tarjeta gráfica)
   9. Abrir la carpeta «entrada»
  10. Abrir la carpeta «salida»
   0. Salir
@@ -59,8 +66,15 @@ Lo normal:
    Puedes cerrar la ventana cuando quieras: al volver a la opción 1 sigue con las que faltan. Las
    páginas quedan en `entrada\wikidot` y ya no dependes de que la wiki siga en línea.
 2. **Opción 5**: procesa, traduce y exporta todo lo que haya en `entrada`.
-   * La traducción puede tardar (un libro entero, horas). Puedes cerrar la ventana cuando quieras:
-     al volver a elegir la opción 3 o 5 sigue donde iba.
+   * La traducción puede tardar (un libro entero, horas). En pantalla verás cuántas lleva, la
+     velocidad, el tiempo que falta y a qué hora terminará más o menos. Puedes cerrar la ventana cuando
+     quieras: al volver a elegir la opción 3 o 5 sigue donde iba.
+   * En la **opción 3** puedes elegir:
+     * **Enter** = todas las que faltan;
+     * **D** = solo las que quedaron con avisos o errores (las repite con otra variación);
+     * un **número** = cuántas traducir ahora (por ejemplo `20` para probar);
+     * el **nombre de una entrada**, por ejemplo `spell:fireball`, para traducir solo esa y verla en
+       pantalla con sus avisos.
 3. **Opción 10**: abre `salida`. Ahí está `biblioteca-dnd-<fecha>.zip` y la carpeta `biblioteca`:
    * `INDICE.md`: el índice para leer (ábrelo con Obsidian o VS Code para navegar con los enlaces);
    * `markdown` y `json`: una entrada por archivo;
@@ -71,8 +85,11 @@ Lo normal:
 ## 4. Revisar la traducción
 
 * La **opción 6** dice cuántas entradas hay, cuántas están traducidas y cuántas tienen avisos.
-* Las entradas con avisos (por ejemplo, una cifra que no coincide) quedan marcadas «revisar».
-  La lista está en `registros\avisos-traduccion.md`.
+* Las entradas con avisos (por ejemplo, una cifra o un dado que no coincide, una distancia en pies
+  perdida o una tabla con filas de menos) quedan marcadas «revisar». La lista está en
+  `registros\avisos-traduccion.md`.
+* Para repetir **solo esas**: opción 3 → **D**. Si una oración sigue sin salir bien, queda en inglés
+  con su aviso (nunca a medias), para que la corrijas a mano.
 * Si una palabra sale mal siempre, agrégala a `diccionario\personal.json` (ver README.md, sección
   «Diccionario») y traduce de nuevo esa categoría: `iniciar.bat traducir --forzar --categoria conjuros`.
 
@@ -93,10 +110,11 @@ Solo cuando el Wikidot (PR #36) ya esté subido al servidor y su regla de aaPane
 ## 6. Otras cosas útiles
 
 * **Probar el traductor**: opción 7 (traduce un texto de ejemplo con dados, pies y CD).
-* **Mejor calidad con Ollama** (opcional, necesita un PC con buena tarjeta gráfica):
-  1. Instala Ollama desde <https://ollama.com>.
-  2. En una ventana de comandos: `ollama pull translategemma:4b`.
-  3. En `config.toml`, cambia `motor = "argos"` por `motor = "ollama"`.
+* **Usar Argos en vez de Ollama** (PC sin tarjeta gráfica): vuelve a ejecutar `instalar.bat`, responde
+  **S** al traductor Argos y, en `config.toml`, cambia `motor = "ollama"` por `motor = "argos"`. También
+  puedes elegirlo solo una vez: en la opción 3 escribe `argos` cuando pregunta el motor.
+* **PC con menos memoria gráfica** (8 GB o menos): `ollama pull translategemma:4b` y, en `config.toml`,
+  `modelo = "translategemma:4b"`.
 * **Sin internet**: si la opción 1 no puede conectarse, guarda la portada de dnd5e.wikidot.com con
   Ctrl+S y, en la opción 1 (pulsa **A** si ya tenías un índice), escribe la ruta de ese archivo.
 * **Empezar de cero**: borra las carpetas `trabajo` y `salida` (tus archivos de `entrada` no se tocan).

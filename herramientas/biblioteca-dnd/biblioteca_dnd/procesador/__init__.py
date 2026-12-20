@@ -20,13 +20,17 @@ from ..indexador import cargar_indice
 from ..modelo import Entrada
 from ..util import (ahora_iso, escribir_json, escribir_texto, leer_json, leer_texto, normalizar_espacios,
                     ruta_relativa, sha1_archivo, sha1_texto, slug)
-from .dividir import Parte, dividir
+from .dividir import Parte, bajar_encabezados, dividir, titulos_nivel_1
 from .html_md import Documento, convertir_html
 from .pdf import convertir_pdf
 from .texto import convertir_md, convertir_txt
 
 # Súbelo cuando cambie la conversión: así las entradas se regeneran solas al actualizar la herramienta.
-VERSION_PROCESADOR = 3
+# 4 = títulos de las páginas de la wiki (antes todas salían como «DND 5th Edition»).
+VERSION_PROCESADOR = 4
+
+# Nombres de sitio que nunca son el título de una entrada (además del que trae cada página).
+NOMBRES_DE_SITIO = {"dnd 5th edition", "dnd5e", "dnd 5e", "wikidot", "wikidot.com"}
 
 TIPOS = {".html": "html", ".htm": "html", ".xhtml": "html", ".md": "md", ".markdown": "md",
          ".txt": "txt", ".pdf": "pdf"}
@@ -53,6 +57,15 @@ def detectar_idioma(texto: str) -> str:
     en = sum(1 for p in palabras if p in PALABRAS_EN)
     es = sum(1 for p in palabras if p in PALABRAS_ES)
     return "es" if es > en * 1.2 else "en"
+
+
+def _simple(texto: str) -> str:
+    return normalizar_espacios(re.sub(r"[*_`\\]", "", texto or "")).casefold()
+
+
+def es_nombre_de_sitio(texto: str, sitio: str = "") -> bool:
+    t = normalizar_espacios(texto or "").casefold()
+    return bool(t) and (t in NOMBRES_DE_SITIO or (bool(sitio) and t == sitio.casefold()))
 
 
 def _reglas_para(rel: str, reglas: list[dict]) -> dict:
@@ -124,11 +137,16 @@ class Procesador:
     def construir(self, parte: Parte, doc: Documento, rel: str, reglas: dict, una_sola: bool,
                   usadas: set | None = None) -> Entrada:
         p = self.cfg["procesar"]
+        sitio = doc.meta.get("sitio", "")
         titulo = normalizar_espacios(reglas.get("titulo") or parte.titulo or doc.titulo or Path(rel).stem)
         url = doc.url if una_sola else ""
         pag, info = self._info_indice(url, titulo)
         if pag and not url:
             url = self.clasif.url_de_pagina(pag)
+        # Título que no sirve (vacío, el nombre del sitio o el del archivo): el del índice de la wiki.
+        generico = es_nombre_de_sitio(titulo, sitio) or titulo.casefold() == Path(rel).stem.casefold()
+        if generico and not reglas.get("titulo") and normalizar_espacios(info.get("titulo", "")):
+            titulo = normalizar_espacios(info["titulo"])
         # Subcarpetas de «entrada» (p. ej. «homebrew/conjuros»): la más interna manda en la categoría.
         carpetas = rel.split("/")[:-1]
         categoria = (reglas.get("categoria") or doc.meta.get("categoria") or info.get("categoria")
@@ -140,6 +158,17 @@ class Procesador:
             if origen == "oficial":
                 origen = p["origen_por_defecto"]
         md = parte.markdown
+        m = re.match(r"\s*#\s+(.+?)\s*(?:\n|$)", md)
+        if m and es_nombre_de_sitio(m.group(1), sitio):
+            md = md[m.end():].lstrip("\n")  # «# DND 5th Edition» no es el título de la entrada
+        if doc.es_wikidot and una_sola:
+            # Página de la wiki con secciones «#» («Class Features»): bajan un nivel y el título va arriba.
+            cuerpo = md
+            m = re.match(r"\s*#\s+(.+?)\s*(?:\n|$)", cuerpo)
+            if m and _simple(m.group(1)) == _simple(titulo):
+                cuerpo = cuerpo[m.end():]
+            if titulos_nivel_1(cuerpo):
+                md = f"# {titulo}\n\n{bajar_encabezados(cuerpo).lstrip()}"
         if not re.match(r"^\s*#\s", md):
             md = f"# {titulo}\n\n{md}"
         ident = self._id_libre(categoria, slug(pag if (pag and una_sola) else titulo), rel, usadas or set())

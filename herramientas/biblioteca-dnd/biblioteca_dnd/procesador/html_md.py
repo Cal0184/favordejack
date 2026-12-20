@@ -74,19 +74,72 @@ def _url_del_documento(soup: BeautifulSoup, html: str) -> str:
     return base["href"] if base else ""
 
 
-def _titulo(soup: BeautifulSoup) -> str:
-    nodo = soup.select_one("#page-title")
-    if nodo and nodo.get_text(strip=True):
-        return normalizar_espacios(nodo.get_text(" ", strip=True))
-    og = soup.select_one("meta[property='og:title']")
-    if og and og.get("content"):
+SEPARADOR_TITULO = r"\s+[-|–—]\s+"
+
+
+def nombre_sitio(soup: BeautifulSoup) -> str:
+    """Nombre del sitio («DND 5th Edition» en la cabecera de Wikidot). Nunca es el título de una página."""
+    og = soup.select_one("meta[property='og:site_name']")
+    if og and og.get("content", "").strip():
         return normalizar_espacios(og["content"])
-    h1 = soup.find("h1")
-    if h1 and h1.get_text(strip=True):
-        return normalizar_espacios(h1.get_text(" ", strip=True))
-    if soup.title and soup.title.string:
-        return normalizar_espacios(re.split(r"\s+[-|–]\s+", soup.title.string)[0])
+    for sel in ("#header h1", "#header .site-name", "#site-name"):
+        nodo = soup.select_one(sel)
+        if nodo and nodo.get_text(strip=True):
+            return normalizar_espacios(nodo.get_text(" ", strip=True))
     return ""
+
+
+def _sin_sitio(texto: str, sitio: str) -> str:
+    """«Fireball - DND 5th Edition» → «Fireball» (también «Sitio - Página»); el nombre del sitio solo → «»."""
+    texto = normalizar_espacios(texto or "")
+    if not sitio:
+        return texto
+    s = re.escape(sitio)
+    texto = re.sub(rf"(?:{SEPARADOR_TITULO}){s}$|^{s}(?:{SEPARADOR_TITULO})", "", texto, flags=re.I).strip()
+    return "" if texto.casefold() == sitio.casefold() else texto
+
+
+def _titulo(soup: BeautifulSoup) -> str:
+    """Título de la página: el de Wikidot (#page-title, o .page-title en dnd5e.wikidot.com), og:title,
+    el primer <h1> del contenido y el <title> sin el nombre del sitio (en Wikidot solo el <title>: allí los
+    <h1> son secciones). Nunca el <h1> de la cabecera del sitio ni el nombre del sitio:
+    por eso todas las páginas de la wiki salían como «DND 5th Edition»."""
+    sitio = nombre_sitio(soup)
+    for sel in ("#page-title", ".page-title", "meta[property='og:title']"):
+        nodo = soup.select_one(sel)
+        if nodo:
+            texto = nodo.get("content", "") if nodo.name == "meta" else nodo.get_text(" ", strip=True)
+            texto = _sin_sitio(texto, sitio)
+            if texto:
+                return texto
+
+    def de_h1() -> str:
+        for h1 in soup.find_all("h1"):
+            if h1.find_parent(id="header") or h1.find_parent(["header", "nav"]):
+                continue
+            texto = _sin_sitio(h1.get_text(" ", strip=True), sitio)
+            if texto:
+                return texto
+        return ""
+
+    def de_title() -> str:
+        if not (soup.title and soup.title.string):
+            return ""
+        texto = _sin_sitio(soup.title.string, sitio)
+        if texto and not sitio:  # sin nombre de sitio conocido: «Página - Sitio» es lo habitual
+            texto = normalizar_espacios(re.split(SEPARADOR_TITULO, texto)[0])
+        return texto
+
+    # En Wikidot los <h1> del contenido son secciones («Class Features»): sin título, mejor el del índice.
+    orden = (de_title,) if soup.select_one("#page-content") else (de_h1, de_title)
+    for buscar in orden:
+        texto = buscar()
+        if texto:
+            return texto
+    return ""
+
+
+titulo_html = _titulo
 
 
 # ---------------------------------------------------------------------------- conversión
@@ -390,6 +443,7 @@ def convertir_html(html: str, url_archivo: str = "", conservar_imagenes: bool = 
     soup = BeautifulSoup(html, "html.parser")
     url = _url_del_documento(soup, html) or url_archivo
     titulo = _titulo(soup)
+    sitio = nombre_sitio(soup)
     es_wikidot = bool(soup.select_one("#page-content")) and ("wikidot" in html[:20000].lower())
     etiquetas = [normalizar_espacios(a.get_text()) for a in soup.select(".page-tags a")
                  if a.get_text(strip=True) and not a.get_text(strip=True).startswith("system:")]
@@ -416,11 +470,12 @@ def convertir_html(html: str, url_archivo: str = "", conservar_imagenes: bool = 
     m = re.search(r"^\**\s*(?:Source|Fuente)\s*:?\s*\**\s*:?\s*(.+)$", md[:2000], re.M | re.I)
     if m:
         fuente = re.sub(r"[*_\[\]]|\(http[^)]*\)", "", m.group(1)).strip()
-    if not titulo:
+    if not titulo and not es_wikidot:  # en Wikidot el primer «#» es una sección, no el título
         m = re.search(r"^#\s+(.+)$", md, re.M)
-        titulo = m.group(1).strip() if m else ""
+        titulo = _sin_sitio(m.group(1), sitio) if m else ""
     return Documento(titulo=titulo, markdown=md, url=url if url.startswith("http") else "", fuente=fuente,
-                     etiquetas=etiquetas, migas=migas, es_wikidot=es_wikidot)
+                     etiquetas=etiquetas, migas=migas, meta={"sitio": sitio} if sitio else {},
+                     es_wikidot=es_wikidot)
 
 
 def es_url_http(url: str) -> bool:

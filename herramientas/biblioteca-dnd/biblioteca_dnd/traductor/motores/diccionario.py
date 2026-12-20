@@ -10,6 +10,7 @@ from .base import Motor
 
 class MotorDiccionario(Motor):
     nombre = "diccionario"
+    traduce = False
 
     def traducir(self, textos, glosario=None):
         return list(textos)

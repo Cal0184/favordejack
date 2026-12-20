@@ -12,6 +12,10 @@ class Motor:
     nombre = "base"
     # True en los modelos de lenguaje: entienden instrucciones y pares de marcadores en la frase.
     es_llm = False
+    # True durante una segunda oportunidad: los motores que pueden variar su salida (Ollama) lo hacen.
+    variar = False
+    # False en el motor «diccionario»: devuelve el inglés a propósito (no es un fallo).
+    traduce = True
 
     def __init__(self, cfg_motor: dict, general: dict, log: logging.Logger):
         self.cfg = cfg_motor

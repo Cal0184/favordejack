@@ -78,6 +78,10 @@ echo.
 echo ============================================================
 echo   Listo. Para usar la herramienta abre iniciar.bat
 echo   (la guia paso a paso esta en COMO-USAR.md)
+echo.
+echo   Traductor predeterminado: Ollama. Si aun no lo tienes:
+echo     1. Instalalo desde https://ollama.com
+echo     2. En una ventana de comandos: ollama pull translategemma:12b
 echo ============================================================
 echo.
 pause
@@ -91,9 +95,10 @@ echo  Sin ella solo se pueden leer HTML, Markdown y TXT.
 choice /c SN /m "Instalar la lectura de PDF"
 if not errorlevel 2 set "PDF=S"
 echo.
-echo  Traductor Argos: traduce en tu PC, sin internet y gratis.
-echo  Despues descarga el modelo ingles-espanol (una sola vez).
-choice /c SN /m "Instalar el traductor Argos y su modelo"
+echo  Traductor Argos (opcional): traduce en tu PC sin tarjeta grafica.
+echo  El traductor predeterminado es Ollama con translategemma:12b, que traduce
+echo  mejor con una tarjeta grafica como la RTX 3060. Si usaras Ollama, responde N.
+choice /c SN /m "Instalar el traductor opcional Argos y su modelo"
 if not errorlevel 2 set "ARGOS=S"
 exit /b 0
 
@@ -116,7 +121,7 @@ echo Descargando el modelo ingles-espanol ...
 if errorlevel 1 echo No se pudo descargar el modelo ahora. Mas tarde: menu, opcion 8.
 exit /b 0
 :argos_fallo
-echo No se pudo instalar el traductor Argos. Puedes usar Ollama (lee README.md).
+echo No se pudo instalar el traductor Argos. Puedes usar Ollama (lee COMO-USAR.md).
 exit /b 0
 
 rem --- Busca Python 3.11+ y deja en PY la orden que lo abre ---------------------

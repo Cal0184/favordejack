@@ -80,6 +80,7 @@ def a_formato_bonfyr(md: str) -> str:
             linea = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", linea)
             linea = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", linea)
             linea = re.sub(r"\*\*\*(.+?)\*\*\*", r"**\1**", linea)
+            linea = re.sub(r"~~(.+?)~~", r"\1", linea)
             linea = re.sub(r"(?<![\w\\])_(?=\S)(.+?)(?<=\S)_(?!\w)", r"*\1*", linea)
             linea = re.sub(r"</?(sup|sub)>", "", linea)
             if linea.lstrip().startswith("|"):
@@ -87,6 +88,11 @@ def a_formato_bonfyr(md: str) -> str:
             linea = re.sub(r"\\([\\`*_{}\[\]()#+\-.!|>~])", r"\1", linea)
         salida.append(linea)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(salida)).strip() + "\n"
+
+
+def sin_titulo(md: str) -> str:
+    """Quita el «# Título» del principio: «Mi biblioteca» ya muestra el nombre arriba de la ficha."""
+    return re.sub(r"\A\s*#\s[^\n]*\n*", "", md, count=1)
 
 
 def _recortar_bytes(texto: str, limite: int) -> str:
@@ -436,9 +442,10 @@ def _id_bonfyr(ident: str) -> str:
 
 def _exportar_bonfyr(carpeta: Path, registros: list[dict], autor: str, ahora: str) -> int:
     n = 0
+    usados: set[str] = set()
     for r in registros:
-        traduccion = a_formato_bonfyr(r["contenido"]) if r["traducida"] else ""
-        original = a_formato_bonfyr(r.get("contenido_original") or (r["contenido"] if not r["traducida"] else ""))
+        traduccion = a_formato_bonfyr(sin_titulo(r["contenido"])) if r["traducida"] else ""
+        original = a_formato_bonfyr(sin_titulo(r.get("contenido_original") or (r["contenido"] if not r["traducida"] else "")))
         trozos = _partir(traduccion, LIMITE_BONFYR) if traduccion else [""]
         notas = [f"Importado con Biblioteca D&D {__version__} el {ahora[:10]}."]
         if r["motor"]:
@@ -451,6 +458,11 @@ def _exportar_bonfyr(carpeta: Path, registros: list[dict], autor: str, ahora: st
         base = _id_bonfyr(r["id"])
         for k, trozo in enumerate(trozos, 1):
             ident = base if len(trozos) == 1 else f"{base[:110]}-{k}"
+            extra = 2
+            while f"{r['categoria']}/{ident}" in usados:   # ids únicos por categoría
+                ident = f"{(base if len(trozos) == 1 else base[:110] + '-' + str(k))[:112]}-x{extra}"
+                extra += 1
+            usados.add(f"{r['categoria']}/{ident}")
             titulo = r["titulo"] if len(trozos) == 1 else f"{r['titulo']} ({k}/{len(trozos)})"
             datos = {
                 "id": ident, "cat": r["categoria"], "n": titulo[:160], "en": r["titulo_original"][:160],

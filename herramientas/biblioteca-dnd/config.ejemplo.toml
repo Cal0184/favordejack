@@ -1,3 +1,4 @@
+# Versión de la configuración: 1.2.0 (no borres esta línea)
 # =============================================================================
 #  Biblioteca D&D 5e · configuración
 # =============================================================================
@@ -71,11 +72,12 @@ eliminar_selectores = []
 #  Fase 3 · Traducción
 # -----------------------------------------------------------------------------
 [traduccion]
-# argos           = Argos Translate, sin conexión y gratis (recomendado; se instala con instalar.bat)
-# ollama          = un modelo local en Ollama (mejor calidad; necesita un buen PC)
+# ollama          = TranslateGemma 12B en Ollama (predeterminado; la mejor calidad, tarjeta de 12 GB)
+#                   Instala Ollama (https://ollama.com) y ejecuta una vez: ollama pull translategemma:12b
+# argos           = Argos Translate, sin conexión y gratis (opcional; se instala con instalar.bat)
 # libretranslate  = un servidor LibreTranslate en tu PC
 # diccionario     = solo cambia los términos del diccionario (para probar)
-motor = "argos"
+motor = "ollama"
 # Nombres originales junto a la traducción («Bola de fuego (Fireball)»):
 # "titulo" = solo en el título · "primera" = también la primera vez que aparece cada
 # nombre en el texto · "siempre" · "nunca" (el título lo lleva siempre)
@@ -83,6 +85,8 @@ mostrar_original = "primera"
 verificar_cifras = true      # avisa si la traducción no tiene las mismas cifras que el original
 miles_con_punto = true       # 1,000 → 1.000
 reintentos = 2
+proteger_reglas = true       # daño, salvaciones, pruebas y ataques con su traducción oficial
+proteger_campos = true       # «**Range:**» → «**Alcance:**», «Self» → «Personal»…
 
 [motores.argos]
 paquete = "translate-en_es"
@@ -95,15 +99,17 @@ marcador = "[{n}]"
 
 [motores.ollama]
 url = "http://localhost:11434"
-# translategemma:4b (unos 3 GB, sirve en casi cualquier PC) · translategemma:12b (8 GB, mejor)
+# translategemma:12b (8 GB, predeterminado) · translategemma:4b (unos 3 GB, para PC más modestos)
 # Otro modelo (qwen3, gemma3, llama3…): cambia también estilo = "general".
-modelo = "translategemma:4b"
+modelo = "translategemma:12b"
 estilo = "translategemma"
 temperatura = 0.0
+temperatura_reintento = 0.3  # «traducir --defectuosas»: algo de variación para no repetir el mismo fallo
 contexto = 8192
 tiempo_espera = 600
+mantener_cargado = "15m"     # cuánto tiempo deja Ollama el modelo en la tarjeta gráfica tras la última frase
 enmascarar_terminos = false  # el modelo recibe los términos del diccionario como instrucciones
-marcador = "⟦{n}⟧"
+marcador = "[{n}]"
 
 [motores.libretranslate]
 url = "http://localhost:5000"
@@ -114,7 +120,7 @@ marcador = "[{n}]"
 
 [motores.diccionario]
 enmascarar_terminos = true
-marcador = "⟦{n}⟧"
+marcador = "[{n}]"
 
 # -----------------------------------------------------------------------------
 #  Fase 4 · Exportación

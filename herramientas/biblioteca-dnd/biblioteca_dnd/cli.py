@@ -7,8 +7,10 @@ Sin argumentos abre un menú. También acepta órdenes (útil para automatizar):
   iniciar.bat descargar [--categoria clases …] [--origen oficial|homebrew|ua] [--limite N] [--forzar]
                                       guarda en tu PC el texto de las páginas del índice
   iniciar.bat procesar [--forzar]
-  iniciar.bat traducir [--motor argos|ollama|libretranslate|diccionario] [--forzar] [--limite N]
+  iniciar.bat traducir [--motor ollama|argos|libretranslate|diccionario] [--forzar] [--limite N]
                        [--categoria conjuros --categoria dotes …]
+                       [--defectuosas]              solo las entradas con avisos o error
+                       [--entrada spell:fireball]   solo esa entrada (muestra el resultado)
   iniciar.bat exportar [--sin-zip]
   iniciar.bat todo [--indexar] [--descargar] [--motor …] [--sin-zip]      fases 2, 3 y 4 seguidas
   iniciar.bat estado
@@ -133,7 +135,8 @@ def cmd_procesar(cfg, log, args) -> int:
 
 def cmd_traducir(cfg, log, args) -> int:
     from .traductor import traducir
-    r = traducir(cfg, log, motor=args.motor, forzar=args.forzar, limite=args.limite, categorias=args.categoria)
+    r = traducir(cfg, log, motor=args.motor, forzar=args.forzar, limite=args.limite, categorias=args.categoria,
+                 defectuosas=getattr(args, "defectuosas", False), entradas=getattr(args, "entrada", None))
     return 1 if r.get("error") else 0  # motor no disponible o entradas con error
 
 
@@ -221,7 +224,8 @@ def lineas_estado(cfg) -> list[str]:
             pendientes += 1
             errores += bool(datos and datos.get("estado") == "error")
     l.append(f"Traducidas: {hechas} ({avisos} con avisos para revisar) · pendientes: {pendientes}"
-             + (f" ({errores} con error)" if errores else ""))
+             + (f" ({errores} con error)" if errores else "")
+             + (" · para repetir solo las defectuosas: opción 3 → D" if avisos or errores else ""))
     salida = cfg.ruta("salida")
     zips = sorted(salida.glob("*.zip"), key=lambda p: p.stat().st_mtime) if salida.exists() else []
     l.append(f"Última exportación: {zips[-1].name}" if zips else "Exportación: todavía no (opción 4)")
@@ -325,10 +329,14 @@ def crear_parser() -> argparse.ArgumentParser:
     s.add_argument("--forzar", action="store_true", help="vuelve a procesar también los archivos sin cambios")
 
     s = sub.add_parser("traducir", help="fase 3: traduce las entradas al español")
-    s.add_argument("--motor", help="argos, ollama, libretranslate o diccionario")
+    s.add_argument("--motor", help="ollama, argos, libretranslate o diccionario")
     s.add_argument("--forzar", action="store_true", help="vuelve a traducir también lo ya traducido")
     s.add_argument("--limite", type=int, default=0, help="traduce como mucho N entradas en esta pasada")
     s.add_argument("--categoria", action="append", choices=CATEGORIAS, help="solo esta categoría (se puede repetir)")
+    s.add_argument("--defectuosas", action="store_true",
+                   help="solo las entradas con avisos o error (se vuelven a pedir al motor lo que falló)")
+    s.add_argument("--entrada", action="append",
+                   help="solo esta entrada: página de la wiki (spell:fireball), clave o título; se puede repetir")
 
     s = sub.add_parser("exportar", help="fase 4: JSON, Markdown, SQLite, MariaDB, «Mi biblioteca» y ZIP")
     s.add_argument("--sin-zip", action="store_true", help="no crear los ZIP")
@@ -353,8 +361,50 @@ def crear_parser() -> argparse.ArgumentParser:
     return p
 
 
+def avisar_cambios(cfg) -> None:
+    """Una vez, tras poner al día un config.toml antiguo."""
+    if cfg.cambios:
+        print(f"Tu config.toml se puso al día para la versión {__version__} "
+              f"(copia del anterior: config.toml.antes-1.2.0):")
+        for c in cfg.cambios:
+            print(f"  · {c}")
+        cfg.cambios = []
+
+
+V3 = ("bonfyr_v3.py", "Menu-V3.bat", "Probar-V3.bat")
+
+
+def retirar_complemento_v3(base: Path) -> list[str]:
+    """El complemento V3 ya está dentro del programa: sus archivos se apartan (no se borran) a
+    «complemento-v3-retirado/» para que solo quede iniciar.bat. Usarlo encima de esta versión fallaría."""
+    presentes = [n for n in V3 if (base / n).is_file()]
+    if not presentes:
+        return []
+    destino = base / "complemento-v3-retirado"
+    destino.mkdir(exist_ok=True)
+    movidos = []
+    for nombre in presentes:
+        final = destino / nombre
+        if final.exists():
+            final = destino / f"{Path(nombre).stem}-{os.getpid()}{Path(nombre).suffix}"
+        try:
+            (base / nombre).replace(final)
+            movidos.append(nombre)
+        except OSError:
+            pass
+    return movidos
+
+
+def _parcheado() -> bool:
+    """¿Lo abrió Menu-V3.bat (el complemento cambia las piezas del programa por las suyas)?"""
+    from . import procesador, traductor
+    return (traductor.Traductor.__name__ != "Traductor" or traductor.Protector.__name__ != "Protector"
+            or procesador.Procesador.__name__ != "Procesador")
+
+
 def ejecutar(orden: str, args, cfg=None) -> int:
     cfg = cfg or (cargar(args.config) if args.config else cargar())
+    avisar_cambios(cfg)
     log = crear_registro(cfg.carpeta("registros"), orden, getattr(args, "detallado", False))
     try:
         return ORDENES[orden](cfg, log, args)
@@ -387,7 +437,7 @@ def _preguntar(texto: str, defecto: str = "") -> str:
 def _args(**valores) -> argparse.Namespace:
     base = dict(config=None, detallado=False, desde_archivo=None, profundidad=None, limite=0, forzar=False,
                 motor=None, categoria=None, origen=None, sin_zip=False, indexar=False, descargar=False, texto=None,
-                accion=None, ruta=None)
+                accion=None, ruta=None, defectuosas=False, entrada=None)
     base.update(valores)
     return argparse.Namespace(**base)
 
@@ -437,6 +487,7 @@ def menu(args) -> int:
             print(f"\nError en la configuración: {e}")
             _preguntar("Corrige config.toml y pulsa Enter para reintentar (o cierra la ventana)… ")
             continue
+        avisar_cambios(cfg)
         print()
         print("=" * 64)
         print(f"  Biblioteca D&D 5e · herramienta local {__version__}")
@@ -448,7 +499,7 @@ def menu(args) -> int:
         print("  5. Hacer 2, 3 y 4 seguidas")
         print("  6. Ver estado")
         print("  7. Probar el traductor con un texto")
-        print("  8. Instalar el modelo de traducción (Argos, inglés→español)")
+        print("  8. Descargar el modelo del traductor opcional Argos (sin tarjeta gráfica)")
         print("  9. Abrir la carpeta «entrada»")
         print(" 10. Abrir la carpeta «salida»")
         print("  0. Salir")
@@ -462,11 +513,19 @@ def menu(args) -> int:
         elif opcion == "2":
             ejecutar("procesar", _args(detallado=args.detallado), cfg)
         elif opcion in ("3", "5"):
-            motor = _preguntar(f"Motor (Enter = {motor_cfg}; otros: argos, ollama, libretranslate, diccionario): ", motor_cfg)
+            motor = _preguntar(f"Motor (Enter = {motor_cfg}; otros: ollama, argos, libretranslate, diccionario): ", motor_cfg)
             if opcion == "3":
-                limite = _preguntar("¿Cuántas entradas? (Enter = todas las pendientes): ", "0")
-                ejecutar("traducir", _args(motor=motor, limite=int(limite) if limite.isdigit() else 0,
-                                           detallado=args.detallado), cfg)
+                resp = _preguntar("Enter = todas las pendientes · D = solo las defectuosas (con avisos o error) · "
+                                  "un número = cuántas · o el nombre de una entrada para probarla (p. ej. spell:fireball): ")
+                if resp.lower() in ("d", "defectuosas"):
+                    valores = dict(defectuosas=True)
+                elif resp.isdigit():
+                    valores = dict(limite=int(resp))
+                elif resp:
+                    valores = dict(entrada=[resp])
+                else:
+                    valores = {}
+                ejecutar("traducir", _args(motor=motor, detallado=args.detallado, **valores), cfg)
             else:
                 ejecutar("todo", _args(motor=motor, detallado=args.detallado), cfg)
         elif opcion == "4":
@@ -497,7 +556,17 @@ def menu(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     preparar_consola()
+    if _parcheado():
+        print("Esta versión ya trae dentro las mejoras del complemento V3. Abre iniciar.bat "
+              "(Menu-V3.bat y Probar-V3.bat ya no hacen falta: para probar una entrada, opción 3 y escribe spell:fireball).")
+        return 2
     args = crear_parser().parse_args(argv)
+    from .config import BASE
+    base = Path(args.config).expanduser().resolve().parent if args.config else BASE
+    movidos = retirar_complemento_v3(base)
+    if movidos:
+        print(f"El complemento V3 ya está dentro del programa: aparté {', '.join(movidos)} en la carpeta "
+              "«complemento-v3-retirado» (puedes borrarla). Desde ahora solo hace falta iniciar.bat.")
     if not args.orden:
         try:
             return menu(args)

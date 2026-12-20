@@ -12,7 +12,7 @@ es gratuita y no usa servicios de pago.
 | 1 | `indexar` | Lee la navegación pública de dnd5e.wikidot.com y crea un índice JSON con nombres, categorías, subcategorías, enlaces, relaciones y duplicados. Separa oficial, Homebrew y Unearthed Arcana, y excluye las reglas de 2024. |
 | 1 | `descargar` | Guarda en tu PC el texto de las páginas del índice (todas, o por categoría y origen) en `entrada/wikidot/`, para que la biblioteca no dependa de la wiki: las clases quedan con sus subclases dentro de tu biblioteca. |
 | 2 | `procesar` | Importa los HTML, Markdown, TXT y PDF que copies en `entrada/`. Quita publicidad y menús, conserva tablas, encabezados, listas y referencias, y escribe una entrada Markdown por tema. |
-| 3 | `traducir` | Traduce las entradas con un motor local (Argos, Ollama o LibreTranslate) y el diccionario de D&D 5e. Conserva cifras, dados, CD y distancias en pies, deja el nombre original junto a la traducción y se puede cortar y retomar. |
+| 3 | `traducir` | Traduce las entradas con un motor local (por defecto Ollama con `translategemma:12b`; Argos y LibreTranslate como alternativa) y el diccionario de D&D 5e. Conserva cifras, dados, CD y distancias en pies, traduce las frases de reglas con la forma oficial, deja el nombre original junto a la traducción, muestra velocidad y tiempo restante, se puede cortar y retomar, y permite repetir solo las entradas con avisos. |
 | 4 | `exportar` | Genera Markdown y JSON, índice maestro, enlaces internos, SQLite (con búsqueda de texto), SQL para MariaDB, el formato de «Mi biblioteca» del Wikidot de Bonfyr y los ZIP. |
 
 ## Instalación
@@ -21,7 +21,10 @@ es gratuita y no usa servicios de pago.
 2. Doble clic en **`instalar.bat`**. Crea el entorno `.venv` dentro de esta carpeta e instala:
    * básico: `requests`, `beautifulsoup4` ([requirements.txt](requirements.txt));
    * PDF (opcional): `pymupdf4llm` + `pypdf` ([requirements-pdf.txt](requirements-pdf.txt));
-   * traductor Argos (opcional): `ctranslate2` + `sentencepiece` ([requirements-argos.txt](requirements-argos.txt)) y el modelo inglés→español.
+   * traductor Argos (opcional, para PC sin tarjeta gráfica): `ctranslate2` + `sentencepiece` ([requirements-argos.txt](requirements-argos.txt)) y el modelo inglés→español.
+
+   El traductor predeterminado es **Ollama** (aparte, desde <https://ollama.com>) con el modelo
+   `translategemma:12b`: después de instalar Ollama, en una ventana de comandos, `ollama pull translategemma:12b`.
 
    `instalar.bat /todo` instala todo sin preguntar; `instalar.bat /minimo` solo lo básico.
 3. Doble clic en **`iniciar.bat`** para abrir el menú.
@@ -37,7 +40,8 @@ Sin argumentos, `iniciar.bat` abre un menú. También acepta órdenes:
 iniciar.bat indexar [--desde-archivo portada.html] [--profundidad 1|2|3] [--limite N]
 iniciar.bat descargar [--categoria clases …] [--origen oficial|homebrew|ua] [--limite N] [--forzar]
 iniciar.bat procesar [--forzar]
-iniciar.bat traducir [--motor argos|ollama|libretranslate|diccionario] [--forzar] [--limite N] [--categoria conjuros]
+iniciar.bat traducir [--motor ollama|argos|libretranslate|diccionario] [--forzar] [--limite N] [--categoria conjuros]
+                     [--defectuosas] [--entrada spell:fireball]
 iniciar.bat exportar [--sin-zip]
 iniciar.bat todo [--indexar] [--descargar] [--motor …] [--sin-zip]      (fases 2, 3 y 4 seguidas)
 iniciar.bat estado
@@ -125,8 +129,8 @@ Cada entrada es un Markdown con cabecera de metadatos (`id`, `titulo`, `categori
 
 | Motor | Calidad | Requisitos |
 |---|---|---|
-| `argos` (por defecto) | Buena para reglas | Sin internet. CTranslate2 + modelo de Argos (`iniciar.bat modelos instalar`, o copia un `.argosmodel` a `modelos/`). No necesita PyTorch. |
-| `ollama` | La mejor | [Ollama](https://ollama.com) instalado y un modelo, por ejemplo `ollama pull translategemma:4b` (o `:12b` si tu tarjeta gráfica tiene 8 GB o más). Otros modelos con `estilo = "general"`. |
+| `ollama` (por defecto) | La mejor | [Ollama](https://ollama.com) instalado y `ollama pull translategemma:12b` (pide una tarjeta gráfica de unos 10–12 GB, por ejemplo una RTX 3060 de 12 GB). Con menos memoria, `translategemma:4b`. Otros modelos con `estilo = "general"`. |
+| `argos` (opcional) | Buena para reglas | Sin tarjeta gráfica ni internet. CTranslate2 + modelo de Argos (menú 8, `iniciar.bat modelos instalar`, o copia un `.argosmodel` a `modelos/`). No necesita PyTorch. |
 | `libretranslate` | Como Argos | Un servidor LibreTranslate en tu PC (`url` en `config.toml`). |
 | `diccionario` | Solo términos | Para probar el resto del proceso. |
 
@@ -137,13 +141,51 @@ Antes de traducir, lo que el traductor no debe cambiar se reemplaza por marcador
 * dados (`2d6 + 3`, `7 (2d6)`), `+5 to hit` → `+5 a impactar`, `DC 15` → `CD 15`, `AC 18` → `CA 18`;
 * distancias en pies: `30 feet` / `30 ft.` → `30 pies`, `range 80/320 ft.` → `alcance 80/320 pies`;
 * monedas: `50 gp` → `50 po` (pc, pp, pe, po, ppt), libras, millas;
-* niveles: `3rd-level evocation` → `evocación de nivel 3`, `2nd-level spell slot` → `espacio de conjuro de nivel 2`;
+* niveles: `3rd-level evocation` → `evocación de nivel 3`, `2nd-level spell slot` → `espacio de conjuro de nivel 2`,
+  `a spell slot of 4th level or higher` → `un espacio de conjuro de nivel 4 o superior`,
+  `for each slot level above 3rd` → `por cada nivel del espacio de conjuro por encima del nivel 3`;
+* áreas y medidas: `20-foot-radius sphere` → `esfera de 20 pies de radio`, `15-foot cone` → `cono de 15 pies`,
+  `10 feet high` → `10 pies de altura` (también radio, diámetro, profundidad, longitud, ancho, grosor y lado),
+  `within 30 feet` → `a 30 pies o menos`;
+* tiempos: `1 action`, `1 bonus action`, `10 minutes`, `1 round` → `1 acción`, `1 acción adicional`, `10 minutos`, `1 asalto`;
+* frases de reglas (`proteger_reglas = true`): `8d6 fire damage` → `8d6 de daño de fuego`,
+  `DC 15 Dexterity saving throw` → `tirada de salvación de Destreza CD 15`, `DC 13 Wisdom (Perception) check` →
+  `prueba de Sabiduría (Percepción) CD 13`, `half as much damage on a successful one`, `spell save DC`,
+  `temporary hit points`, `melee weapon attack`…;
+* rótulos de las fichas (`proteger_campos = true`): `**Casting Time:** 1 action` → `**Tiempo de lanzamiento:** 1 acción`,
+  `Range`, `Components`, `Duration`, `At Higher Levels`, `Prerequisite`… y valores como `Self`, `Touch` o `Instantaneous`;
 * código, HTML, direcciones, imágenes y enlaces;
 * los términos y nombres del diccionario.
 
-Después se corrigen los artículos según el género del término («una tirada de salvación»), y se
-comprueba que el texto traducido tenga **las mismas cifras** que el original; si no, la entrada queda
-marcada `revisar: true` y el aviso va a `registros/avisos-traduccion.md`.
+Las reglas propias de `diccionario/mecanicas.json` se aplican **antes** que las incorporadas, así que
+mandan sobre ellas.
+
+Después se corrigen los artículos según el género del término («una tirada de salvación»).
+
+### Validación y recuperación
+
+* Si el traductor pierde, repite o cambia un marcador, o devuelve el texto en inglés, el párrafo se
+  traduce **oración por oración** (primero con marcadores, después con una protección más simple y por
+  último sin protección, comprobando cifras, dados y pies). Una oración que no sale bien queda en inglés
+  con un aviso, nunca a medias.
+* Cada entrada se compara con el original: **mismas cifras y dados**, ninguna distancia en pies perdida,
+  nada pasado a metros, y el mismo número de encabezados, elementos de lista y filas de tabla. Si algo no
+  coincide, la entrada queda marcada `revisar: true` y el aviso va a `registros/avisos-traduccion.md`.
+* Se corrige el Markdown que rompen los traductores: saltos de línea dentro de una celda o un título,
+  `|` sueltos en tablas, viñetas o `#` añadidos.
+
+### Repetir solo las defectuosas y probar una entrada
+
+* `iniciar.bat traducir --defectuosas` (menú 3 → **D**) traduce otra vez **solo** las entradas con avisos
+  o errores, con una variación del motor para que no salga lo mismo.
+* `iniciar.bat traducir --entrada spell:fireball` (menú 3 → escribe el nombre) traduce una sola entrada y
+  la muestra con sus avisos. Sirve la clave, el id, el final de la dirección de la wiki o el título.
+
+### Progreso
+
+Mientras traduce muestra cuántas lleva, las palabras por minuto, el tiempo que falta y la hora
+aproximada de término («1.234 palabras/min · quedan ~2 h 10 min (hacia las 23:40)»). La descarga de la
+fase 1 muestra lo mismo en páginas.
 
 Los nombres se muestran con el original: el título como «Bola de fuego (Fireball)» y, según
 `mostrar_original`, también la primera vez que aparece cada nombre en el texto.
@@ -152,7 +194,8 @@ Los nombres se muestran con el original: el título como «Bola de fuego (Fireba
 
 Cada frase traducida se guarda al momento en `trabajo/memoria-traduccion.sqlite`. Si cierras la
 ventana o pulsas Ctrl+C, vuelve a ejecutar `traducir` y sigue donde iba. Las entradas ya traducidas y
-sin cambios se saltan (`--forzar` para repetirlas). Cambiar de motor o de modelo traduce de nuevo.
+sin cambios se saltan (`--forzar` para repetirlas). Cambiar de motor, de modelo, del diccionario o de las
+opciones de `[traduccion]` traduce de nuevo.
 
 ### Diccionario
 
@@ -232,19 +275,37 @@ importar el archivo. Para pruebas locales sirve importarlo directo en una base v
 explica cada opción. Las más útiles:
 
 * `procesar.dividir_nivel` y las reglas `[[procesar.reglas]]` por archivo o carpeta;
-* `traduccion.motor` y `traduccion.mostrar_original`;
-* `motores.ollama.modelo`;
+* `traduccion.motor` (por defecto `ollama`), `traduccion.mostrar_original`, `proteger_reglas` y `proteger_campos`;
+* `motores.ollama.modelo` (por defecto `translategemma:12b`), `temperatura_reintento` (variación al repetir
+  las defectuosas) y `mantener_cargado` (cuánto tiempo deja Ollama el modelo en la tarjeta gráfica).
 * `exportar.*` para activar o desactivar SQLite, MariaDB, «Mi biblioteca» y ZIP.
 
 ## Problemas frecuentes
 
 | Problema | Solución |
 |---|---|
-| «Falta el modelo inglés→español» | Menú 8, o descarga el `.argosmodel` desde el índice de Argos y usa `modelos desde-archivo RUTA`. |
+| «Ollama no responde» | Abre Ollama (queda junto al reloj de Windows) y comprueba en una ventana de comandos que `ollama list` responda. |
+| «Ollama no tiene el modelo…» | En una ventana de comandos: `ollama pull translategemma:12b` (se descarga una sola vez). |
+| Ollama va muy lento | El modelo no cabe en la tarjeta gráfica: cierra juegos o programas pesados, o usa `translategemma:4b`. |
+| «Falta el modelo inglés→español» (Argos) | Menú 8, o descarga el `.argosmodel` desde el índice de Argos y usa `modelos desde-archivo RUTA`. |
 | Un PDF sale vacío | Es un PDF escaneado (imágenes). Activa `pdf_ocr` (necesita Tesseract) o usa otro archivo. |
-| Muchos avisos «cifras distintas» | Revisa esas entradas en `trabajo/traducidas`; con Ollama suelen ser menos. |
+| Muchos avisos «cifras distintas» | Revisa esas entradas en `trabajo/traducidas` y repítelas con menú 3 → D. |
 | No se puede borrar `salida/biblioteca` | Cierra los archivos abiertos de esa carpeta (Excel, visor de SQLite…) y vuelve a exportar. |
 | El texto se ve con símbolos raros | Abre los archivos como UTF-8 (VS Code, Obsidian o el Bloc de notas de Windows 11 lo hacen solo). |
+
+## Cambios de la versión 1.2.0
+
+* Integra las mejoras del complemento V3 (ya no hace falta `bonfyr_v3.py`, `Menu-V3.bat` ni
+  `Probar-V3.bat`; si están en la carpeta, `iniciar.bat` los mueve a `complemento-v3-retirado/`).
+* Ollama con `translategemma:12b` es el motor predeterminado; Argos sigue como opción.
+* Marcadores `[1]` en vez de `⟦1⟧`, más mecánicas protegidas, rótulos de fichas y frases de reglas.
+* El título de las páginas de la wiki ya no sale como «DND 5th Edition»: se toma de la página o del índice.
+* Recuperación por oraciones, validaciones de dados, pies y estructura, y repetir solo las defectuosas.
+* Progreso con velocidad y tiempo restante.
+* «Mi biblioteca»: sin el título repetido dentro del texto e ids únicos por categoría.
+* `config.toml` se actualiza solo y **una sola vez** (copia previa en `config.toml.antes-1.2.0`; la línea
+  «Versión de la configuración» lo recuerda): cambia el motor, el modelo y los marcadores únicamente si
+  seguían con los valores antiguos por defecto, y no toca lo demás. Si después eliges Argos, se respeta.
 
 ## Desarrollo
 
@@ -255,7 +316,7 @@ biblioteca_dnd/
   clasificacion.py  categoría, origen (oficial/homebrew/UA) y reglas de 2024
   indexador.py      fase 1
   procesador/       fase 2 (html_md, pdf, texto, dividir)
-  traductor/        fase 3 (markdown_seg, proteccion, verificacion, memoria, motores/)
+  traductor/        fase 3 (markdown_seg, proteccion, oraciones, verificacion, memoria, motores/)
   exportador.py     fase 4
   glosario.py       diccionario
   modelos.py        descarga de modelos de Argos

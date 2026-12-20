@@ -1,8 +1,9 @@
 """Motor «ollama»: un modelo de lenguaje local con Ollama (https://ollama.com, gratis).
 
-Por defecto usa TranslateGemma (modelo de Google para traducir, con su plantilla oficial).
-Instala Ollama y descarga el modelo una vez:  ollama pull translategemma:4b
-(«translategemma:12b» traduce mejor si tu tarjeta gráfica tiene 12 GB o más).
+Es el motor predeterminado: TranslateGemma 12B (modelo de Google para traducir, con su plantilla
+oficial), que cabe en una tarjeta gráfica de 12 GB. Instala Ollama y descarga el modelo una vez:
+    ollama pull translategemma:12b
+(«translategemma:4b» ocupa unos 3 GB y sirve en PC más modestos, con algo menos de calidad).
 Con estilo = "general" sirve cualquier otro modelo (qwen, gemma, llama…): recibe instrucciones
 en español y la lista de términos del diccionario que aparecen en cada frase.
 """
@@ -42,7 +43,7 @@ class MotorOllama(Motor):
     def __init__(self, cfg_motor, general, log):
         super().__init__(cfg_motor, general, log)
         self.url = str(cfg_motor.get("url", "http://localhost:11434")).rstrip("/")
-        self.modelo = cfg_motor.get("modelo", "translategemma:4b")
+        self.modelo = cfg_motor.get("modelo", "translategemma:12b")
         self.estilo = cfg_motor.get("estilo", "translategemma")
         self.sesion = None
 
@@ -75,7 +76,7 @@ class MotorOllama(Motor):
         glosario = ""
         if pares:
             glosario = "Usa estas traducciones del glosario:\n" + "\n".join(f"- {en} → {es}" for en, es in pares)
-        sistema = INSTRUCCIONES_GENERAL.format(EJEMPLO=self.cfg.get("marcador", "⟦{n}⟧").format(n=0), GLOSARIO=glosario)
+        sistema = INSTRUCCIONES_GENERAL.format(EJEMPLO=self.cfg.get("marcador", "[{n}]").format(n=0), GLOSARIO=glosario)
         return [{"role": "system", "content": sistema}, {"role": "user", "content": texto}]
 
     def _limpiar(self, salida: str, original: str) -> str:
@@ -92,11 +93,13 @@ class MotorOllama(Motor):
         salida = []
         for i, texto in enumerate(textos):
             pares = (glosario[i] if glosario else []) or []
+            # Segunda oportunidad: algo de variación para que no repita la misma salida defectuosa.
+            temperatura = float(self.cfg.get("temperatura_reintento", 0.3) if self.variar
+                                else self.cfg.get("temperatura", 0.0))
             cuerpo = {
                 "model": self.modelo, "messages": self._mensajes(texto, pares), "stream": False,
-                "options": {"temperature": float(self.cfg.get("temperatura", 0.0)),
-                            "num_ctx": int(self.cfg.get("contexto", 8192))},
-                "keep_alive": "15m",
+                "options": {"temperature": temperatura, "num_ctx": int(self.cfg.get("contexto", 8192))},
+                "keep_alive": str(self.cfg.get("mantener_cargado", "15m")),
             }
             try:
                 r = self.sesion.post(self.url + "/api/chat", json=cuerpo, timeout=float(self.cfg.get("tiempo_espera", 600)))
