@@ -10,6 +10,8 @@
     const fonts = Object.fromEntries(S.fonts.map(f => [f.id, f]));
     const inks = Object.fromEntries(S.inks.map(i => [i.id, i]));
     const STAMPS = {Completada: ['COMPLETADA', 'ok'], Fallida: ['NO COMPLETADA', 'bad']};
+    const templates = Object.fromEntries((S.templates || []).map(t => [t.id, t]));
+    const effects = Object.fromEntries((S.effects || []).map(e => [e.id, e]));
     let missions = S.missions;
     let animate = {};   // id → 'stamp' | 'break' | 'pin', para la animación del siguiente dibujo
 
@@ -53,6 +55,7 @@
 
     // Un papel con su texto. opts.width en % del contenedor (tablón) o null (ocupa su caja).
     function paperHTML(m, {onBoard = false} = {}) {
+        if (m.category === 'excepcional' && m.poster) return excHTML(m, {onBoard});
         // Caza de cabezas: imagen de la criatura + estrellas. Con papel 0 la imagen ya es el cartel.
         const hunt = m.kind === 'caza' && !!m.image;
         const own = hunt && m.paper === 0;
@@ -91,9 +94,116 @@
         </div>`;
     }
 
+    /* ---------- Misiones excepcionales ---------- */
+
+    // Texto de la recompensa: el escrito o, si no hay, el pago en la Banca.
+    function rewardText(m) {
+        if (m.reward) return m.reward;
+        if (!m.rewardAmount) return '';
+        return `${Number(m.rewardAmount).toLocaleString('es-CL')} ${String(m.rewardCoin || 'po').toUpperCase()} ${m.rewardMode === 'total' ? 'en total' : 'por aventurero'}`;
+    }
+
+    // Número pseudoaleatorio estable por misión (las partículas no saltan al redibujar).
+    const seeded = seed => () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const RUNES = ['M2 0V10M2 3L7 0M2 6L7 3', 'M1 0V10M1 0L6 3L1 6L6 10', 'M3 0V10M0 2L6 8M6 2L0 8', 'M0 10L3 0L6 10M1 6H5', 'M3 0V10M3 4L0 1M3 4L6 1', 'M0 0L6 10M6 0L0 10M0 5H6'];
+
+    // Capa de efectos: solo transform/opacity animados (barato en móviles); pointer-events: none.
+    function fxHTML(m, c) {
+        if (!c.effect || c.effect === 'ninguno') return '';
+        const rnd = seeded((m.id || 7) * 131 + c.effect.length);
+        const n = [0, 6, 10, 14][c.effectLevel] || 6;
+        let parts = '';
+        if (['brasas', 'cenizas', 'arcano'].includes(c.effect)) {
+            for (let i = 0; i < n; i++) {
+                const x = (4 + rnd() * 92).toFixed(1), y = (c.effect === 'arcano' ? 6 + rnd() * 88 : c.effect === 'brasas' ? 70 + rnd() * 26 : 2 + rnd() * 30).toFixed(1);
+                parts += `<i style="--px:${x}%;--py:${y}%;--d:${(rnd() * 6).toFixed(2)}s;--t:${(4 + rnd() * 4).toFixed(2)}s;--s:${(0.6 + rnd() * 0.9).toFixed(2)};--dx:${((rnd() - 0.5) * 14).toFixed(1)}cqw"></i>`;
+            }
+        } else if (c.effect === 'runas') {
+            const spots = [[8, 14], [92, 22], [6, 52], [94, 60], [10, 88], [90, 90], [50, 4], [50, 97], [4, 32], [96, 40], [8, 72], [92, 78], [30, 2], [70, 98]];
+            for (let i = 0; i < Math.min(n, spots.length); i++) {
+                const [x, y] = spots[(i * 5 + (m.id || 0)) % spots.length];
+                parts += `<svg viewBox="-1 -1 8 12" style="--px:${x}%;--py:${y}%;--d:${(rnd() * 7).toFixed(2)}s;--t:${(5 + rnd() * 3).toFixed(2)}s"><path d="${RUNES[(i + (m.id || 0)) % RUNES.length]}"/></svg>`;
+            }
+        } else if (c.effect === 'metal') {
+            parts = '<b class="exc-sheen"></b>';
+        }
+        return `<div class="exc-fx" aria-hidden="true">${parts}</div>`;
+    }
+
+    function excHTML(m, {onBoard = false} = {}) {
+        const c = m.poster;
+        const tpl = templates[c.style] || templates[S.defaultTemplate] || S.templates[S.templates.length - 1];
+        const own = c.mode === 'propio' && !!c.ownUrl;
+        const ratio = own ? (c.ownRatio || 0.7) : S.templateRatio;
+        const broken = m.state === 'Cancelada';
+        const stamp = STAMPS[m.state];
+        const party = m.party || [];
+        const shown = party.slice(0, 5);
+        const fx = effects[c.effect] ? c.effect : 'ninguno';
+        const mask = own ? c.ownUrl : tpl.img;
+        const vars = `--ratio:${ratio};--fx:${esc(c.effectColor || '#f0c060')};--lvl:${c.effectLevel || 1};--mask:url('${esc(mask)}')`;
+        const style = onBoard
+            ? `--x:${m.x};--y:${m.y};--w:${(S.excWidth * (m.scale || 1)).toFixed(2)};--rot:${m.rot}deg;z-index:${10 + m.layer};${vars}`
+            : vars;
+        const box = (z, k = 'top') => `top:${z[0]}%;bottom:${(100 - z[1]).toFixed(2)}%;left:${z[2]}%;right:${z[3]}%`;
+        const H = 100 / ratio;   // alto del cartel en cqw
+        let body;
+        if (own) {
+            body = `<img class="paper-img exc-own-img" src="${esc(c.ownUrl)}" alt="" draggable="false">`;
+        } else {
+            const reward = c.showReward ? rewardText(m) : '';
+            const blend = c.blend === 'auto' ? (tpl.dark ? 'normal' : 'fundir') : c.blend;
+            const art = c.artUrl
+                ? `<div class="exc-ill${tpl.arch ? ' is-arch' : ''}" style="${box(tpl.ill)}"><img class="blend-${esc(blend)}" src="${esc(c.artUrl)}" alt="" draggable="false" style="--as:${(c.artSize || 100) / 100};--ax:${c.artX || 0}%;--ay:${c.artY || 0}%"></div>`
+                : '';
+            body = `<img class="paper-img exc-tpl" src="${esc(tpl.img)}" alt="" draggable="false">
+                ${art}
+                ${c.showCategory ? `<div class="exc-cat" style="top:${tpl.cat[0]}%;height:${(tpl.cat[1] - tpl.cat[0]).toFixed(2)}%;font-size:${((tpl.cat[1] - tpl.cat[0]) / 100 * H * 0.62).toFixed(2)}cqw"><span>Misión excepcional</span></div>` : ''}
+                <div class="exc-title" style="${box(tpl.title)};--ts:${(c.titleSize || 100) / 100}"><h3>${esc(m.name)}</h3></div>
+                ${reward ? `<div class="exc-reward" style="${box(tpl.reward)}"><p>${esc(reward)}</p></div>` : ''}
+                ${c.showSeal && S.seal ? `<img class="exc-seal" src="${esc(S.seal)}" alt="" draggable="false" style="top:${tpl.seal[0]}%;width:${tpl.seal[1]}%">` : ''}`;
+        }
+        const cls = ['paper', 'exc', own ? 'exc-own' : `exc-t${tpl.id}`, !own && tpl.dark ? 'exc-dark' : 'exc-light', `fx-${fx}`,
+            broken ? 'is-broken is-torn' : '', `state-${String(m.state).replace(/\s+/g, '-').toLowerCase()}`, onBoard ? 'on-board' : ''].filter(Boolean).join(' ');
+        return `<div class="${cls}" data-id="${m.id}" style="${style}"${onBoard ? ` role="button" tabindex="0" aria-label="Misión excepcional: ${esc(m.name)} · ${esc(m.state)}"` : ''}>
+            <div class="exc-body">${body}</div>
+            ${broken ? '' : fxHTML(m, c)}
+            ${shown.length ? `<div class="paper-party">${shown.map(p => `<span class="paper-face" title="${esc(p.name)}">${p.portrait ? `<img src="${esc(p.portrait)}" alt="" draggable="false" loading="lazy">` : `<b>${esc((p.short || p.name).charAt(0))}</b>`}</span>`).join('')}${party.length > shown.length ? `<span class="paper-face more">+${party.length - shown.length}</span>` : ''}</div>` : ''}
+            ${stamp ? `<span class="paper-stamp exc-stamp ${stamp[1]}"><i>✦</i>${stamp[0]}<i>✦</i></span>` : ''}
+            ${m.state === 'En curso' ? '<span class="paper-ribbon exc-ribbon">En curso</span>' : ''}
+            ${onBoard && S.admin ? '<span class="exc-resize" title="Arrastra para cambiar el tamaño" aria-hidden="true"></span>' : ''}
+        </div>`;
+    }
+
+    // Título y recompensa del cartel automático: el más grande que quepa en su zona
+    // (en cqw), multiplicado por el «tamaño del título» elegido.
+    function fitBox(box, inner, lo, hi) {
+        if (!box || !inner) return;
+        let best = lo;
+        for (let i = 0; i < 12; i++) {
+            const mid = (lo + hi) / 2;
+            box.style.fontSize = mid + 'cqw';
+            if (inner.scrollHeight <= box.clientHeight + 1 && inner.scrollWidth <= box.clientWidth + 1) { best = mid; lo = mid; } else { hi = mid; }
+        }
+        return best * 0.97;
+    }
+
+    function fitExc(el) {
+        if (el.clientWidth < 20) return null;
+        const t = el.querySelector('.exc-title');
+        if (t) {
+            const best = fitBox(t, t.firstElementChild, 2, 16);
+            t.style.fontSize = (best * (parseFloat(t.style.getPropertyValue('--ts')) || 1)).toFixed(3) + 'cqw';
+        }
+        const r = el.querySelector('.exc-reward');
+        if (r) r.style.fontSize = Math.min(7, fitBox(r, r.firstElementChild, 2, 9)).toFixed(3) + 'cqw';
+        return null;
+    }
+
     // Achica el texto hasta que cabe en el papel. Se busca directo en cqw (% del ancho
     // del papel), así no hay que recalcularlo cuando cambia el tamaño de la pantalla.
     function fit(paperEl) {
+        if (paperEl.classList.contains('exc')) return fitExc(paperEl);
         const box = paperEl.querySelector('.paper-text');
         const inner = paperEl.querySelector('.paper-fit');
         if (!box || !inner || paperEl.clientWidth < 20) return null;
@@ -134,14 +244,53 @@
     // Arrastrar papeles (solo DM). Un toque sin moverse abre la misión.
     function setupBoardPointer() {
         let drag = null;
+        let resize = null;
+        board.addEventListener('pointermove', e => {
+            if (!resize || e.pointerId !== resize.pointer) return;
+            // El cartel crece desde el centro: la esquina avanza la mitad de lo que crece.
+            const d = ((e.clientX - resize.sx) + (e.clientY - resize.sy) * 0.7) * 2 / resize.rect.width * 100;
+            const w = Math.max(S.excWidth * S.excScale[0], Math.min(S.excWidth * S.excScale[1], resize.w + d));
+            resize.scale = +(w / S.excWidth).toFixed(2);
+            resize.el.style.setProperty('--w', w.toFixed(2));
+        });
+        const endResize = async e => {
+            if (!resize || e.pointerId !== resize.pointer) return;
+            const r = resize;
+            resize = null;
+            r.el.classList.remove('is-resizing');
+            if (!r.scale || r.scale === r.m.scale) return;
+            r.m.scale = r.scale;
+            fit(r.el);
+            try {
+                const res = await api('resize', {id: r.m.id, scale: r.scale});
+                r.m.layer = res.layer;
+                r.el.style.zIndex = 10 + res.layer;
+            } catch (err) {
+                toast(err.message);
+                reload().catch(() => {});
+            }
+        };
+        board.addEventListener('pointerup', endResize);
+        board.addEventListener('pointercancel', endResize);
         board.addEventListener('pointerdown', e => {
             const el = e.target.closest('.paper.on-board');
             if (!el || e.button > 0) return;
+            // Esquina de un cartel excepcional: cambiar su tamaño (solo DM).
+            if (S.admin && e.target.closest('.exc-resize')) {
+                e.preventDefault();
+                const m = byId(+el.dataset.id);
+                if (!m) return;
+                resize = {el, m, sx: e.clientX, sy: e.clientY, w: S.excWidth * (m.scale || 1), rect: board.getBoundingClientRect(), pointer: e.pointerId};
+                el.classList.add('is-resizing');
+                el.setPointerCapture(e.pointerId);
+                return;
+            }
             const rect = board.getBoundingClientRect();
             drag = {el, id: +el.dataset.id, sx: e.clientX, sy: e.clientY, rect, moved: false, pointer: e.pointerId};
             if (S.admin) el.setPointerCapture(e.pointerId);
         });
         board.addEventListener('pointermove', e => {
+            if (resize) return;
             if (!drag || !S.admin || e.pointerId !== drag.pointer) return;
             const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
             if (!drag.moved && Math.hypot(dx, dy) < 6) return;
@@ -215,12 +364,20 @@
         if (!m) return;
         viewing = m;
         const dlg = $('#dlg-view');
+        const exc = m.category === 'excepcional' && !!m.poster;
+        dlg.classList.toggle('is-exc', exc);
+        $('#view-exc-head').hidden = !exc;
         $('#view-paper').innerHTML = paperHTML(m);
         $('#view-state').innerHTML = `<span class="chip chip-${esc(m.state).replace(/\s+/g, '-').toLowerCase()}">${m.state === 'Cancelada' ? 'Eliminada' : esc(m.state)}</span>${m.type ? ` <span class="chip">${esc(m.type)}</span>` : ''}`;
         $('#view-title').textContent = m.name;
         const coinPay = m.rewardAmount ? `${Number(m.rewardAmount).toLocaleString('es-CL')} ${esc(String(m.rewardCoin || 'po').toUpperCase())} ${m.rewardMode === 'total' ? 'en total, a repartir' : 'por personaje'}` : '';
-        $('#view-reward').innerHTML = [m.reward ? `<b>Recompensa:</b> ${esc(m.reward)}` : '', coinPay ? `<b>Pago en la Banca:</b> ${coinPay}` : ''].filter(Boolean).join('<br>');
-        $('#view-details').innerHTML = `${m.kind === 'caza' ? `<p class="view-stars">Dificultad: ${'★'.repeat(m.stars || 1)}${'☆'.repeat(Math.max(0, S.maxStars - (m.stars || 1)))}</p>` : ''}<p class="view-text">${esc(m.text)}</p>${m.details ? `<p class="view-more">${esc(m.details)}</p>` : ''}`;
+        $('#view-reward').innerHTML = exc
+            ? [rewardText(m) ? `<span class="view-exc-reward"><small>Recompensa</small>${esc(rewardText(m))}</span>` : '', coinPay && m.reward ? `<span class="view-exc-pay"><b>Pago en la Banca:</b> ${coinPay}</span>` : ''].join('')
+            : [m.reward ? `<b>Recompensa:</b> ${esc(m.reward)}` : '', coinPay ? `<b>Pago en la Banca:</b> ${coinPay}` : ''].filter(Boolean).join('<br>');
+        $('#view-facts').innerHTML = exc ? factsHTML(m) : '';
+        $('#view-details').innerHTML = exc
+            ? `<div class="view-text view-rich">${richText(m.text)}</div>${m.poster.requirements ? `<section class="view-box view-req"><h3>Requisitos especiales</h3><div class="view-rich">${richText(m.poster.requirements)}</div></section>` : ''}${m.poster.warnings ? `<section class="view-box view-warn"><h3>⚠ Advertencias</h3><div class="view-rich">${richText(m.poster.warnings)}</div></section>` : ''}${m.details ? `<p class="view-more">${esc(m.details)}</p>` : ''}`
+            : `${m.kind === 'caza' ? `<p class="view-stars">Dificultad: ${'★'.repeat(m.stars || 1)}${'☆'.repeat(Math.max(0, S.maxStars - (m.stars || 1)))}</p>` : ''}<p class="view-text">${esc(m.text)}</p>${m.details ? `<p class="view-more">${esc(m.details)}</p>` : ''}`;
         $('#view-party').innerHTML = m.party.length
             ? `<h3>Grupo</h3><ul>${m.party.map(c => `<li>${c.portrait ? `<img src="${esc(c.portrait)}" alt="">` : `<span class="face-fallback">${esc((c.short || c.name).charAt(0))}</span>`}<span>${esc(c.name)}${c.player ? `<small>${esc(c.player)}</small>` : ''}</span></li>`).join('')}</ul>`
             : '';
@@ -229,6 +386,23 @@
         $('#view-meta').textContent = [m.createdBy ? 'Clavada por ' + m.createdBy : '', fmtDate(m.date || m.created), m.onBoard === false ? 'Ya no está en el tablón' : ''].filter(Boolean).join(' · ');
         $('#view-actions').innerHTML = S.admin ? actionsFor(m) : '';
         openDialog(dlg);
+        dlg.scrollTop = 0;
+    }
+
+    // Descripción con formato sencillo: párrafos, saltos de línea, **negrita** y *cursiva*.
+    function richText(text) {
+        return String(text || '').trim().split(/\n\s*\n/).map(par => `<p>${esc(par)
+            .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/\n/g, '<br>')}</p>`).join('');
+    }
+
+    function factsHTML(m) {
+        const c = m.poster;
+        const n = (m.party || []).length;
+        const range = c.minPlayers && c.maxPlayers ? (c.minPlayers === c.maxPlayers ? `${c.minPlayers}` : `${c.minPlayers} a ${c.maxPlayers}`)
+            : c.minPlayers ? `Mínimo ${c.minPlayers}` : c.maxPlayers ? `Hasta ${c.maxPlayers}` : '';
+        const players = [range ? `${range} aventureros` : '', n ? `${n} en el grupo` : ''].filter(Boolean).join(' · ');
+        return [['Solicitante', c.requester], ['Destino', c.destination], ['Duración estimada', c.duration], ['Participantes', players]]
+            .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     }
 
     function actionsFor(m) {
@@ -264,10 +438,10 @@
 
     function drawHistory() {
         const q = $('#history-search').value.trim().toLowerCase();
-        const list = history.filter(m => (!historyFilter || m.state === historyFilter)
-            && (!q || [m.name, m.text, m.type, ...m.party.map(c => c.name)].join(' ').toLowerCase().includes(q)));
+        const list = history.filter(m => (!historyFilter || m.state === historyFilter || (historyFilter === 'excepcional' && m.category === 'excepcional'))
+            && (!q || [m.name, m.text, m.type, m.poster ? m.poster.requester : '', m.poster ? m.poster.destination : '', ...m.party.map(c => c.name)].join(' ').toLowerCase().includes(q)));
         const grid = $('#history-grid');
-        grid.innerHTML = list.length ? list.map(m => `<button type="button" class="history-card" data-hid="${m.id}">
+        grid.innerHTML = list.length ? list.map(m => `<button type="button" class="history-card${m.category === 'excepcional' ? ' is-exc' : ''}" data-hid="${m.id}">
                 <span class="history-paper">${paperHTML(m)}</span>
                 <span class="history-info">
                     <strong>${esc(m.name)}</strong>
@@ -391,10 +565,10 @@
 
     // Achica la imagen en el navegador antes de subirla (máx. 1000 × 1500, WebP con
     // transparencia): así una ilustración pesada no choca con el límite de subida del hosting.
-    async function shrinkImage(file) {
+    async function shrinkImage(file, maxW = 1000, maxH = 1500) {
         try {
             const bmp = await createImageBitmap(file);
-            const scale = Math.min(1, 1000 / bmp.width, 1500 / bmp.height);
+            const scale = Math.min(1, maxW / bmp.width, maxH / bmp.height);
             const canvas = document.createElement('canvas');
             canvas.width = Math.round(bmp.width * scale);
             canvas.height = Math.round(bmp.height * scale);
@@ -419,6 +593,13 @@
                 const btn = e.target.closest(`[data-${key}]`);
                 if (!btn) return;
                 const v = btn.dataset[key];
+                if (key === 'category') return setCategory(v);
+                if (['mode', 'style', 'effect', 'level'].includes(key)) {
+                    const P = draft.poster;
+                    if (key === 'effect' && (!P.effectColor || P.effectColor === (effects[P.effect] || {}).color)) P.effectColor = (effects[v] || {}).color || P.effectColor;
+                    if (key === 'level') P.effectLevel = +v; else P[key] = key === 'style' ? +v : v;
+                    return syncEdit();
+                }
                 draft[key] = key === 'size' || key === 'paper' || key === 'stars' ? +v : v;
                 syncEdit();
             });
@@ -430,6 +611,59 @@
         seg($('#kind-choices'), [{id: 'aviso', label: '📜 Aviso'}, {id: 'caza', label: '🎯 Caza de cabezas'}], 'kind', k => k.label);
         const starItems = Array.from({length: S.maxStars}, (_, i) => ({id: i + 1}));
         seg($('#star-choices'), starItems, 'stars', s => `${'★'.repeat(s.id)}`);
+        seg($('#cat-choices'), [{id: 'normal', label: '📜 Misión normal'}, {id: 'excepcional', label: '👑 Misión excepcional'}], 'category', k => k.label);
+        if (!S.excAvailable) $('#cat-choices [data-category="excepcional"]').disabled = true;
+        if (S.excAvailable) {
+            seg($('#mode-choices'), [{id: 'auto', label: '🖋 Cartel automático'}, {id: 'propio', label: '🖼 Cartel personalizado (PNG/WebP)'}], 'mode', k => k.label);
+            seg($('#style-choices'), S.templates, 'style', t => `<img src="${esc(t.img)}" alt="" loading="lazy"><span>${String(t.id).padStart(2, '0')} · ${esc(t.name)}</span>`);
+            seg($('#effect-choices'), S.effects, 'effect', e => esc(e.name));
+            seg($('#level-choices'), [{id: 1, n: 'Discreto'}, {id: 2, n: 'Medio'}, {id: 3, n: 'Intenso'}], 'level', l => l.n);
+            $('#blend-select').innerHTML = S.blends.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+            // Ilustración central y cartel propio: se suben apenas se eligen (a media/carteles/).
+            const upload = async (input, own, status) => {
+                const file = input.files[0];
+                if (!file) return;
+                status.hidden = false;
+                if (own && !/^image\/(png|webp)$/.test(file.type)) { status.textContent = 'El cartel propio debe ser PNG o WebP con transparencia.'; input.value = ''; return; }
+                status.textContent = 'Subiendo imagen…';
+                const fd = new FormData();
+                fd.set('action', 'image');
+                fd.set('csrf', S.csrf);
+                fd.set('dest', 'cartel');
+                fd.set('own', own ? '1' : '0');
+                fd.set('name', draft.name || file.name.replace(/\.[^.]+$/, ''));
+                fd.set('image', await shrinkImage(file, 1400, 2000));
+                try {
+                    const res = await fetch(S.api, {method: 'POST', body: fd, credentials: 'same-origin'});
+                    let data = null;
+                    try { data = await res.json(); } catch (e) { /* respuesta vacía */ }
+                    if (!data || !data.ok) throw new Error(data && data.error ? data.error : 'No se pudo subir la imagen. Puede que pese demasiado.');
+                    const P = draft.poster;
+                    if (own) Object.assign(P, {own: data.path, ownUrl: data.url, ownRatio: data.ratio});
+                    else Object.assign(P, {art: data.path, artUrl: data.url, artRatio: data.ratio});
+                    status.textContent = 'Imagen lista ✔';
+                    syncEdit();
+                } catch (ex) {
+                    status.textContent = ex.message;
+                }
+                input.value = '';
+            };
+            form.art.addEventListener('change', () => upload(form.art, false, $('#art-upload')));
+            form.own.addEventListener('change', () => upload(form.own, true, $('#own-upload')));
+            $('#art-remove').addEventListener('click', () => { Object.assign(draft.poster, {art: '', artUrl: ''}); syncEdit(); });
+        }
+        // Recompensas habituales (se proponen al crear).
+        form.defNormal.value = S.rewardDefaults.normal;
+        form.defExc.value = S.rewardDefaults.excepcional;
+        $('#defaults-save').addEventListener('click', async () => {
+            try {
+                const r = await api('defaults', {normal: +form.defNormal.value || 0, excepcional: +form.defExc.value || 0});
+                S.rewardDefaults = r.rewards;
+                toast(r.message);
+            } catch (ex) {
+                showError($('#edit-error'), ex.message);
+            }
+        });
 
         // Subir la imagen de la criatura apenas se elige.
         form.image.addEventListener('change', async () => {
@@ -463,8 +697,18 @@
         seg($('#ink-choices'), S.inks, 'ink', i => `<i style="background:${esc(i.color)}"></i>${esc(i.name)}`);
 
         let raf = 0;
-        form.addEventListener('input', () => {
+        form.addEventListener('input', e => {
+            if (e.target && (e.target.name === 'defNormal' || e.target.name === 'defExc')) return;
             for (const k of ['name', 'text', 'reward', 'type', 'details', 'rewardAmount', 'rewardCoin', 'rewardMode']) draft[k] = form[k].value;
+            if (S.excAvailable && draft.category === 'excepcional') {
+                const P = draft.poster;
+                for (const k of ['requester', 'destination', 'duration', 'requirements', 'warnings', 'blend', 'effectColor']) P[k] = form[k].value;
+                for (const k of ['minPlayers', 'maxPlayers']) P[k] = form[k].value === '' ? null : +form[k].value;
+                for (const k of ['artSize', 'artX', 'artY', 'titleSize']) P[k] = +form[k].value;
+                for (const k of ['showReward', 'showCategory', 'showSeal']) P[k] = form[k].checked;
+                draft.scale = +form.scale.value / 100;
+                syncOutputs();
+            }
             cancelAnimationFrame(raf);
             raf = requestAnimationFrame(drawPreview);
         });
@@ -472,13 +716,16 @@
         form.addEventListener('submit', async e => {
             e.preventDefault();
             const err = $('#edit-error');
-            const hunt = draft.kind === 'caza';
+            const hunt = draft.kind === 'caza' && draft.category !== 'excepcional';
+            if (draft.category === 'excepcional' && draft.poster.mode === 'propio' && !draft.poster.own) return showError(err, 'Sube la imagen del cartel personalizado (PNG o WebP transparente).');
             if (hunt && !draft.imagePath) return showError(err, 'Sube la imagen de la criatura.');
             if (!draft.name.trim() || (!hunt && !draft.text.trim())) return showError(err, hunt ? 'Falta el nombre de la criatura.' : 'Falta el título o el texto del papel.');
             const btn = $('#edit-submit');
             btn.disabled = true;
             try {
-                const r = await api('save', {id: draft.id, name: draft.name, text: draft.text, reward: draft.reward, rewardAmount: draft.rewardAmount ?? '', rewardCoin: draft.rewardCoin || 'po', rewardMode: draft.rewardMode || 'personaje', type: draft.type, details: draft.details, paper: draft.paper, size: draft.size, font: draft.font, ink: draft.ink, kind: draft.kind, image: draft.imagePath || '', stars: draft.stars});
+                const exc = draft.category === 'excepcional';
+                const r = await api('save', {id: draft.id, name: draft.name, text: draft.text, reward: draft.reward, rewardAmount: draft.rewardAmount ?? '', rewardCoin: draft.rewardCoin || 'po', rewardMode: draft.rewardMode || 'personaje', type: draft.type, details: draft.details, paper: draft.paper, size: draft.size, font: draft.font, ink: draft.ink, kind: draft.kind, image: draft.imagePath || '', stars: draft.stars,
+                    category: exc ? 'excepcional' : 'normal', poster: exc ? draft.poster : null, scale: draft.scale || 1});
                 $('#dlg-edit').close();
                 animate[r.id] = draft.id ? '' : 'pin';
                 await reload();
@@ -492,14 +739,20 @@
     }
 
     function openEdit(m) {
-        draft = m ? {...m} : {id: 0, kind: 'aviso', name: '', text: '', reward: '', type: '', details: '', paper: 1, size: 2, font: 'pluma', ink: 'negra', image: '', imagePath: '', imageRatio: 1, stars: 1, state: 'Publicada', party: []};
+        draft = m ? {...m} : {id: 0, kind: 'aviso', name: '', text: '', reward: '', type: '', details: '', paper: 1, size: 2, font: 'pluma', ink: 'negra', image: '', imagePath: '', imageRatio: 1, stars: 1, state: 'Publicada', party: [],
+            category: 'normal', rewardAmount: S.rewardDefaults.normal || '', rewardCoin: 'po', rewardMode: 'personaje'};
         if (!draft.stars) draft.stars = 1;
+        draft.category = draft.category === 'excepcional' ? 'excepcional' : 'normal';
+        draft.poster = {...posterDefaults(), ...(m && m.poster ? m.poster : {})};
+        draft.scale = m && m.scale ? m.scale : 1;
+        for (const id of ['#art-upload', '#own-upload']) if ($(id)) $(id).hidden = true;
         $('#hunt-upload').hidden = true;
         const form = $('#edit-form');
         for (const k of ['name', 'text', 'reward', 'type', 'details']) form[k].value = draft[k] || '';
         form.rewardAmount.value = draft.rewardAmount ? String(draft.rewardAmount) : '';
         form.rewardCoin.value = draft.rewardCoin || 'po';
         form.rewardMode.value = draft.rewardMode || 'personaje';
+        fillPoster();
         $('#edit-title').textContent = m ? 'Editar misión' : 'Ingresar misión';
         $('#edit-submit').textContent = m ? 'Guardar cambios' : 'Clavar en el tablón';
         showError($('#edit-error'), '');
@@ -509,12 +762,80 @@
         form.name.focus();
     }
 
+    function posterDefaults() {
+        const fx = (S.effects || []).find(e => e.id === 'ninguno');
+        return {mode: 'auto', style: S.defaultTemplate, requester: '', destination: '', minPlayers: null, maxPlayers: null, duration: '', requirements: '', warnings: '',
+            art: '', artUrl: '', artRatio: 1, artSize: 100, artX: 0, artY: 0, blend: 'auto', titleSize: 100, showReward: true, showCategory: true, showSeal: true,
+            own: '', ownUrl: '', ownRatio: 0.7, effect: 'ninguno', effectColor: fx ? fx.color : '#e9b44c', effectLevel: 1};
+    }
+
+    // Pasa el cartel del borrador a los campos del formulario.
+    function fillPoster() {
+        if (!S.excAvailable) return;
+        const form = $('#edit-form');
+        const P = draft.poster;
+        for (const k of ['requester', 'destination', 'duration', 'requirements', 'warnings', 'blend', 'effectColor']) form[k].value = P[k] ?? '';
+        for (const k of ['minPlayers', 'maxPlayers']) form[k].value = P[k] ?? '';
+        for (const k of ['artSize', 'artX', 'artY', 'titleSize']) form[k].value = P[k];
+        for (const k of ['showReward', 'showCategory', 'showSeal']) form[k].checked = !!P[k];
+        form.scale.value = Math.round((draft.scale || 1) * 100);
+        syncOutputs();
+    }
+
+    function syncOutputs() {
+        const form = $('#edit-form');
+        const set = (id, v) => { const o = $('#out-' + id); if (o) o.textContent = v; };
+        set('artSize', form.artSize.value + ' %');
+        set('artX', form.artX.value);
+        set('artY', form.artY.value);
+        set('titleSize', form.titleSize.value + ' %');
+        set('scale', form.scale.value + ' %');
+    }
+
+    // Cambiar de categoría. En una misión nueva, si el pago es el habitual de la otra
+    // categoría (o está vacío), se propone el habitual de esta.
+    function setCategory(cat) {
+        if (cat === 'excepcional' && !S.excAvailable) return;
+        const form = $('#edit-form');
+        const other = cat === 'excepcional' ? S.rewardDefaults.normal : S.rewardDefaults.excepcional;
+        if (!draft.id && (String(draft.rewardAmount || '') === '' || +draft.rewardAmount === +other)) {
+            draft.rewardAmount = (cat === 'excepcional' ? S.rewardDefaults.excepcional : S.rewardDefaults.normal) || '';
+            form.rewardAmount.value = draft.rewardAmount;
+        }
+        draft.category = cat;
+        if (cat === 'excepcional') draft.kind = 'aviso';
+        syncEdit();
+    }
+
     function syncEdit() {
+        const exc = draft.category === 'excepcional';
+        document.querySelectorAll('#dlg-edit .normal-only').forEach(el => { el.hidden = exc; });
+        if ($('#exc-fields')) {
+            const P = draft.poster;
+            $('#exc-fields').hidden = !exc;
+            $('#exc-auto').hidden = P.mode === 'propio';
+            $('#exc-own').hidden = P.mode !== 'propio';
+            $('#art-remove').hidden = !P.art;
+            $('#fx-tune').hidden = P.effect === 'ninguno';
+            for (const key of ['mode', 'style', 'effect']) document.querySelectorAll(`[data-${key}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === String(P[key]))));
+            document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.level === +P.effectLevel)));
+            if ($('#edit-form').effectColor.value !== P.effectColor) $('#edit-form').effectColor.value = P.effectColor;
+        }
+        document.querySelectorAll('[data-category]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.category === draft.category)));
+        $('#edit-form').text.maxLength = exc ? 8000 : 1200;
+        if (exc) {
+            $('#name-label').textContent = 'Nombre de la misión';
+            $('#text-label').textContent = 'Descripción completa (se lee al abrir el cartel)';
+            $('#text-req').hidden = false;
+            for (const key of ['size', 'font', 'ink', 'kind', 'stars', 'paper']) document.querySelectorAll(`[data-${key}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === String(draft[key]))));
+            return drawPreview();
+        }
         const hunt = draft.kind === 'caza';
         // «Cartel propio» solo existe en las cazas.
         if (!hunt && draft.paper === 0) draft.paper = 1;
         $('#hunt-fields').hidden = !hunt;
         document.querySelectorAll('#dlg-edit .text-only').forEach(el => { el.hidden = hunt; });
+        document.querySelectorAll('#dlg-edit fieldset.normal-only').forEach(el => { el.hidden = false; });
         $('#paper-choices [data-paper="0"]').hidden = !hunt;
         $('#name-label').textContent = hunt ? 'Nombre de la criatura' : 'Título';
         $('#text-label').textContent = hunt ? 'Descripción (se ve al abrir la misión)' : 'Texto del papel';
@@ -527,6 +848,18 @@
 
     function drawPreview() {
         const stage = $('#edit-preview');
+        if (draft.category === 'excepcional' && draft.poster) {
+            const preview = {...draft, category: 'excepcional', name: draft.name || 'Nombre de la misión', state: draft.id ? draft.state : 'Publicada'};
+            stage.innerHTML = paperHTML(preview);
+            stage.classList.add('is-exc');
+            const el = stage.querySelector('.paper');
+            // Sin la escala del tablón: la vista previa muestra el cartel completo lo más grande posible.
+            el.style.width = '100%';
+            fit(el);
+            $('#edit-warn').hidden = true;
+            return;
+        }
+        stage.classList.remove('is-exc');
         const hunt = draft.kind === 'caza';
         const preview = {...draft, name: draft.name || (hunt ? 'Nombre de la criatura' : 'Título de la misión'), text: draft.text || (hunt ? 'Sube la imagen de la criatura para verla aquí.' : 'Aquí va el texto del papel…'), state: draft.id ? draft.state : 'Publicada'};
         // Sin imagen todavía, «Cartel propio» se muestra con el primer papel.

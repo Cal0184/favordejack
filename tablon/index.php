@@ -16,13 +16,19 @@ favor_session_close();
 $missions = [];
 $players = [];
 $error = '';
+$excAvailable = false;
+$rewardDefaults = TABLON_RECOMPENSAS;
 if ($user) {
     try {
         $db = favor_db();
         favor_ensure_schema($db);
         tablon_ensure_schema($db);
         $missions = tablon_misiones($db);
-        if ($isAdmin) $players = tablon_jugadores($db);
+        $excAvailable = tablon_excepcional_disponible($db);
+        if ($isAdmin) {
+            $players = tablon_jugadores($db);
+            $rewardDefaults = tablon_recompensas($db);
+        }
         $db->close();
     } catch (Throwable $e) {
         $error = 'No pude leer el tablón: ' . $e->getMessage();
@@ -72,6 +78,17 @@ $boot = [
     'inks' => $inks,
     'missions' => $missions,
     'players' => $players,
+    // Misiones excepcionales
+    'excAvailable' => $excAvailable,
+    'excWidth' => TABLON_EXC_ANCHO,
+    'excScale' => TABLON_EXC_ESCALA,
+    'templates' => tablon_plantillas(),
+    'templateRatio' => round(TABLON_PLANTILLA_RATIO, 4),
+    'defaultTemplate' => TABLON_PLANTILLA_PREDETERMINADA,
+    'seal' => favor_static('tablon/excepcionales/sello.webp'),
+    'effects' => array_map(static fn(string $k, array $e): array => ['id' => $k, 'name' => $e[0], 'color' => $e[1]], array_keys(TABLON_EFECTOS), TABLON_EFECTOS),
+    'blends' => array_map(static fn(string $k, string $n): array => ['id' => $k, 'name' => $n], array_keys(TABLON_MEZCLAS), TABLON_MEZCLAS),
+    'rewardDefaults' => $rewardDefaults,
 ];
 ?>
 <!doctype html>
@@ -82,7 +99,7 @@ $boot = [
 <meta name="theme-color" content="#1c1009">
 <title>Tablón de Misiones · Favor de Jack</title>
 <?php favor_head('Tablón de Misiones · Favor de Jack', 'Las misiones del gremio: publicadas, en curso y terminadas.'); ?>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Caveat:wght@500;700&family=IM+Fell+English:ital@0;1&family=Tangerine:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Cinzel:wght@600;700;900&family=Cinzel+Decorative:wght@700&family=Caveat:wght@500;700&family=IM+Fell+English:ital@0;1&family=Tangerine:wght@700&display=swap">
 <link rel="stylesheet" href="<?= favor_h(favor_static('tablon/tablon.css')) ?>">
 <?php if ($user): ?><script src="<?= favor_h(favor_static('tablon/tablon.js')) ?>" defer></script><?php endif; ?>
 </head>
@@ -135,9 +152,11 @@ $boot = [
     <div class="dlg-body dlg-view">
         <div class="view-paper" id="view-paper"></div>
         <div class="view-info">
+            <div class="view-exc-head" id="view-exc-head" hidden aria-hidden="true"><span>Misión excepcional</span></div>
             <p class="view-state" id="view-state"></p>
             <h2 id="view-title"></h2>
             <p class="view-reward" id="view-reward"></p>
+            <dl class="view-facts" id="view-facts"></dl>
             <div class="view-details" id="view-details"></div>
             <div class="view-party" id="view-party"></div>
             <p class="view-reason" id="view-reason"></p>
@@ -159,6 +178,7 @@ $boot = [
                 <button type="button" data-filter="Completada" aria-pressed="false">Completadas</button>
                 <button type="button" data-filter="Fallida" aria-pressed="false">Fallidas</button>
                 <button type="button" data-filter="Cancelada" aria-pressed="false">Eliminadas</button>
+                <button type="button" data-filter="excepcional" aria-pressed="false">👑 Excepcionales</button>
             </div>
             <input type="search" id="history-search" placeholder="Buscar misión o personaje…" aria-label="Buscar en la historia">
         </div>
@@ -174,13 +194,21 @@ $boot = [
         <div class="edit-fields">
             <h2 id="edit-title">Ingresar misión</h2>
             <fieldset>
+                <legend>Categoría</legend>
+                <div class="seg" id="cat-choices">
+                    <button type="button" data-category="normal" aria-pressed="true">📜 Misión normal</button>
+                    <button type="button" data-category="excepcional" aria-pressed="false"<?= $excAvailable ? '' : ' disabled title="Falta aplicar la migración 011 en Panel del DM → Migraciones"' ?>>👑 Misión excepcional</button>
+                </div>
+                <?php if (!$excAvailable): ?><small class="edit-hint">Las misiones excepcionales se activan al aplicar la migración 011 (Panel del DM → Migraciones).</small><?php endif; ?>
+            </fieldset>
+            <fieldset class="normal-only">
                 <legend>Tipo de misión</legend>
                 <div class="seg" id="kind-choices">
                     <button type="button" data-kind="aviso" aria-pressed="true">📜 Aviso</button>
                     <button type="button" data-kind="caza" aria-pressed="false">🎯 Caza de cabezas</button>
                 </div>
             </fieldset>
-            <div class="hunt-fields" id="hunt-fields" hidden>
+            <div class="hunt-fields normal-only" id="hunt-fields" hidden>
                 <label>Imagen de la criatura <span class="req">*</span>
                     <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
                     <small>PNG con fondo transparente o una ilustración. También puedes subir un cartel completo y elegir el papel «Cartel propio».</small>
@@ -188,7 +216,7 @@ $boot = [
                 <p class="hunt-upload" id="hunt-upload" role="status" hidden></p>
                 <fieldset><legend>Dificultad</legend><div class="seg stars-seg" id="star-choices"></div></fieldset>
             </div>
-            <fieldset class="edit-papers">
+            <fieldset class="edit-papers normal-only">
                 <legend>Papel</legend>
                 <div class="paper-choices" id="paper-choices"></div>
             </fieldset>
@@ -205,8 +233,81 @@ $boot = [
                 <label>Reparto<select name="rewardMode"><option value="personaje">por personaje</option><option value="total">total a repartir</option></select></label>
             </div>
             <p class="edit-hint">Al marcarla «Completada», cada personaje del grupo recibe el pago una sola vez en su historial de la Banca. Vacío = sin pago automático.</p>
+            <details class="edit-defaults" id="edit-defaults">
+                <summary>Recompensas habituales <small>(se proponen al crear una misión)</small></summary>
+                <div class="edit-row edit-row-3">
+                    <label>Misión normal (PO)<input name="defNormal" type="number" min="0" max="10000000" inputmode="numeric"></label>
+                    <label>Misión excepcional (PO)<input name="defExc" type="number" min="0" max="10000000" inputmode="numeric"></label>
+                    <button type="button" class="tablon-btn" id="defaults-save">Guardar</button>
+                </div>
+            </details>
             <label>Más detalles <small>(no va en el papel; se ve al abrir la misión)</small><textarea name="details" rows="3" maxlength="20000" placeholder="Quién la encarga, pistas, condiciones…"></textarea></label>
-            <div class="edit-row edit-looks">
+            <?php if ($excAvailable): ?>
+            <div class="exc-fields" id="exc-fields" hidden>
+                <fieldset>
+                    <legend>Cartel</legend>
+                    <div class="seg" id="mode-choices">
+                        <button type="button" data-mode="auto" aria-pressed="true">🖋 Cartel automático</button>
+                        <button type="button" data-mode="propio" aria-pressed="false">🖼 Cartel personalizado (PNG/WebP)</button>
+                    </div>
+                </fieldset>
+                <div class="exc-auto" id="exc-auto">
+                    <fieldset>
+                        <legend>Plantilla</legend>
+                        <div class="style-choices" id="style-choices"></div>
+                    </fieldset>
+                    <label>Ilustración central <small>(opcional · PNG, WebP o JPG)</small>
+                        <input type="file" name="art" accept="image/png,image/jpeg,image/webp">
+                    </label>
+                    <p class="hunt-upload" id="art-upload" role="status" hidden></p>
+                    <button type="button" class="tablon-btn exc-mini" id="art-remove" hidden>Quitar ilustración</button>
+                    <div class="exc-sliders">
+                        <label>Tamaño de la imagen <output id="out-artSize"></output><input type="range" name="artSize" min="30" max="250" step="1"></label>
+                        <label>Mover a los lados <output id="out-artX"></output><input type="range" name="artX" min="-60" max="60" step="1"></label>
+                        <label>Mover arriba/abajo <output id="out-artY"></output><input type="range" name="artY" min="-60" max="60" step="1"></label>
+                        <label>Tamaño del título <output id="out-titleSize"></output><input type="range" name="titleSize" min="50" max="180" step="1"></label>
+                    </div>
+                    <label>Mezcla de la ilustración<select name="blend" id="blend-select"></select></label>
+                    <div class="exc-checks">
+                        <label class="check"><input type="checkbox" name="showCategory"> Mostrar «Misión excepcional»</label>
+                        <label class="check"><input type="checkbox" name="showReward"> Mostrar la recompensa</label>
+                        <label class="check"><input type="checkbox" name="showSeal"> Mostrar el sello</label>
+                    </div>
+                </div>
+                <div class="exc-own" id="exc-own" hidden>
+                    <label>Imagen del cartel completo <span class="req">*</span>
+                        <input type="file" name="own" accept="image/png,image/webp">
+                        <small>PNG o WebP con fondo transparente, con todo el diseño (título, recompensa…). Se muestra tal cual: sin papel detrás, sin textos encima y con su proporción original.</small>
+                    </label>
+                    <p class="hunt-upload" id="own-upload" role="status" hidden></p>
+                </div>
+                <div class="edit-row">
+                    <label>Solicitante<input name="requester" maxlength="160" placeholder="Ej.: Axe Rein"></label>
+                    <label>Ubicación o destino<input name="destination" maxlength="200" placeholder="Ej.: Firehammer Hold, Forlorn Hills"></label>
+                </div>
+                <div class="edit-row edit-row-3">
+                    <label>Participantes mín.<input name="minPlayers" type="number" min="1" max="30" inputmode="numeric"></label>
+                    <label>Participantes máx.<input name="maxPlayers" type="number" min="1" max="30" inputmode="numeric"></label>
+                    <label>Duración estimada<input name="duration" maxlength="80" placeholder="Ej.: 4-5 sesiones"></label>
+                </div>
+                <label>Requisitos especiales <small>(opcional)</small><textarea name="requirements" rows="2" maxlength="4000"></textarea></label>
+                <label>Advertencias <small>(opcional)</small><textarea name="warnings" rows="2" maxlength="4000"></textarea></label>
+                <fieldset>
+                    <legend>Efectos especiales</legend>
+                    <div class="seg" id="effect-choices"></div>
+                    <div class="exc-fx-tune" id="fx-tune">
+                        <label class="inline">Color <input type="color" name="effectColor"></label>
+                        <div class="seg" id="level-choices">
+                            <button type="button" data-level="1" aria-pressed="true">Discreto</button>
+                            <button type="button" data-level="2" aria-pressed="false">Medio</button>
+                            <button type="button" data-level="3" aria-pressed="false">Intenso</button>
+                        </div>
+                    </div>
+                </fieldset>
+                <label>Tamaño en el tablón <output id="out-scale"></output><input type="range" name="scale" min="60" max="200" step="5"><small>100 % = un 30 % más grande que un papel normal. También se cambia arrastrando la esquina del cartel en el tablón.</small></label>
+            </div>
+            <?php endif; ?>
+            <div class="edit-row edit-looks normal-only">
                 <fieldset><legend>Tamaño</legend><div class="seg" id="size-choices"></div></fieldset>
                 <fieldset class="text-only"><legend>Letra</legend><div class="seg" id="font-choices"></div></fieldset>
                 <fieldset class="text-only"><legend>Tinta</legend><div class="seg" id="ink-choices"></div></fieldset>
