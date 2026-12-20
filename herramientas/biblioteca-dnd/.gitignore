@@ -1,0 +1,15 @@
+# Datos y resultados de cada usuario: nunca van a Git ni al servidor.
+/entrada/
+/trabajo/
+/salida/
+/indice/
+/cache/
+/registros/
+/modelos/
+/config.toml
+/.venv/
+/diccionario/personal.json
+/diccionario/mecanicas.json
+/diccionario/correcciones.json
+__pycache__/
+*.pyc
