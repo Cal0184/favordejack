@@ -20,7 +20,7 @@ const FAVOR_DISCORD_EVENTS = [
     'compras' => 'Compras en las tiendas',
     'misiones' => 'Misiones: nuevas, iniciadas, terminadas o eliminadas (tablón y Archivos)',
     'tiradas' => 'Tiradas críticas (20 o 1 natural en un d20)',
-    'stats' => 'Tirada diaria de stats (resultado final de cada jugador)',
+    'stats' => 'Tirada diaria de stats (resultado final; va al canal de tiradas si no le pones uno propio)',
 ];
 const FAVOR_DISCORD_COLORS = ['compras' => 0xC49251, 'misiones' => 0x5A7A3D, 'tiradas' => 0xB0413E, 'stats' => 0x8A5CB8, 'prueba' => 0x4F6F8F];
 const FAVOR_DISCORD_LOG_MAX = 30;
@@ -77,6 +77,8 @@ function favor_discord_url_for(array $config, string $event): string
 {
     if ($event !== 'prueba' && empty($config['events'][$event])) return '';
     $url = (string)($config['webhooks'][$event] ?? '');
+    // La tirada diaria de stats va al canal de tiradas, salvo que tenga uno propio.
+    if ($url === '' && $event === 'stats') $url = (string)($config['webhooks']['tiradas'] ?? '');
     return $url !== '' ? $url : (string)$config['webhooks']['general'];
 }
 
