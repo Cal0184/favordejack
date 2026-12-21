@@ -98,7 +98,7 @@ $publicas = [
     'bancadigital/', 'archivosdelgremio/', 'archivosdelgremio/relaciones.php',
     'inventario/', 'tablon/', 'regulaciones/', 'regulaciones/parches.php', 'cronicas/', 'mapa/', 'rolldice/', 'armeria/',
     'tiendas/lavaritaeconomica/', 'tiendas/lapocionpicante/', 'tiendas/ladamadelasllamas/', 'tiendas/balas-y-sangre/',
-    'tiendas/emporio/', 'tiendas/gremio/',
+    'tiendas/emporio/', 'tiendas/gremio/', 'tarot/',
 ];
 
 $anon = new Navegador($base);
@@ -110,6 +110,8 @@ $estado = api($anon, 'bancadigital/api.php?action=state');
 prueba('Banca devuelve jugadores y personajes', !empty($estado['players']) && !empty($estado['characters']));
 api($anon, 'inventario/api.php?action=bootstrap');
 api($anon, 'armeria/api.php?action=catalogo');
+$tarot = api($anon, 'tarot/api.php?accion=estado');
+prueba('Tarot sin sesión: sin cuenta ni token', array_key_exists('usuario', $tarot) && $tarot['usuario'] === null && ($tarot['csrf'] ?? 'x') === '');
 
 echo "\n3. Páginas de admin sin sesión: no deben abrirse\n";
 foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'admin/migraciones.php', 'admin/identidad.php', 'admin/fusion.php', 'tiendas/descuentos.php', 'timetoplay/'] as $p) {
@@ -126,6 +128,7 @@ if ($produccion) {
         'herramientas/datos-vivos.txt', 'version.txt', 'CLAUDE.md', 'docs/ARQUITECTURA.md', 'armeria/data/armamento.json',
         'inventario/CHECKSUMS-SHA256.txt', '.git/config', 'config.example.php',
         'instalar/migrar.php', 'instalar/migraciones/001-esquema-inicial.php',
+        'admin/data/tarot/', 'admin/data/tarot/u1.php', 'tarot/lib.php', 'tarot/pruebas/servidor.php',
     ];
     foreach ($privados as $p) {
         [$c, $b] = $anon->pedir($p);

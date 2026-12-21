@@ -59,6 +59,10 @@ jobs:
         run: php herramientas/pruebas/fusion.php
       - name: Límite de 5 personajes también al importar ficha
         run: php herramientas/pruebas/limite-personajes.php
+      - name: Tarot · motor, textos y tiradas (Node)
+        run: node --test tarot/pruebas/motor.test.mjs
+      - name: Tarot · almacén del servidor (bloqueos, IDs del catálogo, fecha de Chile)
+        run: php tarot/pruebas/servidor.php
       - name: Errores de PHP durante las pruebas
         if: always()
         run: |
