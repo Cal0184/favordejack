@@ -26,7 +26,8 @@ try {
 $isAdmin = ($user['role'] ?? '') === 'admin';
 $lector = is_array($user) && is_file(__DIR__.'/assets/wikidot-bonfyr.js') && is_file(__DIR__.'/gremio-api.php') && is_file(__DIR__.'/gremio-lib.php');
 header('Cache-Control: private, no-store');
-$script = $lector ? 'assets/wikidot-bonfyr.js' : 'assets/wikidot.js';
+// Un solo guion para todos (con o sin sesión): así cada mejora se ve igual para todos.
+$script = is_file(__DIR__.'/assets/wikidot-bonfyr.js') ? 'assets/wikidot-bonfyr.js' : 'assets/wikidot.js';
 $csrf = ($lector || $isAdmin) ? favor_csrf() : '';
 favor_session_close();
 
