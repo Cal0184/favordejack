@@ -349,6 +349,7 @@ async function rodar(set, parsed) {
 // ---------- Escena ----------
 function mostrarMesa(si, doble = false) {
     if (!mesa) return;
+    escena?.classList.remove('mesa3d-reposo');
     mesa.hidden = !si;
     mesa.classList.toggle('doble', !!doble);
     $('mesa3d_b').hidden = !doble;
@@ -834,6 +835,9 @@ mesa?.addEventListener('mousemove', (ev) => {
 
 pintarTitulos();
 pintarMano();
+
+// Antes de la primera tirada no se enseña el dado antiguo (ya no se usa con la bandeja 3D).
+if (mesa && hayWebGL()) escena?.classList.add('mesa3d-reposo');
 
 // El motor se descarga cuando la página ya está quieta, para no retrasarla.
 const precargar = () => cargarMotor();

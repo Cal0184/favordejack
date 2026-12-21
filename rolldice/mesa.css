@@ -73,6 +73,9 @@
 .mesa3d-estado:empty{display:none}
 .mesa3d.doble .mesa3d-estado{top:auto;bottom:12px}
 #dice_animation_scene.mesa3d-activa #launch-stage{bottom:14px}
+/* Bandeja en reposo (aún sin tirar): sin el dado antiguo de muestra. */
+#dice_animation_scene.mesa3d-reposo .dice_wrapper,#dice_animation_scene.mesa3d-reposo > .s_d_container{display:none!important}
+#dice_animation_scene.mesa3d-reposo #launch-stage{bottom:auto;top:50%;transform:translate(-50%,-50%)}
 
 @media (max-width:819px){
   .dice_attribute_container_element.mesa-mano{grid-template-columns:1fr!important}
