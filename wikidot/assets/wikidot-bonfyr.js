@@ -1,0 +1,1268 @@
+/* Favor de Jack · Wikidot — compendio 5e (SRD 5.1) en español.
+   Página de una sola vista: la dirección (#/categoria/id) decide qué se muestra.
+   Los datos son JSON estáticos en ../data/ y se cargan solo cuando hacen falta. */
+(() => {
+    'use strict';
+
+    const boot = JSON.parse(document.getElementById('wd-boot').textContent || '{}');
+    const $wd = document.getElementById('wd');
+    const $vista = document.getElementById('wd-vista');
+    const $tabs = document.getElementById('wd-tabs');
+    const $q = document.getElementById('wd-q');
+    const $toast = document.getElementById('wd-toast');
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const norm = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    // Igual que ancla() de herramientas/indice.py: el índice de búsqueda enlaza a estas anclas.
+    const ancla = (v) => norm(v).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+    /* -------------------------------------------------------------- categorías
+       El orden es el del índice de la portada: se lee de arriba abajo, columna a columna. */
+    const CATS = [
+        { id: 'conjuros', n: 'Conjuros', d: 'Los 319 conjuros del SRD, con filtros por clase, nivel y escuela.' },
+        { id: 'clases', n: 'Clases', d: 'Las 12 clases con sus rasgos por nivel y el índice de subclases.' },
+        { id: 'razas', n: 'Razas y linajes', corto: 'Razas', d: 'Las razas del SRD con sus subrazas y el índice de linajes.' },
+        { id: 'trasfondos', n: 'Trasfondos', d: 'Trasfondos de personaje.' },
+        { id: 'dotes', n: 'Dotes', d: 'Dotes generales y raciales.' },
+        { id: 'objetos', n: 'Objetos mágicos', d: 'Unos 240 objetos mágicos, por tipo y rareza.' },
+        { id: 'monstruos', n: 'Bestiario', d: 'Los 317 monstruos del SRD, con filtros por tipo, tamaño y desafío.' },
+        { id: 'reglas', n: 'Reglas', d: 'Combate, magia, condiciones, equipo y herramientas del DM.' },
+        { id: 'varios', n: 'Varios', d: 'Compañeros y otras secciones de la wiki.' },
+    ];
+    const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
+    // Reglas opcionales de 2014: las dotes (toda la categoría), la multiclase y el capítulo que las
+    // reúne; dentro de los textos, las «Variante: …» y las frases que empiezan con «Opcionalmente»
+    // (marcarOpcionales). consulta.js tiene la misma lista para el buscador rápido.
+    const REGLAS_OPCIONALES = new Set(['dotes', 'multiclase', 'opciones-de-personalizacion']);
+    const esOpcional = (cat, id = '') => cat === 'dotes' || (cat === 'reglas' && REGLAS_OPCIONALES.has(id));
+    const OPCIONAL = '<span class="wd-tag wd-opcional" title="Regla opcional: se usa solo si el DM lo permite">Opcional</span>';
+    const BIBLIO = { id: 'biblioteca', n: 'Biblioteca del gremio', corto: 'Biblioteca', d: 'Fichas en español' };
+    const privadas = new Map();   // «cat/id» → resumen de la entrada privada (solo admin)
+    const refIndice = new Map();  // «cat/id» → entrada del índice de la wiki
+    // Símbolos grabados de assets/iconos.svg (uno por categoría y algunos de datos); son adorno.
+    const ICONOS = boot.iconos || 'assets/iconos.svg';
+    const ico = (id, clase = '') => `<svg class="wd-ico${clase ? ' ' + clase : ''}" aria-hidden="true" focusable="false"><use href="${esc(ICONOS)}#ico-${id}"></use></svg>`;
+    // Línea de adorno: con el dado de veinte caras (hitos) o con un rombo.
+    const regla = (dado = true) => (dado ? `<div class="wd-regla" aria-hidden="true">${ico('d20')}</div>` : '<div class="wd-regla wd-regla-rombo" aria-hidden="true"><i></i></div>');
+
+    /* -------------------------------------------------------------- datos */
+    const cache = {};
+    function cargar(cat) {
+        if (!cache[cat]) {
+            cache[cat] = fetch(boot.datos[cat], { credentials: 'same-origin' })
+                .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .catch((e) => { delete cache[cat]; throw e; });
+        }
+        return cache[cat];
+    }
+    // Lista plana de entradas con página propia, por categoría.
+    function entradas(cat, d) {
+        if (cat === 'clases') return d.srd;
+        if (['razas', 'trasfondos', 'dotes', 'objetos', 'monstruos'].includes(cat)) return d.srd;
+        if (cat === 'varios') return [];
+        return d;
+    }
+
+    /* -------------------------------------------------------------- HTML seguro
+       El HTML de los datos ya viene limpio desde el constructor; aun así se pasa por
+       una lista blanca antes de insertarlo. */
+    const TAGS = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'CAPTION', 'H2', 'H3', 'H4', 'H5', 'BLOCKQUOTE', 'HR', 'SPAN', 'A', 'DIV']);
+    const ATTRS = { SPAN: ['class', 'data-tirada'], A: ['data-wd'], TD: ['colspan', 'rowspan'], TH: ['colspan', 'rowspan'] };
+    function seguro(html) {
+        const doc = new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html');
+        const raiz = doc.body.firstChild;
+        (function limpiar(nodo) {
+            [...nodo.childNodes].forEach((h) => {
+                if (h.nodeType === 3) return;
+                if (h.nodeType !== 1 || !TAGS.has(h.tagName)) { h.replaceWith(doc.createTextNode(h.textContent || '')); return; }
+                const ok = ATTRS[h.tagName] || [];
+                [...h.attributes].forEach((a) => { if (!ok.includes(a.name)) h.removeAttribute(a.name); });
+                if (h.tagName === 'SPAN' && h.getAttribute('class') !== 'wd-dado') h.removeAttribute('class');
+                if (h.tagName === 'A') { h.setAttribute('href', ruta(h.getAttribute('data-wd') || '')); }
+                limpiar(h);
+            });
+        })(raiz);
+        // Las tablas se envuelven para poder desplazarlas en el móvil.
+        raiz.querySelectorAll('table').forEach((t) => {
+            const w = doc.createElement('div'); w.className = 'wd-tabla'; t.replaceWith(w); w.appendChild(t);
+        });
+        return raiz.innerHTML;
+    }
+    // «conjuros:bola-de-fuego» o «clases:mago#r-abc» → «#/conjuros/bola-de-fuego»
+    function ruta(destino) {
+        const m = /^([a-z]+):([a-z0-9-]+)(?:#([a-z0-9-]+))?$/.exec(destino);
+        if (!m || !CAT[m[1]]) return '#/';
+        return `#/${m[1]}/${m[2]}${m[3] ? '/' + m[3] : ''}`;
+    }
+
+    /* -------------------------------------------------------------- piezas comunes */
+    // En la portada no se repiten las nueve categorías (ya están en el índice): solo los accesos extra.
+    function pestañas(actual, portada = false) {
+        const extras = boot.lector ? [BIBLIO] : [];
+        const lista = portada ? extras : [...CATS, ...extras];
+        $tabs.setAttribute('aria-label', portada ? 'Accesos' : 'Categorías');
+        $tabs.innerHTML = lista.map((c) => `<a href="#/${c.id}"${c.id === actual ? ' aria-current="page"' : ''}>${ico(c.id)}<span>${esc(c.corto || c.n)}</span></a>`).join('');
+        $tabs.hidden = !lista.length;
+        // En pantallas estrechas la categoría actual queda a la vista dentro de la tira.
+        const cur = $tabs.querySelector('[aria-current]');
+        $tabs.scrollLeft = cur && $tabs.scrollWidth > $tabs.clientWidth ? cur.offsetLeft - ($tabs.clientWidth - cur.offsetWidth) / 2 : 0;
+    }
+    // Ruta de migas; en el móvil se ve en su lugar «‹ Volver a …» (primera parte con enlace).
+    function migas(partes) {
+        const sep = '<span class="wd-sep" aria-hidden="true">›</span>';
+        const padre = [...partes].reverse().find(([, h]) => h); // el más cercano: una subclase vuelve a su clase
+        return `<div class="wd-ruta"><a class="wd-volver" href="${padre ? padre[1] : '#/'}">${padre ? `Volver a ${esc(padre[0])}` : 'Volver al índice'}</a>
+            <nav class="wd-migas" aria-label="Ruta"><a href="#/">Inicio</a>${partes.map(([t, h]) => h ? `${sep}<a href="${h}">${esc(t)}</a>` : `${sep}<span aria-current="page">${esc(t)}</span>`).join('')}</nav></div>`;
+    }
+    // Cabecera de una sección (listas): emblema de la categoría, título y descripción.
+    function cabecera(c, desc = c.d, emblema = c.id) {
+        return `<header class="wd-seccion">${emblema ? ico(emblema, 'wd-emblema') : ''}<div><h2>${esc(c.n)}${c.id && esOpcional(c.id) ? ` ${OPCIONAL}` : ''}</h2>${desc ? `<p>${esc(desc)}</p>` : ''}</div></header>${regla()}`;
+    }
+    // Cabecera de una ficha: emblema, nombre, nombre original en cursiva y línea de tipo (ya en HTML).
+    function cabFicha(emblema, nombre, en, lineaHtml = '') {
+        return `<header class="wd-ficha-cab">${ico(emblema, 'wd-emblema')}<div class="wd-ficha-tit"><h2>${esc(nombre)}</h2>
+            ${en && en !== nombre ? `<p class="wd-en" lang="en">${esc(en)}</p>` : ''}${lineaHtml ? `<p class="wd-linea">${lineaHtml}</p>` : ''}</div></header>`;
+    }
+    // Enlace externo: se distingue del local por el icono ↗ y por un texto para lectores de pantalla.
+    const EXT = '<span class="wd-ext-ico" aria-hidden="true">↗</span><span class="wd-sr"> (abre otra pestaña, en inglés)</span>';
+    function enlaceOriginal(url, texto = 'Ver en dnd5e.wikidot.com') {
+        return url ? `<a class="wd-ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(texto)}${EXT}</a>` : '';
+    }
+    // Índice de lo que no está en el SRD: nombre traducido y enlace a la wiki, agrupado.
+    function itemIndice(x, cat) {
+        const sub = x.n !== x.en ? ` <small>${esc(x.en)}</small>` : '';
+        if (!x.id || (!boot.admin && !privadas.has(cat+"/"+x.id))) return `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.n)}${EXT}</a>${sub}</li>`;
+        const p = privadas.get(`${cat}/${x.id}`);
+        return `<li class="${p ? 'wd-tiene' : ''}"><a href="#/p/${cat}/${esc(x.id)}">${esc(p ? p.n : x.n)}</a>${sub}
+            <a class="wd-mini-ext" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="Abrir en la wiki" aria-label="${esc(x.n)} en la wiki (otra pestaña, en inglés)">↗</a></li>`;
+    }
+    function indice(lista, titulo, ocultar = new Set(), cat = '') {
+        const items = (lista || []).filter((x) => !ocultar.has(x.en));
+        if (!items.length) return '';
+        items.forEach((x) => { if (x.id && cat) refIndice.set(`${cat}/${x.id}`, x); });
+        const grupos = new Map();
+        items.forEach((x) => { const g = x.grupo || 'Otras'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(x); });
+        return `<section class="wd-indice"><h2>${esc(titulo)}</h2>
+            <p class="wd-nota">${boot.lector ? 'Las fichas disponibles se abren aquí. La flecha ↗ lleva a la wiki en inglés.' : 'Cada nombre abre la página original en inglés.'}</p>
+            ${[...grupos].map(([g, xs]) => `<div class="wd-grupo"><h3>${esc(g)}</h3><ul>${xs.map((x) => itemIndice(x, cat)).join('')}</ul></div>`).join('')}
+        </section>`;
+    }
+    function error(msg) {
+        $vista.innerHTML = `<p class="wd-error">${esc(msg)}</p>`;
+    }
+    function titulo(t) { document.title = `${t ? t + ' · ' : ''}Wikidot · Favor de Jack`; }
+
+    /* -------------------------------------------------------------- portada */
+    async function vistaInicio() {
+        pestañas('', true);
+        titulo('');
+        // Índice de nueve entradas: cada una es un solo enlace (emblema, nombre, descripción y cuenta).
+        $vista.innerHTML = `<div class="wd-portada">
+            <h2 class="wd-sr">Secciones del compendio</h2>
+            <ul class="wd-entradas">${CATS.map((c) => `<li><a class="wd-entrada" href="#/${c.id}">
+                ${ico(c.id, 'wd-entrada-ico')}
+                <span class="wd-entrada-txt"><span class="wd-entrada-n">${esc(c.n)}${esOpcional(c.id) ? ` ${OPCIONAL}` : ''}</span><span class="wd-entrada-d">${esc(c.d)}</span>
+                <span class="wd-entrada-num" data-num="${c.id}"></span></span>
+                <span class="wd-chevron" aria-hidden="true">›</span></a></li>`).join('')}</ul>
+            ${regla(false)}
+            <section class="wd-colofon" aria-label="Consulta rápida">
+                <p class="wd-nota">Consulta rápida: pulsa <kbd>Ctrl</kbd> + <kbd>K</kbd> en cualquier página del sitio para buscar aquí, y pasa el ratón
+                (o toca, en el móvil) por un conjuro, objeto mágico, estado o monstruo para ver su ficha sin salir de la página.</p>
+            </section></div>`;
+        // Cuentas sin bloquear la portada (el bestiario se cuenta con el índice, que pesa menos).
+        const datosDe = (c) => (c === 'monstruos'
+            ? cargar('indice').then((d) => ({ srd: d.e.filter((x) => x[0] === 'monstruos') }))
+            : cargar(c));
+        CATS.forEach((c) => datosDe(c.id).then((d) => {
+            const el = $vista.querySelector(`[data-num="${c.id}"]`);
+            if (!el) return;
+            const srd = entradas(c.id, d).length;
+            const fuera = c.id === 'varios' ? d.length : (d.indice || []).length + (c.id === 'clases' ? d.srd.reduce((s, x) => s + x.otras.length, 0) : 0);
+            const total = [...privadas.values()].filter(e=>e.cat===c.id).length;
+            // Con sesión: lo que hay en el SRD y en la biblioteca (lo de la wiki ya se abre aquí).
+            el.textContent = total ? (srd && c.id !== 'varios' ? `${srd} en el SRD · ${total} en la biblioteca` : `${total} fichas`)
+                : srd ? `${srd} en el SRD${fuera ? ` · ${fuera} más en la wiki` : ''}` : (fuera ? `${fuera} en la wiki` : '');
+        }).catch(() => {}));
+    }
+
+    /* -------------------------------------------------------------- conjuros */
+    const NIVEL = (n) => (n === 0 ? 'Truco' : `Nivel ${n}`);
+    const filtroConj = { clase: '', nivel: 'todos', escuela: '', ritual: false, conc: false, texto: '' };
+
+    // Piezas de los filtros de las listas (conjuros, objetos, bestiario).
+    const LUPA = '<svg class="wd-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>';
+    const opciones = (xs, actual, todos) => `<option value="">${esc(todos)}</option>${xs.map((x) => `<option${x === actual ? ' selected' : ''}>${esc(x)}</option>`).join('')}`;
+    const campoNombre = (id, valor, etiqueta, ph = 'Filtrar por nombre…') => `<label class="wd-campo">${LUPA}<span class="wd-sr">${esc(etiqueta)}</span>
+        <input type="search" id="${id}" placeholder="${esc(ph)}" value="${esc(valor)}" autocomplete="off" spellcheck="false"></label>`;
+    // En el móvil los filtros quedan tras «Filtros (n)»; el panel recuerda si estaba abierto.
+    let panelAbierto = false;
+    const botonFiltros = () => `<button type="button" class="wd-btn wd-filtros-boton" aria-expanded="${panelAbierto}" aria-controls="wd-panel">${ico('filtro')}<span>Filtros</span><span class="wd-filtros-n"></span></button>`;
+    function prepararFiltros() {
+        const barra = $vista.querySelector('.wd-barra');
+        const boton = $vista.querySelector('.wd-filtros-boton');
+        if (!barra || !boton) return;
+        barra.classList.toggle('wd-abierta', panelAbierto);
+        boton.addEventListener('click', () => {
+            panelAbierto = !panelAbierto;
+            barra.classList.toggle('wd-abierta', panelAbierto);
+            boton.setAttribute('aria-expanded', String(panelAbierto));
+        });
+    }
+    // Cuenta del botón «Filtros (n)», hecha con el estado real de los filtros.
+    function contarFiltros(n) {
+        const el = $vista.querySelector('.wd-filtros-n');
+        if (el) el.textContent = n ? ` (${n})` : '';
+    }
+    const sinResultados = (texto) => `<div class="wd-vacio"><p>${esc(texto)}</p><p><button type="button" class="wd-btn" data-limpiar>Quitar filtros y ver la lista completa</button></p></div>`;
+    // «Quitar filtros» desde el aviso de lista vacía: se vuelve a la lista sin salir de la sección.
+    function alLimpiar(fn) {
+        document.getElementById('wd-res').addEventListener('click', async (e) => {
+            if (!e.target.closest('[data-limpiar]')) return;
+            await fn();
+            const foco = matchMedia('(max-width: 760px)').matches ? $vista.querySelector('.wd-filtros-boton') : $vista.querySelector('.wd-campo input');
+            if (foco) foco.focus();
+        });
+    }
+
+    async function vistaConjuros() {
+        pestañas('conjuros'); titulo('Conjuros');
+        const lista = await cargar('conjuros');
+        const clases = [...new Set(lista.flatMap((s) => s.clases))].sort((a, b) => a.localeCompare(b, 'es'));
+        const escuelas = [...new Set(lista.map((s) => s.escuela))].sort((a, b) => a.localeCompare(b, 'es'));
+        $vista.innerHTML = `${migas([['Conjuros']])}${cabecera(CAT.conjuros)}
+            <div class="wd-barra">
+                ${botonFiltros()}
+                <div class="wd-panel" id="wd-panel"><div class="wd-filtros">
+                    ${campoNombre('wd-fq', filtroConj.texto, 'Filtrar conjuros por nombre')}
+                    <label class="wd-sel"><span class="wd-etq">Clase:</span><select id="wd-fclase">${opciones(clases, filtroConj.clase, 'Todas')}</select></label>
+                    <label class="wd-sel"><span class="wd-etq">Escuela:</span><select id="wd-fesc">${opciones(escuelas, filtroConj.escuela, 'Todas')}</select></label>
+                    <label class="wd-check"><input type="checkbox" id="wd-frit"${filtroConj.ritual ? ' checked' : ''}> Ritual</label>
+                    <label class="wd-check"><input type="checkbox" id="wd-fcon"${filtroConj.conc ? ' checked' : ''}> Concentración</label>
+                </div></div>
+                <div class="wd-niveles"><span class="wd-niveles-et" id="wd-niv-et">Nivel:</span>
+                    <div class="wd-niveles-tabs" role="tablist" aria-labelledby="wd-niv-et">
+                        <button type="button" role="tab" data-nivel="todos">Todos</button>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" role="tab" data-nivel="${n}"${n ? ` aria-label="Nivel ${n}"` : ''}>${n === 0 ? 'Trucos' : n}</button>`).join('')}
+                    </div>
+                </div>
+            </div>
+            <div id="wd-res"></div>${extrasPrivadas('conjuros')}`;
+        const pintar = () => {
+            $vista.querySelectorAll('[data-nivel]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.nivel === filtroConj.nivel)));
+            contarFiltros([filtroConj.clase, filtroConj.escuela, filtroConj.ritual, filtroConj.conc, filtroConj.texto.trim()].filter(Boolean).length);
+            const t = norm(filtroConj.texto);
+            const xs = lista.filter((s) => (!filtroConj.clase || s.clases.includes(filtroConj.clase))
+                && (filtroConj.nivel === 'todos' || String(s.nivel) === filtroConj.nivel)
+                && (!filtroConj.escuela || s.escuela === filtroConj.escuela)
+                && (!filtroConj.ritual || s.ritual) && (!filtroConj.conc || s.conc)
+                && (!t || norm(s.n).includes(t) || norm(s.en).includes(t)));
+            const porNivel = new Map();
+            xs.forEach((s) => { if (!porNivel.has(s.nivel)) porNivel.set(s.nivel, []); porNivel.get(s.nivel).push(s); });
+            const nivel = filtroConj.nivel === 'todos' ? '' : filtroConj.nivel === '0' ? ' · trucos' : ` · nivel ${filtroConj.nivel}`;
+            document.getElementById('wd-res').innerHTML = xs.length ? `<p class="wd-cuenta"><strong>${xs.length}</strong> ${xs.length === 1 ? 'conjuro' : 'conjuros'}${nivel}</p>${[...porNivel].map(([n, ss]) => `
+                <h2 class="wd-subt">${n === 0 ? 'Trucos' : 'Nivel ' + n} <small>${ss.length}</small></h2>
+                <div class="wd-tabla"><table class="wd-lista">
+                    <thead><tr><th scope="col">Conjuro</th><th scope="col">Escuela</th><th scope="col">Tiempo</th><th scope="col">Alcance</th><th scope="col">Duración</th><th scope="col">Comp.</th></tr></thead>
+                    <tbody>${ss.map((s) => `<tr>
+                        <td><a href="#/conjuros/${esc(s.id)}">${esc(s.n)}</a>${s.ritual ? ' <span class="wd-tag" title="Ritual">R</span>' : ''}${s.conc ? ' <span class="wd-tag" title="Concentración">C</span>' : ''}</td>
+                        <td>${esc(s.escuela)}</td><td>${esc(s.tiempo)}</td><td>${esc(s.alcance)}</td><td>${esc(s.duracion)}</td><td>${esc(s.comp.split(' (')[0])}</td></tr>`).join('')}</tbody>
+                </table></div>`).join('')}` : sinResultados('Ningún conjuro coincide con esos filtros.');
+        };
+        $vista.querySelectorAll('[data-nivel]').forEach((b) => b.addEventListener('click', () => { filtroConj.nivel = b.dataset.nivel; pintar(); }));
+        document.getElementById('wd-fq').addEventListener('input', (e) => { filtroConj.texto = e.target.value; pintar(); });
+        document.getElementById('wd-fclase').addEventListener('change', (e) => { filtroConj.clase = e.target.value; pintar(); });
+        document.getElementById('wd-fesc').addEventListener('change', (e) => { filtroConj.escuela = e.target.value; pintar(); });
+        document.getElementById('wd-frit').addEventListener('change', (e) => { filtroConj.ritual = e.target.checked; pintar(); });
+        document.getElementById('wd-fcon').addEventListener('change', (e) => { filtroConj.conc = e.target.checked; pintar(); });
+        prepararFiltros();
+        alLimpiar(() => { Object.assign(filtroConj, { clase: '', nivel: 'todos', escuela: '', ritual: false, conc: false, texto: '' }); return vistaConjuros(); });
+        pintar();
+    }
+
+    async function vistaConjuro(id) {
+        pestañas('conjuros');
+        const s = (await cargar('conjuros')).find((x) => x.id === id);
+        if (!s) return error('No encontré ese conjuro.');
+        titulo(s.n);
+        const linea = `${s.nivel === 0 ? `Truco de ${s.escuela.toLowerCase()}` : `${s.escuela} de nivel ${s.nivel}`}${s.ritual ? ' (ritual)' : ''}`;
+        // «V, S, M (una bolita de guano…)»: los materiales van en su propia fila, completos.
+        const corte = s.comp.indexOf(' (');
+        const comp = corte > 0 ? s.comp.slice(0, corte) : s.comp;
+        const materiales = corte > 0 ? s.comp.slice(corte + 2).replace(/\)\s*$/, '') : '';
+        const dato = (icono, t, v, clase = '') => `<div${clase ? ` class="${clase}"` : ''}><dt>${ico(icono)}${t}</dt><dd>${v}</dd></div>`;
+        $vista.innerHTML = `${migas([['Conjuros', '#/conjuros'], [s.n]])}
+            <article class="wd-ficha">
+                ${cabFicha('conjuros', s.n, s.en, esc(linea))}
+                <dl class="wd-datos">
+                    ${dato('tiempo', 'Tiempo de lanzamiento', esc(s.tiempo))}
+                    ${dato('alcance', 'Alcance', esc(s.alcance))}
+                    ${dato('componentes', 'Componentes', esc(comp))}
+                    ${dato('duracion', 'Duración', `${s.conc ? 'Concentración, ' : ''}${esc(s.conc ? s.duracion.replace(/^Hasta/, 'hasta') : s.duracion)}`)}
+                    ${materiales ? dato('materiales', 'Materiales', esc(materiales), 'wd-dato-ancho') : ''}
+                </dl>
+                <div class="wd-texto">${seguro(s.html)}</div>
+                <p class="wd-listas"><strong>Listas de conjuros:</strong> ${s.clases.map((c) => `<button type="button" class="wd-link" data-ir-clase="${esc(c)}">${esc(c)}</button>`).join(', ')}</p>
+                <footer>${enlaceOriginal(s.wikidot)}</footer>
+            </article>`;
+        $vista.querySelectorAll('[data-ir-clase]').forEach((b) => b.addEventListener('click', () => {
+            Object.assign(filtroConj, { clase: b.dataset.irClase, nivel: 'todos', escuela: '', texto: '', ritual: false, conc: false });
+            location.hash = '#/conjuros';
+        }));
+    }
+
+    /* -------------------------------------------------------------- clases */
+    async function vistaClases() {
+        pestañas('clases'); titulo('Clases');
+        const d = await cargar('clases');
+        $vista.innerHTML = `${migas([['Clases']])}${cabecera(CAT.clases)}
+            <div class="wd-cartas wd-cartas-clase">${d.srd.map((c) => `<a class="wd-carta" href="#/clases/${esc(c.id)}">
+                <span class="wd-carta-txt"><strong>${esc(c.n)}</strong><small>${c.otras.length + (c.otras.some((x) => norm(x.n) === norm(c.subclase_srd)) ? 0 : 1)} subclases</small></span></a>`).join('')}</div>
+            <section class="wd-indice"><h2>Clases fuera del SRD</h2>
+                <p class="wd-nota">Solo índice: cada nombre abre la página original.</p>
+                ${d.fuera.map((c) => `<div class="wd-grupo"><h3><a href="${esc(c.wikidot)}" target="_blank" rel="noopener noreferrer">${esc(c.n)}${EXT}</a></h3>
+                    <ul>${c.otras.map((x) => { refIndice.set(`clases/${x.id}`, x); return itemIndice(x, 'clases'); }).join('')}</ul></div>`).join('')}
+            </section>${extrasPrivadas('clases')}`;
+    }
+
+    // Índice lateral de lectura (clases): marca el rasgo que se está leyendo, es decir, el último
+    // cuyo título ya pasó la línea de lectura (al final de la página, el último a la vista). Tras un
+    // enlace directo manda el rasgo pedido hasta que el lector se mueva por su cuenta.
+    let espia = null;
+    function espiarSecciones(raiz) {
+        if (espia) { espia.parar(); espia = null; }
+        const enlaces = [...raiz.querySelectorAll('.wd-lateral a[data-sec]')];
+        const secciones = enlaces.map((a) => document.getElementById(a.dataset.sec));
+        if (!enlaces.length || secciones.some((s) => !s)) return;
+        const LINEA = 120;
+        let cuadro = 0;
+        let pedido = '';
+        const marcar = () => {
+            cuadro = 0;
+            let i = pedido ? enlaces.findIndex((a) => a.dataset.sec === pedido) : -1;
+            if (i < 0) {
+                const alFinal = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+                secciones.forEach((s, k) => { if (s.getBoundingClientRect().top <= (alFinal ? window.innerHeight - LINEA : LINEA)) i = k; });
+            }
+            enlaces.forEach((a, k) => { if (k === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+        };
+        const alMover = () => { if (!cuadro) cuadro = requestAnimationFrame(marcar); };
+        const soltar = () => { if (pedido) { pedido = ''; alMover(); } };
+        const MANUAL = ['wheel', 'pointerdown', 'keydown']; // el lector se mueve por su cuenta
+        window.addEventListener('scroll', alMover, { passive: true });
+        window.addEventListener('resize', alMover);
+        MANUAL.forEach((t) => window.addEventListener(t, soltar, { passive: true }));
+        espia = {
+            pedir(id) { pedido = id; alMover(); },
+            parar() {
+                window.removeEventListener('scroll', alMover);
+                window.removeEventListener('resize', alMover);
+                MANUAL.forEach((t) => window.removeEventListener(t, soltar));
+                cancelAnimationFrame(cuadro);
+            },
+        };
+        alMover();
+    }
+    // En pantallas anchas el índice lateral va abierto; en el móvil se pliega antes del texto.
+    const ANCHO = matchMedia('(min-width: 900px)');
+    ANCHO.addEventListener('change', () => { $vista.querySelectorAll('.wd-lateral details').forEach((d) => { d.open = ANCHO.matches; }); });
+
+    async function vistaClase(id, marca = '', extra = '') {
+        pestañas('clases');
+        const c = (await cargar('clases')).srd.find((x) => x.id === id);
+        if (!c) return error('No encontré esa clase.');
+        titulo(c.n);
+        $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}
+            <article class="wd-ficha wd-ficha-ancha">
+                ${cabFicha('clases', c.n, c.en, `Subclase del SRD: ${esc(c.subclase_srd)}`)}
+                <div class="${c.rasgos.length ? 'wd-lectura' : 'wd-cuerpo'}">
+                    ${c.rasgos.length ? `<aside class="wd-lateral"><details${ANCHO.matches ? ' open' : ''}><summary>Rasgos de clase</summary>
+                        <nav aria-label="Rasgos de ${esc(c.n)}">${c.rasgos.map((r) => `<a href="#/clases/${esc(c.id)}/${esc(r.id)}" data-sec="${esc(r.id)}">${esc(r.n)}</a>`).join('')}</nav></details></aside>` : ''}
+                    <div class="wd-cuerpo">
+                        <div class="wd-texto">${seguro(c.html)}</div>
+                        ${c.rasgos.length ? `<h2 class="wd-subt">Rasgos de clase</h2>${c.rasgos.map((r) => `<section class="wd-rasgo" id="${esc(r.id)}"><h3>${esc(r.n)}</h3><div class="wd-texto">${seguro(r.html)}</div></section>`).join('')}` : ''}
+                        ${indice(c.otras, `Subclases de ${c.n} en la wiki`, new Set(), 'clases')}
+                        <footer>${enlaceOriginal(c.wikidot)}</footer>
+                    </div>
+                </div>
+            </article>`;
+        anclarTitulos($vista); // anclas en el orden de siempre (el mismo de herramientas/indice.py)
+        const sub = subclasesEnSuNivel(c);
+        // La subclase del SRD (y sus rasgos) se lee en su propia página, igual que las demás.
+        if (sub && ((marca === 'sub' && (extra === 'srd' || extra === sub.srdId)) || sub.ids.has(marca))) return vistaSubclaseSrd(c, sub);
+        espiarSecciones($vista);
+    }
+
+    // Nombre corto de una subclase: sin el prefijo «Pícaro: » que traen las fichas de la biblioteca.
+    const sinClase = (n) => String(n || '').replace(/^[^:]{2,30}:\s+/, '');
+    // Tarjetas para elegir subclase, todas iguales (la del SRD es una más, al comienzo de su grupo).
+    // c = clase (del SRD o de fuera), srd = {id, n} o null, actual = id de la subclase abierta.
+    function elegirSubclase(c, srd, actual = '') {
+        // La del SRD también figura en la wiki (Ladrón = Thief): se muestra una sola vez (solo la
+        // primera coincidencia; «Cazador (UA)» se llama igual y es otra subclase).
+        const nombresSrd = srd ? new Set([srd.n, srd.alt, c.subclase_srd].filter(Boolean).map(norm)) : new Set();
+        const esSrd = (x) => nombresSrd.has(norm(sinClase(x.n))) || nombresSrd.has(norm(sinClase(privadas.get(`clases/${x.id}`)?.n || '')));
+        const gemela = srd ? (c.otras || []).find(esSrd) : null;
+        const otras = (c.otras || []).filter((x) => x !== gemela);
+        const grupos = new Map();
+        if (srd) grupos.set(gemela?.grupo || 'Publicadas', [{ srd: true, id: srd.id, n: srd.n, en: gemela?.en || '' }]);
+        otras.forEach((x) => { const g = x.grupo || 'Otras'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(x); });
+        const carta = (x) => {
+            if (x.id) refIndice.set(`clases/${x.id}`, x);
+            const p = privadas.get(`clases/${x.id}`);
+            const n = sinClase(p ? p.n : x.n);
+            const en = sinClase(x.en);
+            const cur = x.id === actual || (x.srd && gemela && gemela.id === actual) ? ' aria-current="page"' : '';
+            const pie = en && norm(en) !== norm(n) ? `<small lang="en">${esc(en)}</small>` : '';
+            if (x.srd) return `<li><a class="wd-sub-carta" href="#/clases/${esc(c.id)}/sub/srd"${cur}><strong>${esc(n)}</strong>${pie}</a></li>`;
+            if (!x.id || (!boot.admin && !p)) return `<li><a class="wd-sub-carta wd-sub-ext" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(n)}${EXT}</strong>${pie}</a></li>`;
+            return `<li><a class="wd-sub-carta" href="#/p/clases/${esc(x.id)}"${cur}><strong>${esc(n)}</strong>${pie}</a></li>`;
+        };
+        return [...grupos].map(([g, xs]) => `<div class="wd-sub-grupo"><h4>${esc(g)}</h4><ul class="wd-sub-grid">${xs.map(carta).join('')}</ul></div>`).join('');
+    }
+
+    // Página propia de la subclase del SRD: su texto y sus rasgos, con el camino de vuelta a la clase.
+    function vistaSubclaseSrd(c, sub) {
+        titulo(`${sub.srdTxt} · ${c.n}`);
+        const art = document.createElement('article');
+        art.className = 'wd-ficha';
+        art.innerHTML = `${cabFicha('clases', sub.srdTxt, '', `Subclase de ${esc(c.n)}${sub.tipoTxt ? ` · ${esc(sub.tipoTxt)}` : ''}`)}<div class="wd-texto"></div>`;
+        art.querySelector('.wd-texto').append(sub.nodos);
+        art.append(...sub.rasgos);
+        art.insertAdjacentHTML('beforeend', pieSubclase(c, { id: sub.srdId, n: sub.srdTxt, alt: sub.srdAlt }, sub.srdId, sub.volver));
+        $vista.innerHTML = migas([['Clases', '#/clases'], [c.n, sub.volver], [sub.srdTxt]]);
+        $vista.append(art);
+        if (sub.srdId) art.id = sub.srdId; // la ancla antigua del título sigue llegando aquí
+    }
+    // Pie de una subclase: volver a la clase y las demás subclases para saltar entre ellas.
+    function pieSubclase(c, srd, actual, volver) {
+        return `<nav class="wd-sub-pie" aria-label="Subclases de ${esc(c.n)}">
+            <a class="wd-btn wd-sub-volver" href="${esc(volver)}"><span aria-hidden="true">‹</span> Volver a ${esc(c.n)}</a>
+            <h3>Otras subclases de ${esc(c.n)}</h3>${elegirSubclase(c, srd, actual)}</nav>`;
+    }
+
+    // Subclases en su nivel. El texto de cada clase termina con dos títulos h2, el tipo de subclase
+    // («Tradiciónes Arcanas») y la subclase del SRD («Escuela de Evocación»), y los rasgos de esa
+    // subclase van al final de la lista. Todo eso, con el índice de las demás subclases de la wiki, se
+    // lleva dentro del rasgo del nivel en que se elige («Tradición Arcana», nivel 2). Las anclas no
+    // cambian. Si los datos no encajan, la página queda como antes (las subclases al final).
+    const singular = (t) => ancla(t).split('-').map((w) => w.replace(/([^aeiou])es$/, '$1').replace(/s$/, '')).join(' ');
+    // Baja de nivel los títulos (h2 → h4…) sin tocar su id ni su contenido.
+    function renivelar(raiz, salto) {
+        [...raiz.querySelectorAll('h2, h3, h4, h5')].forEach((h) => {
+            const n = document.createElement(`h${Math.min(6, Number(h.tagName[1]) + salto)}`);
+            [...h.attributes].forEach((a) => n.setAttribute(a.name, a.value));
+            n.append(...h.childNodes);
+            h.replaceWith(n);
+        });
+    }
+    function subclasesEnSuNivel(c) {
+        const texto = $vista.querySelector('.wd-cuerpo > .wd-texto');
+        const h2 = texto ? [...texto.children].filter((e) => e.tagName === 'H2') : [];
+        if (h2.length < 2) return false;
+        const [tipo, srd] = h2.slice(-2);
+        const srdId = srd.id, srdTxt = srd.textContent.trim(), tipoTxt = tipo.textContent.trim(); // renivelar() cambia el elemento
+        const srdNombre = c.subclase_srd || srdTxt;
+        const elec = c.rasgos.find((r) => singular(r.n) === singular(tipo.textContent));
+        const secElec = elec && document.getElementById(elec.id);
+        if (!secElec || !secElec.classList.contains('wd-rasgo')) return false;
+        // Partes del texto: lo de la clase, el tipo de subclase y la subclase del SRD.
+        const partes = [[], [], []];
+        let k = 0;
+        [...texto.childNodes].forEach((n) => { if (n === tipo) k = 1; else if (n === srd) k = 2; partes[k].push(n); });
+        const base = `#/clases/${c.id}/`;
+        const enlazados = (nodos) => new Set(nodos.flatMap((n) => (n.nodeType === 1 ? [...n.querySelectorAll(`a[href^="${base}"]`)] : []))
+            .map((a) => a.getAttribute('href').slice(base.length)));
+        // Rasgos de la subclase: los que se enlazan desde su texto y no desde la tabla de la clase.
+        const deClase = enlazados(partes[0]);
+        const deSub = enlazados([...partes[1], ...partes[2]]);
+        const rasgosSub = c.rasgos.filter((r) => r.id !== elec.id && deSub.has(r.id) && !deClase.has(r.id))
+            .map((r) => document.getElementById(r.id)).filter((s) => s && s.classList.contains('wd-rasgo'));
+        // Nivel en que se elige: la fila de la tabla que enlaza el rasgo (o «nivel N» en su texto).
+        const fila = texto.querySelector(`a[href="${base}${elec.id}"]`)?.closest('tr');
+        const nivel = parseInt(fila?.cells[0]?.textContent, 10) || parseInt((/nivel (\d+)/i.exec(secElec.textContent) || [])[1], 10);
+        const panel = document.createElement('section');
+        panel.className = 'wd-subclases';
+        panel.setAttribute('aria-label', `Subclases de ${c.n}`);
+        panel.innerHTML = `<p class="wd-subclases-etq">${nivel ? `Subclases · se elige en el nivel ${nivel}` : 'Subclases'}</p>
+            <div class="wd-texto"></div>
+            <div class="wd-sub-elegir" id="otras-subclases"><h4>Elige una subclase</h4>
+                <p class="wd-nota">Toca una para leerla; desde ella puedes volver aquí.${boot.lector ? '' : ' La flecha ↗ abre la wiki en inglés.'}</p>
+                ${elegirSubclase(c, srdId ? { id: srdId, n: srdNombre, alt: srdTxt } : null)}</div>`;
+        panel.querySelector('.wd-texto').append(...partes[1]);
+        renivelar(panel.querySelector('.wd-texto'), 2);
+        // La subclase del SRD sale de la página de la clase: se abre en la suya (vistaSubclaseSrd).
+        const nodos = document.createDocumentFragment();
+        partes[2].forEach((n) => { if (n !== srd) nodos.append(n); });
+        rasgosSub.forEach((r) => r.remove());
+        const ids = new Set([srdId, ...[...nodos.querySelectorAll('[id]')].map((e) => e.id),
+            ...rasgosSub.flatMap((r) => [r.id, ...[...r.querySelectorAll('[id]')].map((e) => e.id)])].filter(Boolean));
+        $vista.querySelector('.wd-cuerpo > .wd-indice')?.remove();
+        secElec.append(panel);
+        // Índice lateral: los rasgos de la clase y, dentro del que la elige, el acceso a las subclases.
+        const nav = $vista.querySelector('.wd-lateral nav');
+        if (nav) {
+            const nombre = new Map(c.rasgos.map((r) => [r.id, r.n]));
+            const enlace = (sec, txt, sub = false) => `<a href="${base}${esc(sec)}" data-sec="${esc(sec)}"${sub ? ' class="wd-lat-sub"' : ''}>${esc(txt)}</a>`;
+            nav.innerHTML = [...$vista.querySelectorAll('.wd-cuerpo > .wd-rasgo')]
+                .map((s) => enlace(s.id, nombre.get(s.id) || s.querySelector('h3')?.textContent || '') + (s === secElec ? enlace('otras-subclases', 'Elegir subclase', true) : '')).join('');
+        }
+        return { srdId, srdTxt: srdNombre, srdAlt: srdTxt, tipoTxt, nodos, rasgos: rasgosSub, ids, volver: `${base}otras-subclases` };
+    }
+
+    /* -------------------------------------------------------------- razas, trasfondos, dotes */
+    async function vistaSimple(cat, id) {
+        pestañas(cat);
+        const d = await cargar(cat);
+        const c = CAT[cat];
+        if (id) {
+            const x = d.srd.find((e) => e.id === id);
+            if (!x) return error('No encontré esa entrada.');
+            titulo(x.n);
+            $vista.innerHTML = `${migas([[c.n, '#/' + cat], [x.n]])}
+                <article class="wd-ficha">
+                    ${cabFicha(cat, x.n, x.en, esOpcional(cat, x.id) ? OPCIONAL : '')}
+                    <div class="wd-texto">${seguro(x.html)}</div>
+                    ${(x.subrazas || []).map((s) => `<section class="wd-rasgo"><h3>${esc(s.n)}</h3><div class="wd-texto">${seguro(s.html)}</div></section>`).join('')}
+                    <footer>${enlaceOriginal(x.wikidot)}</footer>
+                </article>`;
+            return;
+        }
+        titulo(c.n);
+        const enSrd = new Set(d.srd.map((x) => x.en));
+        $vista.innerHTML = `${migas([[c.n]])}${cabecera(c)}
+            <h2 class="wd-subt">En el SRD <small>${d.srd.length}</small></h2>
+            <div class="wd-cartas wd-cartas-clase">${d.srd.map((x) => `<a class="wd-carta" href="#/${cat}/${esc(x.id)}">
+                <span class="wd-carta-txt"><strong>${esc(x.n)}</strong>${x.subrazas && x.subrazas.length ? `<small>${x.subrazas.map((s) => esc(s.n)).join(', ')}</small>` : ''}</span></a>`).join('')}</div>
+            ${indice(d.indice, cat === 'razas' ? 'Todos los linajes de la wiki' : `${c.n} de la wiki`, enSrd, cat)}
+            ${cat === 'dotes' ? indice(d.raciales, 'Dotes raciales', new Set(), cat) : ''}
+            ${extrasPrivadas(cat)}`;
+    }
+
+    /* -------------------------------------------------------------- objetos mágicos */
+    const filtroObj = { tipo: '', rareza: '', texto: '' };
+    const RAREZAS = ['Común', 'Poco común', 'Raro', 'Muy raro', 'Legendario', 'Artefacto', 'Variable'];
+    async function vistaObjetos() {
+        pestañas('objetos'); titulo('Objetos mágicos');
+        const d = await cargar('objetos');
+        const tipos = [...new Set(d.srd.map((x) => x.tipo))].sort((a, b) => a.localeCompare(b, 'es'));
+        $vista.innerHTML = `${migas([['Objetos mágicos']])}${cabecera(CAT.objetos)}
+            <div class="wd-barra">
+                ${botonFiltros()}
+                <div class="wd-panel" id="wd-panel"><div class="wd-filtros">
+                    ${campoNombre('wd-oq', filtroObj.texto, 'Filtrar objetos por nombre')}
+                    <label class="wd-sel"><span class="wd-etq">Tipo:</span><select id="wd-otipo">${opciones(tipos, filtroObj.tipo, 'Todos')}</select></label>
+                    <label class="wd-sel"><span class="wd-etq">Rareza:</span><select id="wd-orar">${opciones(RAREZAS, filtroObj.rareza, 'Todas')}</select></label>
+                </div></div>
+            </div>
+            <div id="wd-res"></div>
+            ${indice(d.indice, 'Equipo y objetos en la wiki', new Set(), 'objetos')}
+            ${extrasPrivadas('objetos')}
+            <p class="wd-nota">Las armas y armaduras normales del gremio están en <a href="../armeria/">Armas y Armaduras</a>; las tablas de equipo del SRD, en <a href="#/reglas">Reglas › Equipo</a>.</p>`;
+        const pintar = () => {
+            contarFiltros([filtroObj.tipo, filtroObj.rareza, filtroObj.texto.trim()].filter(Boolean).length);
+            const t = norm(filtroObj.texto);
+            const xs = d.srd.filter((x) => (!filtroObj.tipo || x.tipo === filtroObj.tipo) && (!filtroObj.rareza || x.rareza === filtroObj.rareza)
+                && (!t || norm(x.n).includes(t) || norm(x.en).includes(t)));
+            document.getElementById('wd-res').innerHTML = xs.length ? `<p class="wd-cuenta"><strong>${xs.length}</strong> ${xs.length === 1 ? 'objeto' : 'objetos'}</p><div class="wd-tabla"><table class="wd-lista">
+                <thead><tr><th scope="col">Objeto</th><th scope="col">Tipo</th><th scope="col">Rareza</th><th scope="col">Sintonía</th></tr></thead>
+                <tbody>${xs.map((x) => `<tr><td><a href="#/objetos/${esc(x.id)}">${esc(x.n)}</a></td><td>${esc(x.tipo)}</td>
+                    <td><span class="wd-rareza" data-r="${esc(norm(x.rareza).replace(/\s+/g, '-'))}">${esc(x.rareza)}</span></td><td data-et="Sintonía:"${x.sintonia ? '' : ' class="wd-vacia"'}>${x.sintonia ? 'Sí' : '—'}</td></tr>`).join('')}</tbody>
+            </table></div>` : sinResultados('Ningún objeto coincide con esos filtros.');
+        };
+        document.getElementById('wd-oq').addEventListener('input', (e) => { filtroObj.texto = e.target.value; pintar(); });
+        document.getElementById('wd-otipo').addEventListener('change', (e) => { filtroObj.tipo = e.target.value; pintar(); });
+        document.getElementById('wd-orar').addEventListener('change', (e) => { filtroObj.rareza = e.target.value; pintar(); });
+        prepararFiltros();
+        alLimpiar(() => { Object.assign(filtroObj, { tipo: '', rareza: '', texto: '' }); return vistaObjetos(); });
+        pintar();
+    }
+    async function vistaObjeto(id) {
+        pestañas('objetos');
+        const x = (await cargar('objetos')).srd.find((e) => e.id === id);
+        if (!x) return error('No encontré ese objeto.');
+        titulo(x.n);
+        $vista.innerHTML = `${migas([['Objetos mágicos', '#/objetos'], [x.n]])}
+            <article class="wd-ficha">
+                ${cabFicha('objetos', x.n, x.en, `${esc(x.tipo)}, <span class="wd-rareza" data-r="${esc(norm(x.rareza).replace(/\s+/g, '-'))}">${esc(x.rareza.toLowerCase())}</span>${x.sintonia ? ' (requiere sintonización)' : ''}`)}
+                <div class="wd-texto">${seguro(x.html)}</div>
+                ${x.variantes.length ? `<p class="wd-listas"><strong>Variantes:</strong> ${x.variantes.map(esc).join(', ')}</p>` : ''}
+            </article>`;
+    }
+
+    /* -------------------------------------------------------------- bestiario */
+    const TAMANOS = ['Diminuto', 'Pequeño', 'Mediano', 'Grande', 'Enorme', 'Gargantuesco'];
+    const VDS = ['0', '1/8', '1/4', '1/2', ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
+    const vdNum = (v) => (String(v).includes('/') ? 1 / Number(String(v).split('/')[1]) : Number(v));
+    const ORDEN_MON = { n: 'Nombre', vd: 'Desafío', tipo: 'Tipo', tam: 'Tamaño' };
+    const filtroMon = { texto: '', tipo: '', tam: '', min: '0', max: '30', grupo: '', seccion: '', leg: false, conj: false, orden: 'n' };
+    const CARS = ['FUE', 'DES', 'CON', 'INT', 'SAB', 'CAR'];
+    const CARS_N = ['Fuerza', 'Destreza', 'Constitución', 'Inteligencia', 'Sabiduría', 'Carisma'];
+    const modif = (v) => Math.floor((v - 10) / 2);
+    const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
+    // «18d8 + 54» → dado que se tira con un clic (el texto ya viene escapado).
+    const conDados = (t) => t.replace(/\b(\d+d\d+(?:\s?[+−-]\s?\d+)?)\b/g, (m) => `<span class="wd-dado" data-tirada="${m.replace(/\s+/g, '').replace(/−/g, '-')}">${m}</span>`);
+    // «Des +5, Sigilo +7» → cada bonificador tira 1d20 con un clic.
+    const conBonos = (t) => t.replace(/([+−-])(\d+)\b(?![^<]*>)/g, (m, sg, n) => `<span class="wd-dado wd-mod" data-tirada="1d20${sg === '+' ? '+' : '-'}${n}">${m}</span>`);
+
+    function filaMonstruo(m) {
+        return `<tr>
+            <td><a href="#/monstruos/${esc(m.id)}">${esc(m.n)}</a>${m.legendarias.length ? ' <span class="wd-tag" title="Acciones legendarias">L</span>' : ''}${m.conjuros ? ' <span class="wd-tag" title="Lanza conjuros">C</span>' : ''}<small class="wd-mon-en">${esc(m.en)}</small></td>
+            <td class="wd-c-vd" data-et="VD">${esc(m.vd)}</td><td>${esc(m.tipo)}</td><td class="wd-c-tam">${esc(m.tam)}</td>
+            <td class="wd-c-num" data-et="CA">${m.ca}</td><td class="wd-c-num" data-et="PG">${m.pg}</td></tr>`;
+    }
+
+    async function vistaMonstruos() {
+        pestañas('monstruos'); titulo('Bestiario');
+        const d = await cargar('monstruos');
+        const lista = d.srd;
+        const tipos = [...new Set(lista.map((m) => m.tipo))].sort((a, b) => a.localeCompare(b, 'es'));
+        const grupos = [...new Set(lista.map((m) => m.grupo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+        const secciones = [...new Set(lista.map((m) => m.seccion))];
+        $vista.innerHTML = `${migas([['Bestiario']])}${cabecera(CAT.monstruos)}
+            <div class="wd-barra">
+                ${botonFiltros()}
+                <div class="wd-panel" id="wd-panel">
+                    <div class="wd-filtros">
+                        ${campoNombre('wd-mq', filtroMon.texto, 'Filtrar monstruos por nombre', 'Filtrar por nombre (español o inglés)…')}
+                        <label class="wd-sel"><span class="wd-etq">Tipo:</span><select id="wd-mtipo">${opciones(tipos, filtroMon.tipo, 'Todos')}</select></label>
+                        <label class="wd-sel"><span class="wd-etq">Familia:</span><select id="wd-mgrupo">${opciones(grupos, filtroMon.grupo, 'Todas')}</select></label>
+                        <label class="wd-sel"><span class="wd-etq">Parte del SRD:</span><select id="wd-msec">${opciones(secciones, filtroMon.seccion, 'Monstruos, animales y PNJ')}</select></label>
+                    </div>
+                    <div class="wd-chips" role="group" aria-labelledby="wd-tam-et"><span class="wd-chips-et" id="wd-tam-et">Tamaño:</span>
+                        <button type="button" data-tam="">Todos</button>${TAMANOS.map((t) => `<button type="button" data-tam="${esc(t)}">${esc(t)}</button>`).join('')}
+                    </div>
+                    <div class="wd-filtros">
+                        <div class="wd-sel" role="group" aria-labelledby="wd-vd-et"><span class="wd-etq" id="wd-vd-et">Desafío de</span>
+                            <select id="wd-mmin" aria-label="Desafío mínimo">${VDS.map((v) => `<option${v === filtroMon.min ? ' selected' : ''}>${v}</option>`).join('')}</select>
+                            <span class="wd-etq">a</span>
+                            <select id="wd-mmax" aria-label="Desafío máximo">${VDS.map((v) => `<option${v === filtroMon.max ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+                        <label class="wd-check"><input type="checkbox" id="wd-mleg"${filtroMon.leg ? ' checked' : ''}> Legendario</label>
+                        <label class="wd-check"><input type="checkbox" id="wd-mconj"${filtroMon.conj ? ' checked' : ''}> Lanza conjuros</label>
+                        <label class="wd-sel"><span class="wd-etq">Ordenar por:</span><select id="wd-morden">${Object.entries(ORDEN_MON).map(([k, t]) => `<option value="${k}"${k === filtroMon.orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+                        <button type="button" class="wd-btn" id="wd-mlimpiar">Quitar filtros</button>
+                    </div>
+                </div>
+            </div>
+            <div id="wd-res"></div>
+            ${extrasPrivadas('monstruos')}
+            <p class="wd-nota">Abre un monstruo para ver su perfil completo: los dados, las tiradas de salvación y los ataques se tiran con un clic.</p>`;
+        const pintar = () => {
+            $vista.querySelectorAll('[data-tam]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tam === filtroMon.tam)));
+            contarFiltros([filtroMon.texto.trim(), filtroMon.tipo, filtroMon.tam, filtroMon.grupo, filtroMon.seccion,
+                filtroMon.min !== '0' || filtroMon.max !== '30', filtroMon.leg, filtroMon.conj].filter(Boolean).length);
+            const t = norm(filtroMon.texto.trim());
+            const [lo, hi] = [vdNum(filtroMon.min), vdNum(filtroMon.max)].sort((a, b) => a - b);
+            const xs = lista.filter((m) => (!filtroMon.tipo || m.tipo === filtroMon.tipo) && (!filtroMon.tam || m.tam === filtroMon.tam)
+                && (!filtroMon.grupo || m.grupo === filtroMon.grupo) && (!filtroMon.seccion || m.seccion === filtroMon.seccion)
+                && m.vdn >= lo && m.vdn <= hi && (!filtroMon.leg || m.legendarias.length) && (!filtroMon.conj || m.conjuros)
+                && (!t || norm(m.n).includes(t) || norm(m.en).includes(t)));
+            const porNombre = (a, b) => a.n.localeCompare(b.n, 'es');
+            const orden = {
+                n: porNombre,
+                vd: (a, b) => a.vdn - b.vdn || porNombre(a, b),
+                tipo: (a, b) => a.tipo.localeCompare(b.tipo, 'es') || porNombre(a, b),
+                tam: (a, b) => TAMANOS.indexOf(a.tam) - TAMANOS.indexOf(b.tam) || porNombre(a, b),
+            }[filtroMon.orden] || porNombre;
+            xs.sort(orden);
+            document.getElementById('wd-res').innerHTML = xs.length ? `<p class="wd-cuenta"><strong>${xs.length}</strong> de ${lista.length} monstruos</p>
+                <div class="wd-tabla"><table class="wd-lista wd-lista-mon">
+                    <thead><tr><th scope="col">Monstruo</th><th scope="col" class="wd-c-vd"><abbr title="Valor de desafío">VD</abbr></th><th scope="col">Tipo</th><th scope="col" class="wd-c-tam">Tamaño</th><th scope="col" class="wd-c-num"><abbr title="Clase de armadura">CA</abbr></th><th scope="col" class="wd-c-num"><abbr title="Puntos de golpe">PG</abbr></th></tr></thead>
+                    <tbody>${xs.map(filaMonstruo).join('')}</tbody>
+                </table></div>` : sinResultados('Ningún monstruo coincide con esos filtros.');
+        };
+        const enlazar = (sel, ev, fn) => document.getElementById(sel).addEventListener(ev, (e) => { fn(e.target); pintar(); });
+        $vista.querySelectorAll('[data-tam]').forEach((b) => b.addEventListener('click', () => { filtroMon.tam = b.dataset.tam; pintar(); }));
+        enlazar('wd-mq', 'input', (el) => { filtroMon.texto = el.value; });
+        enlazar('wd-mtipo', 'change', (el) => { filtroMon.tipo = el.value; });
+        enlazar('wd-mgrupo', 'change', (el) => { filtroMon.grupo = el.value; });
+        enlazar('wd-msec', 'change', (el) => { filtroMon.seccion = el.value; });
+        enlazar('wd-mmin', 'change', (el) => { filtroMon.min = el.value; });
+        enlazar('wd-mmax', 'change', (el) => { filtroMon.max = el.value; });
+        enlazar('wd-mleg', 'change', (el) => { filtroMon.leg = el.checked; });
+        enlazar('wd-mconj', 'change', (el) => { filtroMon.conj = el.checked; });
+        enlazar('wd-morden', 'change', (el) => { filtroMon.orden = el.value; });
+        const limpiar = () => {
+            Object.assign(filtroMon, { texto: '', tipo: '', tam: '', min: '0', max: '30', grupo: '', seccion: '', leg: false, conj: false, orden: 'n' });
+            return vistaMonstruos();
+        };
+        document.getElementById('wd-mlimpiar').addEventListener('click', limpiar);
+        prepararFiltros();
+        alLimpiar(limpiar);
+        pintar();
+    }
+
+    // Rasgo o acción: el nombre va al principio del primer párrafo, como en el libro.
+    function bloqueMon(i, legendaria) {
+        const cuerpo = seguro(i.html);
+        const nombre = `<strong class="wd-mon-n">${legendaria ? esc(i.n) : `<em>${esc(i.n)}</em>`}.</strong> `;
+        return `<div class="wd-mon-item" id="${esc(i.a)}">${cuerpo.startsWith('<p>') ? cuerpo.replace('<p>', `<p>${nombre}`) : `<p>${nombre}</p>${cuerpo}`}</div>`;
+    }
+    // «+12 a impactar» dentro de las acciones → se tira 1d20+12 con un clic.
+    function tiradasDeAtaque(raiz) {
+        const caminante = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+        const nodos = [];
+        while (caminante.nextNode()) if (/[+−-]\d+ a impactar/.test(caminante.currentNode.nodeValue)) nodos.push(caminante.currentNode);
+        nodos.forEach((n) => {
+            if (n.parentElement.closest('.wd-dado')) return;
+            const span = document.createElement('span');
+            span.innerHTML = esc(n.nodeValue).replace(/([+−-])(\d+)( a impactar)/g, (m, sg, v, resto) => `<span class="wd-dado wd-mod" data-tirada="1d20${sg === '+' ? '+' : '-'}${v}">${sg}${v}</span>${resto}`);
+            n.replaceWith(...span.childNodes);
+        });
+    }
+
+    async function vistaMonstruo(id) {
+        pestañas('monstruos');
+        const d = await cargar('monstruos');
+        const m = d.srd.find((x) => x.id === id);
+        if (!m) return error('No encontré ese monstruo.');
+        titulo(m.n);
+        const campo = (k) => (m.campos.find(([n]) => n === k) || [])[1];
+        const arriba = ['Clase de Armadura', 'Puntos de golpe', 'Velocidad'];
+        const linea = (k, v) => `<p><strong>${esc(k)}</strong> ${v}</p>`;
+        const resto = m.campos.filter(([k]) => !arriba.includes(k)).map(([k, v]) => linea(k, ['Tiradas de salvación', 'Habilidades'].includes(k) ? conBonos(esc(v)) : esc(v))).join('');
+        const familia = m.grupo ? d.srd.filter((x) => x.grupo === m.grupo && x.id !== m.id)
+            .sort((a, b) => (a.sub === m.sub ? 0 : 1) - (b.sub === m.sub ? 0 : 1) || a.vdn - b.vdn || a.n.localeCompare(b.n, 'es')) : [];
+        const extras = [];
+        if (m.grupo && d.grupos[m.grupo]) extras.push([`Sobre ${m.grupo.toLowerCase()}`, d.grupos[m.grupo]]);
+        if (m.seccion === 'Personajes no jugadores' && d.grupos['Personalizar un PNJ']) extras.push(['Personalizar un PNJ', d.grupos['Personalizar un PNJ']]);
+        const vital = (icono, k, v) => `<div class="wd-mon-vital">${ico(icono)}<strong>${esc(k)}</strong><span>${v}</span></div>`;
+        // Rasgos a un lado y acciones (con reacciones y legendarias) al otro: dos columnas solo
+        // si existen los dos grupos y hay espacio; un rasgo nunca se parte entre columnas.
+        const rasgos = m.rasgos.length ? `<h3 class="wd-mon-sec">Rasgos</h3>${m.rasgos.map((i) => bloqueMon(i)).join('')}` : '';
+        const acciones = [
+            m.acciones.length ? `<h3 class="wd-mon-sec">Acciones</h3>${m.acciones.map((i) => bloqueMon(i)).join('')}` : '',
+            m.reacciones.length ? `<h3 class="wd-mon-sec">Reacciones</h3>${m.reacciones.map((i) => bloqueMon(i)).join('')}` : '',
+            m.legendarias.length ? `<h3 class="wd-mon-sec">Acciones legendarias</h3>${m.leg_intro ? `<p>${esc(m.leg_intro)}</p>` : ''}${m.legendarias.map((i) => bloqueMon(i, true)).join('')}` : '',
+        ].join('');
+        // El grabado del dragón solo acompaña a los dragones; el resto usa el emblema del bestiario.
+        const dragon = m.tipo === 'Dragón';
+        $vista.innerHTML = `${migas([['Bestiario', '#/monstruos'], ...(m.grupo ? [[m.grupo, '#/monstruos']] : []), [m.n]])}
+            <article class="wd-ficha wd-mon">
+                <div class="wd-mon-cab${dragon ? ' wd-con-arte' : ''}">
+                    <div class="wd-mon-principal">
+                        ${cabFicha('monstruos', m.n, m.en, esc(m.linea))}
+                        <div class="wd-mon-vitales">
+                            ${vital('escudo', 'Clase de Armadura', esc(campo('Clase de Armadura') || String(m.ca)))}
+                            ${vital('corazon', 'Puntos de golpe', conDados(esc(campo('Puntos de golpe') || String(m.pg))))}
+                            ${vital('velocidad', 'Velocidad', esc(campo('Velocidad') || '—'))}
+                        </div>
+                        <div class="wd-mon-car" role="table" aria-label="Características"><div role="row">
+                            ${CARS.map((c, k) => `<div role="cell"><abbr title="${CARS_N[k]}">${c}</abbr>${m.car[k]}
+                                <span class="wd-dado wd-mod" data-tirada="1d20${modif(m.car[k]) >= 0 ? '+' : '-'}${Math.abs(modif(m.car[k]))}" title="Tirar 1d20 ${signo(modif(m.car[k]))}">(${signo(modif(m.car[k]))})</span></div>`).join('')}
+                        </div></div>
+                    </div>
+                    ${dragon ? '<div class="wd-mon-arte" aria-hidden="true"></div>' : ''}
+                </div>
+                <div class="wd-mon-bloque wd-mon-campos">
+                    ${resto}
+                    ${linea('Desafío', `${esc(m.vd)} (${Number(m.px).toLocaleString('es')} PX)${m.bc ? ` · bonificador por competencia ${signo(m.bc)}` : ''}`)}
+                </div>
+                ${rasgos || acciones ? `<div class="wd-texto wd-mon-texto${rasgos && acciones ? ' wd-mon-cols' : ''}">
+                    ${rasgos ? `<section class="wd-mon-grupo">${rasgos}</section>` : ''}
+                    ${acciones ? `<section class="wd-mon-grupo">${acciones}</section>` : ''}
+                </div>` : ''}
+                ${(m.variantes || []).map((v) => `<aside class="wd-mon-variante"><h3>${esc(v.n)}</h3><div class="wd-texto">${seguro(v.html)}</div></aside>`).join('')}
+                ${m.desc ? `<section class="wd-mon-desc"><h3>Descripción</h3><div class="wd-texto">${seguro(m.desc)}</div></section>` : ''}
+                ${extras.map(([t, h]) => `<details class="wd-original"><summary>${esc(t)}</summary><div class="wd-texto">${seguro(h)}</div></details>`).join('')}
+                ${familia.length ? `<p class="wd-listas"><strong>${esc(m.grupo)}:</strong> ${familia.map((x) => `<a href="#/monstruos/${esc(x.id)}">${esc(x.n)}</a>`).join(' · ')}</p>` : ''}
+                <footer><small class="wd-nota">SRD 5.1 en español, página ${m.pag} · ${esc(m.seccion)} · distancias en pies.</small></footer>
+            </article>`;
+        const texto = $vista.querySelector('.wd-mon-texto');
+        if (texto) tiradasDeAtaque(texto);
+    }
+
+    /* -------------------------------------------------------------- reglas */
+    async function vistaReglas(id) {
+        pestañas('reglas');
+        const lista = await cargar('reglas');
+        if (id) {
+            const r = lista.find((x) => x.id === id);
+            if (!r) return error('No encontré esa regla.');
+            titulo(r.n);
+            const hermanas = lista.filter((x) => x.grupo === r.grupo);
+            $vista.innerHTML = `${migas([['Reglas', '#/reglas'], [r.grupo, '#/reglas'], [r.n]])}
+                <article class="wd-ficha wd-ficha-ancha">
+                    ${cabFicha('reglas', r.n, r.en.replace(/^\d+\.\s*/, ''), `${esc(r.grupo)}${esOpcional('reglas', r.id) ? ` ${OPCIONAL}` : ''}`)}
+                    <div class="wd-lectura">
+                        <aside class="wd-lateral"><details${ANCHO.matches ? ' open' : ''}><summary>${esc(r.grupo)}</summary>
+                            <nav aria-label="${esc(r.grupo)}">${hermanas.map((x) => `<a href="#/reglas/${esc(x.id)}"${x.id === r.id ? ' aria-current="page"' : ''}>${esc(x.n)}${esOpcional('reglas', x.id) ? ` ${OPCIONAL}` : ''}</a>`).join('')}</nav></details></aside>
+                        <div class="wd-cuerpo"><div class="wd-texto">${seguro(r.html)}</div></div>
+                    </div>
+                </article>`;
+            return;
+        }
+        titulo('Reglas');
+        const grupos = new Map();
+        lista.forEach((x) => { if (!grupos.has(x.grupo)) grupos.set(x.grupo, []); grupos.get(x.grupo).push(x); });
+        $vista.innerHTML = `${migas([['Reglas']])}${cabecera(CAT.reglas)}<div class="wd-reglas">${[...grupos].map(([g, xs]) => `<section class="wd-grupo">
+            <h3>${esc(g)}</h3><ul>${xs.map((x) => `<li><a href="#/reglas/${esc(x.id)}">${esc(x.n)}</a>${esOpcional('reglas', x.id) ? ` ${OPCIONAL}` : ''}</li>`).join('')}</ul></section>`).join('')}</div>${extrasPrivadas('reglas')}`;
+    }
+
+    /* -------------------------------------------------------------- varios */
+    // Varios: las fichas de la biblioteca de esta categoría, ordenadas por tema (antes estaban
+    // solo en «Biblioteca del gremio»). Sin sesión se ve el índice de la wiki, como siempre.
+    const TEMAS_VARIOS = [
+        ['Compañeros', (id) => /^sidekick|^survivors$/.test(id)],
+        ['Dones y bendiciones', (id) => /blessings|charms|gifts|boons/.test(id)],
+        ['Variantes del explorador', (id) => id.startsWith('ranger-')],
+        ['Multisubclases (UA)', (id) => id.startsWith('multisubclass-')],
+        ['Reglas y equipo', () => true],
+    ];
+    async function vistaVarios() {
+        pestañas('varios'); titulo('Varios');
+        const d = await cargar('varios');
+        const fichas = [...privadas.values()].filter((e) => e.cat === 'varios').sort((a, b) => orden.compare(a.n, b.n));
+        if (!fichas.length) {
+            $vista.innerHTML = `${migas([['Varios']])}${cabecera(CAT.varios)}${indice(d, 'Otras secciones de la wiki', new Set(), 'varios') || ''}${extrasPrivadas('varios')}`;
+            return;
+        }
+        const tema = (e) => TEMAS_VARIOS.find(([, f]) => f(e.id))[0];
+        const enLista = new Set(fichas.map((e) => e.id));
+        const sueltas = d.filter((x) => !x.id || !enLista.has(x.id)); // de la wiki, sin ficha todavía
+        $vista.innerHTML = `${migas([['Varios']])}${cabecera(CAT.varios, `${fichas.length} fichas`)}
+            <div class="wd-indice wd-varios">${TEMAS_VARIOS.map(([g]) => {
+                const xs = fichas.filter((e) => tema(e) === g);
+                return xs.length ? `<div class="wd-grupo"><h3>${esc(g)}</h3><ul>${xs.map((e) => `<li><a href="#/p/varios/${esc(e.id)}">${esc(e.n)}</a>${e.en && e.en !== e.n ? ` <small lang="en">${esc(e.en)}</small>` : ''}${boot.admin && !e.compartida ? ' · Solo DM' : ''}</li>`).join('')}</ul></div>` : '';
+            }).join('')}</div>
+            ${sueltas.length ? indice(sueltas, 'Más en la wiki', new Set(), 'varios') : ''}${extrasPrivadas('varios')}`;
+    }
+
+    /* -------------------------------------------------------------- biblioteca privada (solo admin) */
+    async function api(accion, extra = {}) {
+        const r = await fetch(boot.api, {
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: accion, csrf: boot.csrf, ...extra }),
+        });
+        let d = null;
+        try { d = await r.json(); } catch { /* respuesta no JSON */ }
+        if (!d || !d.ok) throw new Error((d && d.error) || 'No pude conectar con el servidor.');
+        return d;
+    }
+    const correcciones = {"rogue-phantom-ua": ["Pícaro: Phantom (versión para Ucrania) (UA)", "Pícaro: Fantasma (UA)"], "spell-haywire": ["\"Haywire\" (UA)", "Interferencia (UA)"], "spell-word-of-radiance": ["\"Radiance\" es una palabra que puede traducirse de varias maneras, dependiendo del contexto. Algunas opciones son: * **Luz radiante:** Esta opción enfatiza la in", "Palabra de resplandor"], "spell-gift-of-gab": ["Don de la oratoria. Habilidad para hablar con elocuencia. Facilidad para expresarse. Arte de la conversación", "Don de la palabra"], "spell-ego-whip": ["Ego Whip (Ucrania)", "Látigo del ego (UA)"], "spell-tashas-mind-whip": ["El \"Mind Whip\" de Tasha", "Latigazo mental de Tasha"], "spell-aganazzars-scorcher": ["El \"Scorcher\" de Aganazzar", "Abrasador de Aganazzar"], "spell-icingdeath-s-frost": ["Escarcha de Icingdeath (versión para usuarios avanzados)", "Escarcha de Icingdeath (UA)"], "spell-house-of-cards-ua": ["House of Cards (versión para usuarios en Argentina) (UA)", "Castillo de naipes (UA)"], "spell-snillocs-snowball-swarm": ["La \"Bandada de Bolas de Nieve\" de Snilloc", "Enjambre de bolas de nieve de Snilloc"], "spell-nathairs-mischief-ua": ["Las Travesuras de Nathair (versión para Ucrania) (UA)", "Travesuras de Nathair (UA)"], "spell-melfs-minute-meteors": ["Los \"Melf's Minute Meteors\"", "Meteoritos de Melf"], "spell-puppet": ["Marioneta (Ucrania)", "Marioneta (UA)"], "feat-acrobat": ["Acrobat (versión para usuarios de Windows)", "Acróbata (UA)"], "feat-knight-of-the-rose-ua": ["Caballero de la Rosa (versión para Ucrania) (UA)", "Caballero de la Rosa (UA)"], "feat-gourmand": ["Gourmand (Ucrania)", "Gourmet (UA)"], "feat-tower-of-iron-will": ["Torre de Voluntad de Hierro (versión para Ucrania)", "Torre de voluntad de hierro (UA)"], "wondrous-items-dawnbringer": ["\"Amanecer\" (puede referirse a una persona que trae el amanecer, o a algo relacionado con el amanecer)", "Portadora del Alba"], "wondrous-items-rhythm-makers-drum": ["\"Rhythm Maker's Drum\" (o \"La batería de Rhythm Maker\")", "Tambor del creador de ritmos"], "wondrous-items-two-birds-sling": ["Banda para el pelo \"Two-Birds\"", "Honda de dos pájaros"], "wondrous-items-alchemy-jug": ["Jarra \"Alchemy\"", "Jarra de alquimia"], "wondrous-items-alchemy-jug-blue": ["Jarra \"Alchemy\" (azul)", "Jarra de alquimia (azul)"], "wondrous-items-alchemy-jug-orange": ["Jarra \"Alchemy\" (naranja)", "Jarra de alquimia (naranja)"], "siege-equipment-boilerdrak": ["No puedo proporcionar una traducción sin contexto. \"Boilerdrak\" podría ser una palabra inventada, un nombre propio, o un término técnico. Para traducirlo correc", "Boilerdrak"], "lineage-hadozee-ua": ["Hadozee (Ucrania) (UA)", "Hadozee (UA)"], "lineage-kender-ua-revised": ["Kender (versión revisada, Ucrania)", "Kender (UA revisada)"], "lineage-revenant-ua": ["Revenant (Ucrania) (UA)", "Renacido (UA)"], "lineage-viashino-ua": ["Viashino (Ucrania) (UA)", "Viashino (UA)"], "background-urchin": ["Antecedentes: \"Urchin\" (esta palabra puede tener diferentes significados dependiendo del contexto, por lo que se requiere más información para una traducción pr", "Niño de la calle"]};
+    function corregir(e) {
+        const par = e && correcciones[e.id];
+        return par && e.n === par[0] ? {...e,n:par[1]} : e;
+    }
+    let listaCargada = null;
+    function cargarPrivadas(forzar = false) {
+        if (!boot.lector) return Promise.resolve();
+        if (!listaCargada || forzar) {
+            listaCargada = api('lista').then((d) => {
+                privadas.clear();
+                d.entradas.map(corregir).forEach((e) => privadas.set(`${e.cat}/${e.id}`, e));
+            }).catch((e) => { listaCargada = null; console.error(e); });
+        }
+        return listaCargada;
+    }
+    function extrasPrivadas(cat) {
+        return boot.admin ? `<p><a class="wd-btn" href="#/nueva/${cat}">+ Nueva entrada</a></p>` : '';
+    }
+
+    // Formato sencillo para los textos que pega el admin. Todo se escapa primero.
+    function formato(texto) {
+        const inline = (t) => esc(t)
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<em>$2</em>')
+            .replace(/\b(\d+d\d+(?:\s*[+-]\s*\d+)?)\b/g, (m) => `<span class="wd-dado" data-tirada="${m.replace(/\s+/g, '')}">${m}</span>`);
+        const lineas = String(texto || '').split('\n');
+        const out = [];
+        let i = 0;
+        while (i < lineas.length) {
+            const l = lineas[i];
+            if (!l.trim()) { i++; continue; }
+            let m;
+            if ((m = /^(#{1,3})\s+(.*)$/.exec(l))) { const n = m[1].length + 1; out.push(`<h${n}>${inline(m[2])}</h${n}>`); i++; continue; }
+            if (/^\s*\|/.test(l)) {
+                const filas = [];
+                while (i < lineas.length && /^\s*\|/.test(lineas[i])) { filas.push(lineas[i]); i++; }
+                const celdas = (f) => f.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+                const datos = filas.filter((f) => !/^\s*\|[\s:|-]+\|?\s*$/.test(f)).map(celdas);
+                const [cab, ...resto] = datos;
+                out.push(`<div class="wd-tabla"><table><thead><tr>${cab.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${resto.map((f) => `<tr>${f.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+                continue;
+            }
+            if (/^\s*[-•*]\s+/.test(l)) {
+                const items = [];
+                while (i < lineas.length && /^\s*[-•*]\s+/.test(lineas[i])) { items.push(lineas[i].replace(/^\s*[-•*]\s+/, '')); i++; }
+                out.push(`<ul>${items.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`);
+                continue;
+            }
+            const par = [];
+            while (i < lineas.length && lineas[i].trim() && !/^(#{1,3}\s|\s*\||\s*[-•*]\s)/.test(lineas[i])) { par.push(lineas[i]); i++; }
+            // Un párrafo largo todo en negrita es la entradilla del texto: se lee mejor en cursiva.
+            const lead = par.length === 1 && /^\*\*[^*]{90,}\*\*$/.test(par[0].trim());
+            out.push(lead ? `<p class="wd-entradilla">${inline(par[0].trim().slice(2, -2))}</p>` : `<p>${par.map(inline).join('<br>')}</p>`);
+        }
+        return out.join('');
+    }
+
+    const orden = new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+    const rarezas = ['Común','Poco común','Raro','Muy raro','Legendario','Artefacto','Único'];
+    function grupoFicha(e) {
+        const g = (e.grupo || '').trim().replace(/\.$/,'');
+        if (e.cat === 'clases') return g || e.n;
+        if (e.cat === 'conjuros') return /^(Truco|Nivel [1-9])$/.test(g) ? g : 'Listas de conjuros';
+        if (e.cat === 'objetos' && g === 'Comunes') return 'Común';
+        return g && g !== '???' ? g : 'Otros';
+    }
+    function prioridad(cat,g) {
+        if (cat === 'conjuros') return g === 'Truco' ? 0 : g.startsWith('Nivel ') ? Number(g.slice(6)) : 20;
+        if (cat === 'objetos' && rarezas.includes(g)) return rarezas.indexOf(g);
+        return g === 'Otros' ? 100 : 30;
+    }
+
+    async function vistaBiblioteca(elegida) {
+        pestañas('biblioteca'); titulo(BIBLIO.n);
+        if (!boot.lector) return error('Inicia sesión para consultar la biblioteca.');
+        if (!listaCargada) return error('No se pudo cargar la biblioteca. Vuelve a iniciar sesión.');
+        if (elegida === 'varios') { location.replace('#/varios'); return; }
+        const xs = [...privadas.values()].filter((e) => e.cat !== 'varios');
+        const cats = CATS.filter(c=>xs.some(e=>e.cat===c.id));
+        const cat = cats.find(c=>c.id===elegida)?.id || cats[0]?.id || 'conjuros';
+        const filas = xs.filter(e=>e.cat===cat).sort((a,b)=>orden.compare(a.n,b.n));
+        const grupos = [...new Set(filas.map(grupoFicha))].sort((a,b)=>prioridad(cat,a)-prioridad(cat,b)||orden.compare(a,b));
+        $vista.innerHTML = migas([[BIBLIO.n]]) + cabecera(BIBLIO, xs.length.toLocaleString('es-CL')+' fichas · Elige una categoría') + `
+            <div class="wd-chips" role="group" aria-label="Categorías de la biblioteca">${cats.map(c=>`<button type="button" data-cat="${c.id}" aria-pressed="${cat===c.id}">${esc(c.n)} <small>${xs.filter(e=>e.cat===c.id).length}</small></button>`).join('')}</div>
+            <div class="wd-barra"><div class="wd-filtros">${campoNombre('g-busca','','Buscar en la categoría','Nombre en español, inglés o libro…')}
+            <label class="wd-sel" style="max-width:100%"><select style="min-width:0" aria-label="Grupo" id="g-grupo">${opciones(grupos,'','Todos los grupos')}</select></label>
+            ${boot.admin ? `<a class="wd-btn" href="#/nueva/${cat}">+ Nueva entrada</a>` : ''}</div></div>
+            <div id="g-lista"></div>`;
+        $vista.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>location.hash='#/biblioteca/'+b.dataset.cat);
+        const q = document.getElementById('g-busca'), sel = document.getElementById('g-grupo');
+        function pintar(){
+            const t=norm(q.value.trim());
+            const lista=filas.filter(e=>(!sel.value || grupoFicha(e)===sel.value) && norm([e.n,e.en,e.libro,e.grupo].join(' ')).includes(t));
+            document.getElementById('g-lista').innerHTML=grupos.map(g=>{
+                const items=lista.filter(e=>grupoFicha(e)===g);
+                if(!items.length)return '';
+                return `<section class="wd-grupo"><h3>${esc(g)} · ${items.length}</h3><ul>${items.map(e=>`<li><a href="#/p/${cat}/${esc(e.id)}">${esc(e.n)}</a> ${e.en && e.en!==e.n ? `<small>${esc(e.en)}</small>` : ''}${boot.admin&&!e.compartida?' · Solo DM':''}</li>`).join('')}</ul></section>`;
+            }).join('') || '<p class="wd-vacio">Sin resultados en esta categoría.</p>';
+        }
+        q.oninput=sel.onchange=pintar; pintar();
+    }
+
+    // Busca la entrada del índice de la wiki para «cat/id» (carga la categoría si hace falta).
+    async function buscarRef(cat, id) {
+        if (refIndice.has(`${cat}/${id}`)) return refIndice.get(`${cat}/${id}`);
+        const d = await cargar(cat).catch(() => null);
+        if (!d) return null;
+        const listas = cat === 'clases' ? d.srd.flatMap((c) => c.otras).concat(d.fuera.flatMap((c) => c.otras))
+            : cat === 'varios' ? d : (d.indice || []).concat(d.raciales || []);
+        listas.forEach((x) => { if (x.id) refIndice.set(`${cat}/${x.id}`, x); });
+        return refIndice.get(`${cat}/${id}`) || null;
+    }
+
+    // De dónde cuelga una ficha de la biblioteca: una subclase vuelve a su clase.
+    async function padreDeFicha(cat, id) {
+        if (cat !== 'clases') return null;
+        const d = await cargar('clases').catch(() => null);
+        const c = d && [...d.srd, ...d.fuera].find((x) => (x.otras || []).some((o) => o.id === id));
+        if (!c) return null;
+        const esSrd = d.srd.includes(c);
+        const volver = esSrd ? `#/clases/${c.id}/otras-subclases` : '#/clases';
+        const srd = esSrd && c.subclase_srd ? { id: 'srd', n: c.subclase_srd } : null;
+        return { clase: c, srd, volver, migas: esSrd ? [['Clases', '#/clases'], [c.n, volver]] : [['Clases', '#/clases']] };
+    }
+
+    async function vistaPrivada(cat, id, editar) {
+        if (!boot.lector || (!boot.admin && (editar || !id))) return error('Esta sección es solo para el administrador.');
+        if (!CAT[cat]) return error('Categoría no válida.');
+        pestañas(cat);
+        const [ref, d] = await Promise.all([boot.admin && id ? buscarRef(cat, id) : null, id ? api('leer', { cat, id }) : { entrada: null }]);
+        const e = corregir(d.entrada);
+        if (!e && !boot.admin) return error('Ficha no disponible.');
+        const nombre = e ? e.n : ref ? ref.n : 'Nueva entrada';
+        titulo(nombre);
+        const padre = e && !editar ? await padreDeFicha(cat, e.id) : null;
+        const volver = padre ? padre.migas : [[cat === 'varios' ? 'Varios' : `Biblioteca · ${CAT[cat].n}`, cat === 'varios' ? '#/varios' : '#/biblioteca/' + cat]];
+        if (e && !editar) {
+            // Una subclase se titula sin el prefijo de su clase («Embaucador Arcano», no «Pícaro: …»).
+            const nombreFicha = padre && padre.clase ? sinClase(e.n) : e.n;
+            if (padre && padre.clase) titulo(`${nombreFicha} · ${padre.clase.n}`);
+            const enFicha = padre && padre.clase ? sinClase(e.en) : e.en;
+            const fuente = e.libro ? `Fuente: <cite>${esc(e.libro)}</cite>${e.pagina ? `, p. ${esc(e.pagina)}` : ''}` : 'Fuente sin indicar';
+            // La línea «Fuente: …» del comienzo del texto repite la de la cabecera: no se muestra dos veces.
+            const texto = e.libro ? e.traduccion.replace(/^((?:\s*\n)*(?:[^\n]*\n+){0,2}?)Fuente:[^\n]*\n*/, '$1') : e.traduccion;
+            $vista.innerHTML = `${migas([...volver, [nombreFicha]])}
+                <article class="wd-ficha">
+                    ${cabFicha(cat, nombreFicha, enFicha, `${padre && padre.clase ? `Subclase de ${esc(padre.clase.n)} · ` : ''}${fuente}${boot.admin && !e.compartida ? ' · <span class="wd-tag">Solo DM</span>' : ''}`)}
+                    ${texto.trim() ? `<div class="wd-texto">${formato(texto)}</div>` : '<p class="wd-vacio">Aún no hay traducción.</p>'}
+                    ${e.original.trim() ? `<details class="wd-original"${e.traduccion.trim() ? '' : ' open'}><summary>Texto original (inglés)</summary><div class="wd-texto" lang="en">${formato(e.original)}</div></details>` : ''}
+                    ${boot.admin && e.notas?.trim() ? `<aside class="wd-notas"><strong>Notas del DM</strong><div class="wd-texto">${formato(e.notas)}</div></aside>` : ''}
+                    ${boot.admin ? `<footer class="wd-acciones"><button type="button" class="wd-btn" id="g-acceso">${e.compartida?'Ocultar a jugadores':'Compartir con jugadores'}</button><a class="wd-btn" href="#/p/${cat}/${esc(e.id)}/editar">Editar</a>
+                        ${e.url || (ref && ref.url) ? enlaceOriginal(e.url || ref.url) : ''}
+                        <button type="button" class="wd-btn wd-btn-peligro" id="wd-borrar">Mover a la papelera</button>
+                        <small>Actualizada ${esc((e.actualizado || '').slice(0, 16).replace('T', ' '))}</small></footer>` : ''}
+                    ${padre && padre.clase ? pieSubclase(padre.clase, padre.srd, e.id, padre.volver)
+                        : `<nav class="wd-sub-pie" aria-label="Volver"><a class="wd-btn wd-sub-volver" href="${esc(volver[volver.length - 1][1])}"><span aria-hidden="true">‹</span> Volver a ${esc(volver[volver.length - 1][0])}</a></nav>`}
+                </article>`;
+            if (!boot.admin) return;
+            document.getElementById('g-acceso').onclick=async()=>{
+                if(!confirm(e.compartida?'¿Ocultar esta ficha a los jugadores?':'¿Compartir esta ficha con jugadores? Las notas del DM quedan privadas.'))return;
+                try {await api('acceso',{cat,id,modo:e.compartida?'retirar':'compartir'});await cargarPrivadas(true);await router();}catch(err){aviso(err.message);}
+            };
+            document.getElementById('wd-borrar').addEventListener('click', async () => {
+                if (!confirm(`¿Mover «${e.n}» a la papelera? Se puede recuperar desde la carpeta wikidot/privado/_papelera/ del servidor.`)) return;
+                try { await api('borrar', { cat, id: e.id }); await cargarPrivadas(true); location.hash = '#/biblioteca'; } catch (err) { aviso(esc(err.message)); }
+            });
+            return;
+        }
+        const v = e || { n: ref ? ref.n : '', en: ref ? ref.en : '', grupo: ref ? ref.grupo : '', libro: '', pagina: '', original: '', traduccion: '', notas: '', url: ref ? ref.url : '' };
+        $vista.innerHTML = `${migas([...volver, [e ? `Editar ${e.n}` : nombre]])}
+            <form class="wd-ficha wd-editor" id="wd-form">
+                ${cabFicha('biblioteca', e ? 'Editar entrada' : 'Nueva entrada', '', `${esc(CAT[cat].n)} · las notas son solo para el DM`)}
+                ${ref && !e ? `<p class="wd-nota">Abre ${enlaceOriginal(ref.url, 'la página de la wiki')} como guía y copia aquí el texto de tu libro.</p>` : ''}
+                <div class="wd-campos">
+                    <label>Nombre (español)<input name="n" required maxlength="160" value="${esc(v.n)}"></label>
+                    <label>Nombre original<input name="en" maxlength="160" value="${esc(v.en)}"></label>
+                    <label>Grupo<input name="grupo" maxlength="80" value="${esc(v.grupo)}" placeholder="Ej.: Publicadas, Xanathar…"></label>
+                    <label>Libro<input name="libro" maxlength="120" value="${esc(v.libro)}" placeholder="Ej.: Xanathar's Guide to Everything"></label>
+                    <label class="wd-corto">Página<input name="pagina" maxlength="20" value="${esc(v.pagina)}"></label>
+                </div>
+                <label class="wd-area">Texto original (de tu libro)<textarea name="original" rows="10">${esc(v.original)}</textarea></label>
+                <label class="wd-area">Traducción<textarea name="traduccion" rows="14">${esc(v.traduccion)}</textarea></label>
+                <label class="wd-area">Notas del DM<textarea name="notas" rows="3">${esc(v.notas)}</textarea></label>
+                <p class="wd-nota">Formato: <code>**negrita**</code>, <code>*cursiva*</code>, <code># Título</code>, líneas con <code>- </code> para listas y filas con <code>|</code> para tablas. Los dados como 2d6+3 se pueden tirar con un clic.</p>
+                <details class="wd-original"><summary>Vista previa de la traducción</summary><div class="wd-texto" id="wd-previa"></div></details>
+                <footer class="wd-acciones"><button class="wd-btn wd-btn-oro" type="submit">Guardar</button>
+                    <a class="wd-btn" href="${e ? `#/p/${cat}/${esc(e.id)}` : '#/' + cat}">Cancelar</a><span id="wd-estado" class="wd-nota"></span></footer>
+            </form>`;
+        const form = document.getElementById('wd-form');
+        const previa = () => { const el = document.getElementById('wd-previa'); el.innerHTML = formato(form.traduccion.value); prepararDados(el); };
+        form.traduccion.addEventListener('input', previa); previa();
+        form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const boton = form.querySelector('[type="submit"]');
+            boton.disabled = true;
+            document.getElementById('wd-estado').textContent = 'Guardando…';
+            const entrada = Object.fromEntries(['n', 'en', 'grupo', 'libro', 'pagina', 'original', 'traduccion', 'notas'].map((k) => [k, form[k].value]));
+            entrada.url = v.url || '';
+            try {
+                const r = await api('guardar', { cat, id: e ? e.id : (id || ''), entrada });
+                await cargarPrivadas(true);
+                location.hash = `#/p/${cat}/${r.entrada.id}`;
+            } catch (err) {
+                document.getElementById('wd-estado').textContent = err.message;
+                boton.disabled = false;
+            }
+        });
+    }
+
+    /* -------------------------------------------------------------- búsqueda global */
+    const BUSCABLES = ['conjuros', 'objetos', 'monstruos', 'reglas', 'clases', 'razas', 'trasfondos', 'dotes'];
+    async function vistaBuscar(texto) {
+        pestañas('');
+        titulo('Buscar');
+        const t = norm(texto.trim());
+        const cab = `${migas([[`Buscar «${texto.trim()}»`]])}${cabecera({ n: 'Buscar en el compendio' }, texto.trim() ? `Resultados para «${texto.trim()}»` : '', '')}`;
+        if (t.length < 2) { $vista.innerHTML = `${cab}<p class="wd-vacio">Escribe al menos dos letras.</p>`; return; }
+        const [idx, ...datos] = await Promise.all(['indice', ...BUSCABLES].map((c) => cargar(c).catch(() => null)));
+        // Motor del buscador rápido (consulta.js): palabras en cualquier orden, errores de tipeo,
+        // nombres en inglés y la línea de tipo. Si no está, la búsqueda simple de siempre.
+        let motor = null;
+        if (window.FavorConsulta && typeof window.FavorConsulta.buscar === 'function') {
+            try { motor = await window.FavorConsulta.buscar(texto); } catch { motor = null; }
+        }
+        const res = [];
+        if (motor) {
+            motor.filter((f) => f.tipo === 'e').forEach((f, k) => {
+                const i = BUSCABLES.indexOf(f.cat);
+                const x = i >= 0 && datos[i] ? entradas(f.cat, datos[i]).find((e) => e.id === f.id) : null;
+                if (x) res.push({ cat: f.cat, x, p: k / 1000 });
+            });
+        }
+        BUSCABLES.forEach((cat, i) => {
+            const d = datos[i]; if (!d) return;
+            if (!motor) entradas(cat, d).forEach((x) => {
+                const n = norm(x.n), en = norm(x.en);
+                const p = n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) || en.includes(t) ? 2 : -1;
+                if (p >= 0) res.push({ cat, x, p });
+            });
+            // Índice externo (solo nombres)
+            const extra = cat === 'clases' ? d.srd.flatMap((c) => c.otras).concat(d.fuera.flatMap((c) => c.otras)) : (d.indice || []).concat(d.raciales || []);
+            extra.forEach((x) => { if(privadas.has(cat+"/"+x.id))return; if (norm(x.n).includes(t) || norm(x.en).includes(t)) res.push({ cat, x, p: 3, ext: true }); });
+        });
+        privadas.forEach((e) => { if (norm(e.n).includes(t) || norm(e.en).includes(t)) res.push({ cat: e.cat, x: e, p: 1, priv: true }); });
+        res.sort((a, b) => a.p - b.p || (motor ? 0 : a.x.n.localeCompare(b.x.n, 'es')));
+        const top = res.slice(0, 80);
+        // Encabezados dentro de los textos (reglas, rasgos de clase, rasgos de monstruos…).
+        const titulos = motor ? motor.filter((f) => f.tipo === 'h').map((f) => [f.cat, f.id, f.marca, f.t, f.d])
+            : ((idx && idx.h) || []).filter((h) => norm(h[3]).includes(t))
+                .sort((a, b) => (norm(b[3]).startsWith(t) - norm(a[3]).startsWith(t)) || a[3].length - b[3].length || a[3].localeCompare(b[3], 'es'));
+        const enTextos = titulos.length ? `<h2 class="wd-subt">En los textos <small>${titulos.length}${titulos.length > 60 ? ' (se muestran 60)' : ''}</small></h2>
+            <ul class="wd-resultados">${titulos.slice(0, 60).map(([cat, id, a, tit, padre]) => `<li><a href="#/${cat}/${esc(id)}/${esc(a)}">${esc(tit)}</a>
+                <span class="wd-tag">${esc(CAT[cat] ? CAT[cat].n : cat)}</span>${esOpcional(cat, id) || /^variante\b/i.test(tit) ? ` ${OPCIONAL}` : ''} <small>en ${esc(padre)}</small></li>`).join('')}</ul>` : '';
+        $vista.innerHTML = `${cab}
+            ${top.length ? `<p class="wd-cuenta"><strong>${res.length}</strong> ${res.length === 1 ? 'resultado' : 'resultados'}${res.length > 80 ? ' (se muestran 80)' : ''}</p><ul class="wd-resultados">${top.map(({ cat, x, ext, priv }) => priv
+                ? `<li><a href="#/p/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · gremio</span></li>`
+                : ext && boot.admin && x.id
+                ? `<li><a href="#/p/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · índice</span></li>`
+                : ext
+                ? `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.n)}${EXT}</a> <span class="wd-tag">${esc(CAT[cat].n)} · wiki</span></li>`
+                : `<li><a href="#/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)}</span>${esOpcional(cat, x.id) ? ` ${OPCIONAL}` : ''}${x.nivel !== undefined ? ` <small>${esc(NIVEL(x.nivel))}</small>` : ''}${x.rareza ? ` <small>${esc(x.rareza)}</small>` : ''}${x.vd !== undefined ? ` <small>VD ${esc(x.vd)} · ${esc(x.tipo)}</small>` : ''}</li>`).join('')}</ul>`
+                : (enTextos ? '' : '<div class="wd-vacio"><p>Sin resultados. Prueba con otra palabra, con el nombre en inglés o abre una categoría desde la barra de arriba.</p></div>')}
+            ${enTextos}`;
+    }
+
+    /* -------------------------------------------------------------- dados */
+    function tirar(expr) {
+        const partes = expr.replace(/-/g, '+-').split('+').filter(Boolean);
+        let total = 0; const detalle = [];
+        for (const p of partes) {
+            const m = /^(-?)(\d*)d(\d+)$/i.exec(p);
+            if (m) {
+                const n = Math.min(parseInt(m[2] || '1', 10), 100), caras = parseInt(m[3], 10);
+                const tiradas = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * caras));
+                const s = tiradas.reduce((a, b) => a + b, 0) * (m[1] ? -1 : 1);
+                total += s; detalle.push(`[${tiradas.join(', ')}]`);
+            } else if (/^-?\d+$/.test(p)) { total += parseInt(p, 10); detalle.push(p); } else return null;
+        }
+        return { total, detalle: detalle.join(' + ') };
+    }
+    let toastT = 0;
+    // Aviso al pie (resultado de una tirada o un error): se cierra solo o con la ✕.
+    function aviso(html, dado = false) {
+        $toast.innerHTML = `${dado ? ico('d20', 'wd-toast-ico') : ''}<span class="wd-toast-txt">${html}</span>
+            <button type="button" class="wd-toast-x" aria-label="Cerrar el aviso">×</button>`;
+        $toast.hidden = false;
+        clearTimeout(toastT); toastT = setTimeout(() => { $toast.hidden = true; }, 4200);
+    }
+    $toast.addEventListener('click', (e) => { if (e.target.closest('.wd-toast-x')) { clearTimeout(toastT); $toast.hidden = true; } });
+    function tirarDado(d) {
+        const r = tirar(d.dataset.tirada || '');
+        if (r) aviso(`<strong>${esc(d.dataset.tirada)}</strong> → ${esc(r.detalle)} = <b>${r.total}</b>`, true);
+    }
+    $vista.addEventListener('click', (e) => {
+        const d = e.target.closest('.wd-dado');
+        if (d) tirarDado(d);
+    });
+    // Los dados también se tiran con el teclado (Intro o Espacio).
+    $vista.addEventListener('keydown', (e) => {
+        const d = e.target.closest && e.target.closest('.wd-dado');
+        if (!d || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        tirarDado(d);
+    });
+    // Tras pintar una vista: dados enfocables y con nombre accesible.
+    function prepararDados(raiz) {
+        raiz.querySelectorAll('.wd-dado:not([tabindex])').forEach((d) => {
+            d.tabIndex = 0;
+            d.setAttribute('role', 'button');
+            d.setAttribute('aria-label', `Tirar ${d.dataset.tirada || d.textContent}`);
+        });
+    }
+
+    /* -------------------------------------------------------------- router */
+    let buscarT = 0;
+    $q.addEventListener('input', () => {
+        clearTimeout(buscarT);
+        buscarT = setTimeout(() => {
+            const v = $q.value.trim();
+            if (v) location.hash = '#/buscar/' + encodeURIComponent(v);
+            else if (location.hash.startsWith('#/buscar')) location.hash = '#/';
+        }, 250);
+    });
+
+    // Salta a un ancla del artículo (#/reglas/combate/h-agarre) y la resalta un momento.
+    function irAncla(marca) {
+        const el = marca ? document.getElementById(marca) : null;
+        if (!el || !$vista.contains(el)) return false;
+        el.scrollIntoView({ block: 'start' });
+        if (espia) espia.pedir(marca); // el índice lateral marca lo pedido, aunque la página no baje más
+        el.classList.remove('wd-resalte');
+        void el.offsetWidth; // reinicia la animación
+        el.classList.add('wd-resalte');
+        return true;
+    }
+    // Encabezados de los textos con id estable («h-» + texto sin tildes), igual que herramientas/indice.py.
+    function anclarTitulos(raiz) {
+        const usadas = new Set();
+        raiz.querySelectorAll('.wd-texto h2, .wd-texto h3, .wd-texto h4, .wd-texto h5').forEach((h) => {
+            const base = `h-${ancla(h.textContent)}`;
+            let a = base;
+            for (let k = 2; usadas.has(a); k++) a = `${base}-${k}`;
+            usadas.add(a);
+            if (!h.id) h.id = a;
+        });
+    }
+
+    // Reglas opcionales dentro de los textos: «Variante: …» (títulos, también las variantes de los
+    // monstruos) y las frases que empiezan con «Opcionalmente». Va después de anclarTitulos.
+    function marcarOpcionales(raiz) {
+        raiz.querySelectorAll('.wd-texto h2, .wd-texto h3, .wd-texto h4, .wd-texto h5, .wd-texto h6, .wd-mon-variante > h3').forEach((h) => {
+            if (/^variante\b/i.test(h.textContent.trim()) && !h.querySelector('.wd-opcional')) h.insertAdjacentHTML('beforeend', ` ${OPCIONAL}`);
+        });
+        const paso = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {
+            acceptNode: (n) => (/\bOpcionalmente\b/.test(n.nodeValue) && n.parentElement.closest('.wd-texto') && !n.parentElement.closest('.wd-opcional')
+                ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+        });
+        const nodos = [];
+        while (paso.nextNode()) nodos.push(paso.currentNode);
+        nodos.forEach((n) => {
+            const frase = n.splitText(n.nodeValue.search(/\bOpcionalmente\b/));
+            const tmp = document.createElement('span');
+            tmp.innerHTML = `${OPCIONAL} `;
+            frase.before(...tmp.childNodes);
+        });
+    }
+
+    let ultimaVista = '';
+    // La portada usa la cabecera grande con el grabado; el resto, la cabecera reducida.
+    const INTERIOR = new Set(['p', 'nueva', 'biblioteca', 'buscar']);
+    const modoDe = (cat) => (cat && (CAT[cat] || INTERIOR.has(cat)) ? 'interior' : 'portada');
+    async function router() {
+        const partes = (location.hash || '#/').split('/');
+        const [, cat = '', id = '', marca = ''] = partes;
+        const vista = `${cat}/${id}`;
+        const conMarca = Boolean(CAT[cat] && id && marca);
+        // Mismo artículo con otra ancla: solo se desplaza.
+        if (conMarca && vista === ultimaVista && irAncla(marca)) return;
+        $wd.dataset.modo = modoDe(cat);
+        if (espia) { espia.parar(); espia = null; }
+        try {
+            await cargarPrivadas();
+            if (cat === 'p') await vistaPrivada(id, marca, partes[4] === 'editar');
+            else if (cat === 'nueva') await vistaPrivada(id, '', true);
+            else if (cat === 'biblioteca') await vistaBiblioteca(id);
+            else if (cat === 'buscar') {
+                const t = decodeURIComponent(id || '');
+                if ($q.value !== t) $q.value = t;
+                await vistaBuscar(t);
+            } else if (!cat) await vistaInicio();
+            else if (cat === 'conjuros') await (id ? vistaConjuro(id) : vistaConjuros());
+            else if (cat === 'clases') await (id ? vistaClase(id, marca, partes[4] || '') : vistaClases());
+            else if (['razas', 'trasfondos', 'dotes'].includes(cat)) await vistaSimple(cat, id);
+            else if (cat === 'objetos') await (id ? vistaObjeto(id) : vistaObjetos());
+            else if (cat === 'monstruos') await (id ? vistaMonstruo(id) : vistaMonstruos());
+            else if (cat === 'reglas') await vistaReglas(id);
+            else if (cat === 'varios') await vistaVarios();
+            else await vistaInicio();
+            if (CAT[cat] && !id && cat !== 'varios') {
+                const n = [...privadas.values()].filter(e=>e.cat===cat).length;
+                if (n) $vista.querySelector('.wd-seccion div')?.insertAdjacentHTML('beforeend',`<p><a href="#/biblioteca/${cat}">Ver las ${n} fichas del gremio ›</a></p>`);
+            }
+            anclarTitulos($vista);
+            marcarOpcionales($vista);
+            prepararDados($vista);
+        } catch (err) {
+            console.error(err);
+            error('No pude abrir esta parte del compendio. Revisa tu conexión e inténtalo de nuevo.');
+        }
+        ultimaVista = vista;
+        if (cat === 'buscar') return;
+        if (!(conMarca && irAncla(marca))) window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', router);
+
+    // Atajo del buscador rápido (consulta.js) junto al buscador: solo con teclado y ratón.
+    const $atajo = document.getElementById('wd-atajo');
+    if ($atajo && window.FavorConsulta && typeof window.FavorConsulta.abrir === 'function'
+        && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        const atajo = String(window.FavorConsulta.atajo || 'Ctrl K');
+        $atajo.innerHTML = `<kbd>${esc(atajo)}</kbd>`;
+        $atajo.setAttribute('aria-label', `Abrir el buscador rápido (${atajo})`);
+        $atajo.title = `Buscador rápido: ${atajo}`;
+        $atajo.hidden = false;
+        $atajo.addEventListener('click', () => window.FavorConsulta.abrir());
+    }
+    router();
+})();

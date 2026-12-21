@@ -16,7 +16,7 @@ require_once dirname(__DIR__) . '/includes/auth.php';
 require_once dirname(__DIR__) . '/includes/site.php';
 require_once __DIR__ . '/lib.php';
 
-// Consulta abierta; la biblioteca privada solo existe para el admin.
+// Consulta abierta; biblioteca para miembros, edición y notas para el admin.
 favor_session_start();
 try {
     $user = favor_current_user();
@@ -24,7 +24,11 @@ try {
     $user = null;
 }
 $isAdmin = ($user['role'] ?? '') === 'admin';
-$csrf = $isAdmin ? favor_csrf() : '';
+$lector = is_array($user) && is_file(__DIR__.'/assets/wikidot-bonfyr.js') && is_file(__DIR__.'/gremio-api.php') && is_file(__DIR__.'/gremio-lib.php');
+header('Cache-Control: private, no-store');
+// Un solo guion para todos (con o sin sesión): así cada mejora se ve igual para todos.
+$script = is_file(__DIR__.'/assets/wikidot-bonfyr.js') ? 'assets/wikidot-bonfyr.js' : 'assets/wikidot.js';
+$csrf = ($lector || $isAdmin) ? favor_csrf() : '';
 favor_session_close();
 
 // Los .json no se sirven directo (Nginx los bloquea): pasan por api.php con ?v= para la caché.
@@ -36,7 +40,8 @@ $iconos = 'assets/iconos.svg' . favor_v(__DIR__ . '/assets/iconos.svg');
 $boot = [
     'datos' => $datos,
     'iconos' => $iconos,
-    'api' => 'api.php',
+    'api' => $lector ? 'gremio-api.php' : 'api.php',
+    'lector' => $lector,
     'admin' => $isAdmin,
     'csrf' => $csrf,
 ];
@@ -50,7 +55,7 @@ $boot = [
 <title>Wikidot · Favor de Jack</title>
 <?php favor_head('Wikidot · Favor de Jack', 'Compendio de D&D 5e en español: conjuros, clases, razas, objetos mágicos, bestiario y reglas.'); ?>
 <link rel="stylesheet" href="assets/wikidot.css<?= favor_v(__DIR__ . '/assets/wikidot.css') ?>">
-<script src="assets/wikidot.js<?= favor_v(__DIR__ . '/assets/wikidot.js') ?>" defer></script>
+<script src="<?= favor_h($script) ?><?= favor_v(__DIR__ . '/' . $script) ?>" defer></script>
 </head>
 <body class="wd-body">
 <?php favor_site_bar(); ?>

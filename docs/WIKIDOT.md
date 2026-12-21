@@ -10,7 +10,13 @@ asistente). Describe la estructura, no el contenido. Estado: diseño 03 «Índic
 
 **Cómo está hecha.** PHP 8 sin framework, JavaScript y CSS sin librerías ni paso de compilación.
 La parte pública no usa la base de datos: lee archivos JSON. La página es una sola: el HTML de
-cada sección lo pinta `wikidot.js` según la dirección después del `#`.
+cada sección lo pinta `wikidot-bonfyr.js` según la dirección después del `#`.
+
+**Biblioteca del gremio (diciembre de 2026).** En el servidor se añadió una versión para todos:
+`index.php` carga `assets/wikidot-bonfyr.js` (copia de `wikidot.js` con la biblioteca para quien
+inicia sesión, vía `gremio-api.php` + `gremio-lib.php`). Desde el 21-12-2026 ese guion se usa con y
+sin sesión; `wikidot.js` queda solo de respaldo (si falta `wikidot-bonfyr.js`). **Los cambios de
+diseño se hacen en `wikidot-bonfyr.js`.** `gremio.js` y `gremio.css` no los carga ninguna página.
 
 ## 1. Archivos
 
@@ -89,7 +95,7 @@ Archivos comunes del sitio que la Wikidot usa (no se tocan desde la Wikidot):
 | `#/objetos`, `#/objetos/<id>` | `vistaObjetos`, `vistaObjeto` | Lista con filtros, ficha |
 | `#/monstruos`, `#/monstruos/<id>/<rasgo>` | `vistaMonstruos`, `vistaMonstruo` | Bestiario con filtros, bloque de estadísticas |
 | `#/reglas`, `#/reglas/<id>/<apartado>` | `vistaReglas` | Grupos de reglas, lectura con índice lateral |
-| `#/varios` | `vistaVarios` | Índice de páginas fuera del SRD |
+| `#/varios` | `vistaVarios` | Fichas «Varios» de la biblioteca por tema (sin sesión: índice de la wiki) |
 | `#/buscar/<texto>` | `vistaBuscar` | Todos los resultados: el motor de Ctrl + K (nombres y apartados) más la wiki en inglés y la biblioteca privada |
 | `#/biblioteca`, `#/p/<cat>/<id>`, `#/nueva/<cat>` | `vistaBiblioteca`, `vistaPrivada` | Biblioteca privada (solo admin) |
 
@@ -121,11 +127,18 @@ de `anclarTitulos()`, así que no cambia ninguna ancla. `consulta.js` tiene su p
 `REGLAS_OPCIONALES` para el buscador: si se añade una regla, cámbiala en los dos archivos.
 
 **Subclases en su nivel** (`subclasesEnSuNivel(c)` en `vistaClase`). Los datos traen las subclases
-al final del texto de la clase (dos `h2`: el tipo de subclase y la del SRD). La vista las mueve,
-con los rasgos de la subclase del SRD y el índice de la wiki, dentro del rasgo con el que se elige
-(Tradición arcana, Juramento sagrado…), baja un nivel sus títulos (`h2`→`h4`) y rehace el índice
-lateral en el orden de la página. Las anclas (`h-…`, `r-…`) son las mismas de antes, así que los
-enlaces directos siguen funcionando. Si los datos no encajan, la ficha queda como antes.
+al final del texto de la clase (dos `h2`: el tipo de subclase y la del SRD). Dentro del rasgo con el
+que se elige (Tradición arcana, Juramento sagrado…) queda la explicación del tipo de subclase y
+«Elige una subclase»: **todas las subclases como tarjetas iguales** (`elegirSubclase()`), la del SRD
+una más al comienzo de su grupo (su gemela de la wiki, p. ej. Ladrón = Thief, no se repite). Cada una
+se lee en su propia página: la del SRD en `#/clases/<id>/sub/srd` (`vistaSubclaseSrd`), las de la
+biblioteca en `#/p/clases/<id>`. Al pie de ambas, `pieSubclase()`: «‹ Volver a <clase>» (a
+`#/clases/<id>/otras-subclases`) y las demás subclases para saltar entre ellas. Las anclas de la
+subclase del SRD (`h-ladron`, `r-…` de sus rasgos) abren esa página, así que los enlaces del
+buscador siguen funcionando. Si los datos no encajan, la ficha queda como antes.
+
+**Varios** muestra las fichas de la biblioteca de esa categoría ordenadas por tema (`TEMAS_VARIOS`);
+ya no aparecen en las pestañas de «Biblioteca del gremio». Sin sesión se ve el índice de la wiki.
 
 ### HTML de cada tipo de vista (simplificado)
 
@@ -187,11 +200,15 @@ enlaces directos siguen funcionando. Si los datos no encajan, la ficha queda com
   <section class="wd-subclases" aria-label="Subclases de Mago">
     <p class="wd-subclases-etq">Subclases · se elige en el nivel 2</p>
     <div class="wd-texto"><h4 id="h-tradiciones-arcanas">…</h4>…</div>
-    <div class="wd-subclase-srd"><p class="wd-subclases-etq">Subclase del SRD</p>
-      <div class="wd-texto"><h4 id="h-escuela-de-evocacion">…</h4>…</div>
-      <section class="wd-rasgo" id="r-…"><h5>Escultor de conjuros</h5><div class="wd-texto">…</div></section>…</div>
-    <section class="wd-indice" id="otras-subclases"><h4>…</h4>…</section></section></section>
-<!-- en el índice lateral, las entradas de la subclase llevan class="wd-lat-sub" (sangradas) -->
+    <div class="wd-sub-elegir" id="otras-subclases"><h4>Elige una subclase</h4><p class="wd-nota">…</p>
+      <div class="wd-sub-grupo"><h4>Publicadas</h4><ul class="wd-sub-grid">
+        <li><a class="wd-sub-carta" href="#/clases/mago/sub/srd"><strong>Escuela de Evocación</strong><small lang="en">…</small></a></li>
+        <li><a class="wd-sub-carta wd-sub-ext" href="https://…" target="_blank">…↗</a></li>…</ul></div>…</div></section></section>
+<!-- en el índice lateral, «Elegir subclase» lleva class="wd-lat-sub" (sangrada) -->
+
+<!-- Pie de una subclase (SRD o biblioteca); la tarjeta abierta lleva aria-current="page" -->
+<nav class="wd-sub-pie" aria-label="Subclases de Mago"><a class="wd-btn wd-sub-volver" href="#/clases/mago/otras-subclases">‹ Volver a Mago</a>
+  <h3>Otras subclases de Mago</h3><div class="wd-sub-grupo">…</div></nav>
 
 <!-- Monstruo -->
 <article class="wd-ficha wd-mon">
