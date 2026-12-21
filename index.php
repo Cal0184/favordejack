@@ -511,6 +511,12 @@ button,summary{font:inherit}
             <span class="nav-arrow" aria-hidden="true">›</span>
         </a>
 
+        <a class="nav-card" href="<?= htmlspecialchars(favor_base_path() . 'tarot/', ENT_QUOTES, 'UTF-8') ?>">
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="17" y="7" width="30" height="50" rx="3"/><path d="M22 13h20M22 51h20"/><path d="M32 20l2.8 8.2L43 31l-8.2 2.8L32 42l-2.8-8.2L21 31l8.2-2.8Z"/></svg></span>
+            <span><span class="nav-title">Tarot de <span style="white-space:nowrap">Per-Favore</span></span><span class="nav-sub">Tiradas, carta del día y mesa de rol.</span></span>
+            <span class="nav-arrow" aria-hidden="true">›</span>
+        </a>
+
         <div class="nav-card coming-soon" aria-disabled="true" title="Funciones Beta — Próximamente">
             <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M24 8h16M28 8v15L14 48a6 6 0 0 0 5 9h26a6 6 0 0 0 5-9L36 23V8"/><path d="M21 43h22"/><circle cx="27" cy="47" r="2"/><circle cx="38" cy="38" r="2"/></svg></span>
             <span><span class="nav-title">Funciones Beta</span><span class="nav-sub">Experimentos y herramientas en desarrollo.</span></span>

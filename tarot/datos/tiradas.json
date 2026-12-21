@@ -1,0 +1,949 @@
+{
+ "version": 1,
+ "nota": "Tiradas del Tarot de Per-Favore. x/y en unidades de carta (1 = ancho o alto de carta más el hueco); rot = ángulo de colocación en grados (no cambia la orientación de lectura). rol = qué parte de la interpretación usa el motor.",
+ "grupos": [
+  {
+   "id": "rapidas",
+   "nombre": "Consultas rápidas"
+  },
+  {
+   "id": "guiadas",
+   "nombre": "Lecturas guiadas"
+  },
+  {
+   "id": "vinculos",
+   "nombre": "Vínculos"
+  },
+  {
+   "id": "rol",
+   "nombre": "Mesa de rol"
+  },
+  {
+   "id": "libre",
+   "nombre": "Libre"
+  }
+ ],
+ "tiradas": [
+  {
+   "id": "dia",
+   "grupo": "rapidas",
+   "nombre": "Carta del día",
+   "proposito": "Una carta por personaje y día para orientar la jornada. Se guarda y vuelve a aparecer al recargar.",
+   "logica": "Se lee como tono del día: el resumen, el significado y el consejo de la carta.",
+   "posiciones": [
+    {
+     "id": "dia",
+     "nombre": "El tono del día",
+     "rol": "dia",
+     "desc": "La energía que acompaña la jornada y lo que conviene cuidar.",
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "unica",
+   "grupo": "rapidas",
+   "nombre": "Carta única",
+   "proposito": "Una respuesta directa a una pregunta o a un momento concreto.",
+   "logica": "La carta se lee completa: significado, advertencia y consejo.",
+   "posiciones": [
+    {
+     "id": "foco",
+     "nombre": "El foco",
+     "rol": "presente",
+     "desc": "Lo que más importa mirar ahora mismo.",
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "sino",
+   "grupo": "rapidas",
+   "nombre": "Sí o no",
+   "sino": true,
+   "proposito": "Una inclinación (sí, no o depende) para una pregunta cerrada, con su porqué.",
+   "logica": "Cada carta trae un criterio editorial fijo por orientación: sí, no o matiz. Nunca es una certeza: indica hacia dónde empuja la energía.",
+   "posiciones": [
+    {
+     "id": "respuesta",
+     "nombre": "La inclinación",
+     "rol": "sino",
+     "desc": "Hacia dónde empuja la energía de la pregunta.",
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "sino-tres",
+   "grupo": "rapidas",
+   "nombre": "Sí o no en tres votos",
+   "sino": true,
+   "proposito": "Una inclinación más matizada: tres cartas votan sí, no o matiz.",
+   "logica": "Gana la mayoría de sí o no. Si hay empate o predominan los matices, la respuesta es «depende» y se explica de qué. La carta central pesa como desempate.",
+   "posiciones": [
+    {
+     "id": "voto1",
+     "nombre": "Primer voto",
+     "rol": "sino",
+     "desc": "Lo que empuja desde fuera.",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": "voto2",
+     "nombre": "Voto decisivo",
+     "rol": "sino",
+     "desc": "El corazón del asunto: desempata.",
+     "x": 1,
+     "y": 0
+    },
+    {
+     "id": "voto3",
+     "nombre": "Tercer voto",
+     "rol": "sino",
+     "desc": "Lo que empuja desde dentro.",
+     "x": 2,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "balanza",
+   "grupo": "rapidas",
+   "nombre": "La balanza",
+   "sino": true,
+   "balanza": true,
+   "proposito": "Sí o no en dos pasos: sacas dos cartas boca abajo y eliges cuál de las dos da la respuesta.",
+   "logica": "Se revelan los dos platillos; la carta que tú elijas como fiel de la balanza da la inclinación y la otra muestra lo que queda en juego.",
+   "posiciones": [
+    {
+     "id": "platillo1",
+     "nombre": "Platillo izquierdo",
+     "rol": "sino",
+     "desc": "Una de las dos respuestas posibles.",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": "platillo2",
+     "nombre": "Platillo derecho",
+     "rol": "sino",
+     "desc": "La otra respuesta posible.",
+     "x": 1,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "tres-tiempo",
+   "grupo": "guiadas",
+   "nombre": "Pasado, presente y futuro posible",
+   "proposito": "Un arco temporal: de dónde viene la situación, dónde está y hacia dónde tiende.",
+   "logica": "El pasado se lee como origen, el presente como estado actual y el futuro como tendencia que todavía puede cambiar.",
+   "posiciones": [
+    {
+     "id": "pasado",
+     "nombre": "Pasado",
+     "rol": "pasado",
+     "desc": "Lo que dio origen a la situación.",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": "presente",
+     "nombre": "Presente",
+     "rol": "presente",
+     "desc": "Cómo está la situación ahora.",
+     "x": 1,
+     "y": 0
+    },
+    {
+     "id": "futuro",
+     "nombre": "Futuro posible",
+     "rol": "desenlace",
+     "desc": "Hacia dónde tiende si nada cambia.",
+     "x": 2,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "tres-decision",
+   "grupo": "guiadas",
+   "nombre": "Situación, decisión y consecuencia",
+   "proposito": "Para cuando hay que elegir: qué hay sobre la mesa, qué actitud conviene y qué puede traer.",
+   "logica": "La situación se lee como presente, la decisión como consejo y la consecuencia como desenlace posible de seguir ese consejo.",
+   "posiciones": [
+    {
+     "id": "situacion",
+     "nombre": "Situación",
+     "rol": "presente",
+     "desc": "Lo que está en juego.",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": "decision",
+     "nombre": "Decisión",
+     "rol": "consejo",
+     "desc": "La actitud o el paso que conviene.",
+     "x": 1,
+     "y": 0
+    },
+    {
+     "id": "consecuencia",
+     "nombre": "Consecuencia",
+     "rol": "desenlace",
+     "desc": "Lo que puede traer esa decisión.",
+     "x": 2,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "cinco",
+   "grupo": "guiadas",
+   "nombre": "El camino de cinco",
+   "proposito": "Una lectura completa y fácil de seguir: de dónde partes, qué te frena, con qué cuentas, qué cambiar y qué puede abrirse.",
+   "logica": "El obstáculo y el recurso flanquean el punto de partida; el cambio aconsejado está encima porque es lo que eleva la situación, y la posibilidad futura al final del camino.",
+   "posiciones": [
+    {
+     "id": "partida",
+     "nombre": "Punto de partida",
+     "rol": "presente",
+     "desc": "Dónde estás ahora.",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "id": "obstaculo",
+     "nombre": "Obstáculo",
+     "rol": "obstaculo",
+     "desc": "Lo que frena o complica.",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "id": "recurso",
+     "nombre": "Recurso",
+     "rol": "recurso",
+     "desc": "Lo que tienes a favor.",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "id": "cambio",
+     "nombre": "Cambio aconsejado",
+     "rol": "consejo",
+     "desc": "Lo que conviene modificar.",
+     "x": 1,
+     "y": 0
+    },
+    {
+     "id": "futuro",
+     "nombre": "Posibilidad futura",
+     "rol": "desenlace",
+     "desc": "Lo que puede abrirse si haces ese cambio.",
+     "x": 3,
+     "y": 0.5
+    }
+   ]
+  },
+  {
+   "id": "cruz",
+   "grupo": "guiadas",
+   "nombre": "La cruz",
+   "proposito": "Una situación compleja vista desde cinco ángulos.",
+   "logica": "La carta central es la situación; a izquierda y derecha, lo que se aleja y lo que llega; abajo, la base que la sostiene; arriba, lo que la favorece.",
+   "posiciones": [
+    {
+     "id": "centro",
+     "nombre": "La situación",
+     "rol": "presente",
+     "desc": "El corazón del asunto.",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "id": "atras",
+     "nombre": "Lo que se aleja",
+     "rol": "pasado",
+     "desc": "Lo que va quedando atrás.",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "id": "delante",
+     "nombre": "Lo que llega",
+     "rol": "desenlace",
+     "desc": "Lo que se acerca.",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "id": "base",
+     "nombre": "La base",
+     "rol": "raiz",
+     "desc": "Lo que sostiene la situación desde abajo.",
+     "x": 1,
+     "y": 2
+    },
+    {
+     "id": "corona",
+     "nombre": "Lo que favorece",
+     "rol": "recurso",
+     "desc": "Lo que ayuda a que salga bien.",
+     "x": 1,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "celta",
+   "grupo": "guiadas",
+   "nombre": "Cruz Celta",
+   "proposito": "El panorama completo de una cuestión importante, en diez puestos.",
+   "logica": "La cruz (1 a 6) describe la situación y su contexto inmediato; el bastón (7 a 10) describe a quien consulta, su entorno, sus esperanzas y temores y el desenlace posible. La carta 2 se coloca atravesada: ese ángulo es solo de colocación; se lee al derecho o invertida según cómo salió.",
+   "posiciones": [
+    {
+     "id": "situacion",
+     "nombre": "1 · La situación",
+     "rol": "presente",
+     "desc": "El corazón de la cuestión.",
+     "x": 1,
+     "y": 1.5
+    },
+    {
+     "id": "cruza",
+     "nombre": "2 · Lo que cruza",
+     "rol": "obstaculo",
+     "desc": "El desafío que atraviesa la situación. Se coloca en cruz, pero se lee según su orientación.",
+     "x": 1,
+     "y": 1.5,
+     "rot": 90,
+     "cruzada": true
+    },
+    {
+     "id": "raiz",
+     "nombre": "3 · La raíz",
+     "rol": "raiz",
+     "desc": "La base, lo que está debajo y no siempre se ve.",
+     "x": 1,
+     "y": 2.5
+    },
+    {
+     "id": "pasado",
+     "nombre": "4 · Pasado reciente",
+     "rol": "pasado",
+     "desc": "Lo que acaba de ocurrir o se está yendo.",
+     "x": 0,
+     "y": 1.5
+    },
+    {
+     "id": "corona",
+     "nombre": "5 · La corona",
+     "rol": "meta",
+     "desc": "La meta consciente: lo que se busca o lo mejor que puede lograrse.",
+     "x": 1,
+     "y": 0.5
+    },
+    {
+     "id": "cercano",
+     "nombre": "6 · Futuro cercano",
+     "rol": "futuro",
+     "desc": "Lo que viene en el corto plazo.",
+     "x": 2,
+     "y": 1.5
+    },
+    {
+     "id": "yo",
+     "nombre": "7 · Tú",
+     "rol": "yo",
+     "desc": "Tu actitud y cómo te sitúas.",
+     "x": 3.4,
+     "y": 3
+    },
+    {
+     "id": "entorno",
+     "nombre": "8 · El entorno",
+     "rol": "entorno",
+     "desc": "Las personas y circunstancias que te rodean.",
+     "x": 3.4,
+     "y": 2
+    },
+    {
+     "id": "esperanzas",
+     "nombre": "9 · Esperanzas y temores",
+     "rol": "esperanza",
+     "desc": "Lo que deseas y lo que temes, a menudo la misma cosa.",
+     "x": 3.4,
+     "y": 1
+    },
+    {
+     "id": "desenlace",
+     "nombre": "10 · Desenlace posible",
+     "rol": "desenlace",
+     "desc": "Hacia dónde tiende todo si nada cambia.",
+     "x": 3.4,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "problema",
+   "grupo": "guiadas",
+   "nombre": "El nudo",
+   "proposito": "Separar un problema de su solución: qué es, de dónde viene, qué lo alimenta y por dónde se deshace.",
+   "logica": "El nudo se lee como presente, su origen como raíz, lo que lo aprieta como obstáculo y el cabo suelto como consejo.",
+   "posiciones": [
+    {
+     "id": "nudo",
+     "nombre": "El nudo",
+     "rol": "presente",
+     "desc": "El núcleo del problema.",
+     "x": 1,
+     "y": 0
+    },
+    {
+     "id": "origen",
+     "nombre": "De dónde viene",
+     "rol": "raiz",
+     "desc": "La causa de fondo.",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "id": "aprieta",
+     "nombre": "Lo que lo aprieta",
+     "rol": "obstaculo",
+     "desc": "Lo que lo mantiene o empeora.",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "id": "cabo",
+     "nombre": "El cabo suelto",
+     "rol": "consejo",
+     "desc": "Por dónde empezar a deshacerlo.",
+     "x": 1,
+     "y": 1.6
+    }
+   ]
+  },
+  {
+   "id": "caminos",
+   "grupo": "guiadas",
+   "nombre": "Dos caminos",
+   "proposito": "Comparar dos opciones (A y B) con el mismo detalle antes de decidir.",
+   "logica": "Cada camino tiene una carta para lo que trae a corto plazo y otra para su tendencia a largo plazo. La carta del cruce muestra la situación y la guía, qué tener en cuenta al elegir. Puedes escribir qué es A y qué es B.",
+   "etiquetas": true,
+   "posiciones": [
+    {
+     "id": "cruce",
+     "nombre": "El cruce",
+     "rol": "presente",
+     "desc": "La situación desde la que eliges.",
+     "x": 1.5,
+     "y": 2
+    },
+    {
+     "id": "a-corto",
+     "nombre": "Camino A · al principio",
+     "rol": "opcion",
+     "desc": "Lo que trae A en el corto plazo.",
+     "x": 0.5,
+     "y": 1,
+     "camino": "A"
+    },
+    {
+     "id": "a-largo",
+     "nombre": "Camino A · a la larga",
+     "rol": "desenlace",
+     "desc": "Hacia dónde tiende A.",
+     "x": 0,
+     "y": 0,
+     "camino": "A"
+    },
+    {
+     "id": "b-corto",
+     "nombre": "Camino B · al principio",
+     "rol": "opcion",
+     "desc": "Lo que trae B en el corto plazo.",
+     "x": 2.5,
+     "y": 1,
+     "camino": "B"
+    },
+    {
+     "id": "b-largo",
+     "nombre": "Camino B · a la larga",
+     "rol": "desenlace",
+     "desc": "Hacia dónde tiende B.",
+     "x": 3,
+     "y": 0,
+     "camino": "B"
+    },
+    {
+     "id": "guia",
+     "nombre": "La guía",
+     "rol": "consejo",
+     "desc": "Qué tener en cuenta al elegir.",
+     "x": 1.5,
+     "y": 0.5
+    }
+   ]
+  },
+  {
+   "id": "mes",
+   "grupo": "guiadas",
+   "nombre": "La luna del mes",
+   "proposito": "El mes en tres tramos, siguiendo las fases de la luna.",
+   "logica": "Luna creciente (lo que empieza), luna llena (lo que culmina) y luna menguante (lo que conviene soltar antes de que acabe el mes).",
+   "posiciones": [
+    {
+     "id": "creciente",
+     "nombre": "Luna creciente",
+     "rol": "futuro",
+     "desc": "Lo que empieza en los primeros días.",
+     "x": 0,
+     "y": 0.4
+    },
+    {
+     "id": "llena",
+     "nombre": "Luna llena",
+     "rol": "meta",
+     "desc": "Lo que culmina a mitad de mes.",
+     "x": 1,
+     "y": 0
+    },
+    {
+     "id": "menguante",
+     "nombre": "Luna menguante",
+     "rol": "consejo",
+     "desc": "Lo que conviene soltar al final.",
+     "x": 2,
+     "y": 0.4
+    }
+   ]
+  },
+  {
+   "id": "anio",
+   "grupo": "guiadas",
+   "nombre": "La rueda del año",
+   "proposito": "Una carta que da el tema del año y una por cada mes.",
+   "logica": "La carta central es el tema del año; cada mes se lee como tendencia de ese tramo, siempre en relación con el tema central.",
+   "posiciones": [
+    {
+     "id": "tema",
+     "nombre": "El tema del año",
+     "rol": "meta",
+     "desc": "La energía que atraviesa todo el año.",
+     "x": 2.6,
+     "y": 1.9
+    },
+    {
+     "id": "m1",
+     "nombre": "Enero",
+     "rol": "mes",
+     "desc": "Tendencia de enero.",
+     "x": 2.6,
+     "y": 0.0
+    },
+    {
+     "id": "m2",
+     "nombre": "Febrero",
+     "rol": "mes",
+     "desc": "Tendencia de febrero.",
+     "x": 3.9,
+     "y": 0.25
+    },
+    {
+     "id": "m3",
+     "nombre": "Marzo",
+     "rol": "mes",
+     "desc": "Tendencia de marzo.",
+     "x": 4.85,
+     "y": 0.95
+    },
+    {
+     "id": "m4",
+     "nombre": "Abril",
+     "rol": "mes",
+     "desc": "Tendencia de abril.",
+     "x": 5.2,
+     "y": 1.9
+    },
+    {
+     "id": "m5",
+     "nombre": "Mayo",
+     "rol": "mes",
+     "desc": "Tendencia de mayo.",
+     "x": 4.85,
+     "y": 2.85
+    },
+    {
+     "id": "m6",
+     "nombre": "Junio",
+     "rol": "mes",
+     "desc": "Tendencia de junio.",
+     "x": 3.9,
+     "y": 3.55
+    },
+    {
+     "id": "m7",
+     "nombre": "Julio",
+     "rol": "mes",
+     "desc": "Tendencia de julio.",
+     "x": 2.6,
+     "y": 3.8
+    },
+    {
+     "id": "m8",
+     "nombre": "Agosto",
+     "rol": "mes",
+     "desc": "Tendencia de agosto.",
+     "x": 1.3,
+     "y": 3.55
+    },
+    {
+     "id": "m9",
+     "nombre": "Septiembre",
+     "rol": "mes",
+     "desc": "Tendencia de septiembre.",
+     "x": 0.35,
+     "y": 2.85
+    },
+    {
+     "id": "m10",
+     "nombre": "Octubre",
+     "rol": "mes",
+     "desc": "Tendencia de octubre.",
+     "x": 0.0,
+     "y": 1.9
+    },
+    {
+     "id": "m11",
+     "nombre": "Noviembre",
+     "rol": "mes",
+     "desc": "Tendencia de noviembre.",
+     "x": 0.35,
+     "y": 0.95
+    },
+    {
+     "id": "m12",
+     "nombre": "Diciembre",
+     "rol": "mes",
+     "desc": "Tendencia de diciembre.",
+     "x": 1.3,
+     "y": 0.25
+    }
+   ]
+  },
+  {
+   "id": "vinculo",
+   "grupo": "vinculos",
+   "nombre": "El lazo",
+   "proposito": "Cómo está una relación: pareja, amistad, aliado o rival.",
+   "logica": "Tú y la otra parte se miran de frente; entre ambos, lo que os une y lo que os separa; abajo, lo que el vínculo necesita, y arriba, hacia dónde va.",
+   "posiciones": [
+    {
+     "id": "tu",
+     "nombre": "Tú en el vínculo",
+     "rol": "yo",
+     "desc": "Cómo estás tú en esta relación.",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "id": "otro",
+     "nombre": "La otra parte",
+     "rol": "otro",
+     "desc": "Cómo está la otra persona (o grupo).",
+     "x": 3,
+     "y": 1
+    },
+    {
+     "id": "une",
+     "nombre": "Lo que os une",
+     "rol": "recurso",
+     "desc": "El hilo que sostiene el vínculo.",
+     "x": 1.5,
+     "y": 0.4
+    },
+    {
+     "id": "separa",
+     "nombre": "Lo que os separa",
+     "rol": "obstaculo",
+     "desc": "La fricción o la distancia.",
+     "x": 1.5,
+     "y": 1.6
+    },
+    {
+     "id": "necesita",
+     "nombre": "Lo que necesita el vínculo",
+     "rol": "consejo",
+     "desc": "Lo que podría cuidarlo o sanarlo.",
+     "x": 1.5,
+     "y": 2.8
+    },
+    {
+     "id": "rumbo",
+     "nombre": "Hacia dónde va",
+     "rol": "desenlace",
+     "desc": "La tendencia si todo sigue igual.",
+     "x": 1.5,
+     "y": -0.8
+    }
+   ]
+  },
+  {
+   "id": "silencio",
+   "grupo": "vinculos",
+   "nombre": "Lo que no se dice",
+   "proposito": "Sentimientos no expresados: lo que muestras, lo que callas y lo que haría falta decir.",
+   "logica": "Una fila visible (lo que se muestra y se percibe) sobre una fila oculta (lo que se calla y lo que se necesita decir). La tirada habla de posibilidades, no lee la mente de nadie.",
+   "posiciones": [
+    {
+     "id": "muestras",
+     "nombre": "Lo que muestras",
+     "rol": "presente",
+     "desc": "La cara que enseñas.",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": "percibe",
+     "nombre": "Lo que percibe la otra parte",
+     "rol": "otro",
+     "desc": "Cómo puede estar leyéndote.",
+     "x": 1,
+     "y": 0
+    },
+    {
+     "id": "callas",
+     "nombre": "Lo que callas",
+     "rol": "oculto",
+     "desc": "El sentimiento que no sale.",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "id": "decir",
+     "nombre": "Lo que haría falta decir",
+     "rol": "consejo",
+     "desc": "La palabra o el gesto pendiente.",
+     "x": 1,
+     "y": 1
+    }
+   ]
+  },
+  {
+   "id": "encrucijada",
+   "grupo": "vinculos",
+   "nombre": "La encrucijada del corazón",
+   "proposito": "Una decisión afectiva: acercarse o alejarse, seguir o soltar, confiar o no.",
+   "logica": "El vínculo hoy en el centro; a cada lado, lo que puede pasar si te acercas o si te alejas; abajo, lo que de verdad buscas, y arriba, el consejo.",
+   "posiciones": [
+    {
+     "id": "hoy",
+     "nombre": "El vínculo hoy",
+     "rol": "presente",
+     "desc": "Cómo está ahora.",
+     "x": 1,
+     "y": 1
+    },
+    {
+     "id": "acercas",
+     "nombre": "Si te acercas",
+     "rol": "opcion",
+     "desc": "Lo que puede traer dar el paso.",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "id": "alejas",
+     "nombre": "Si te alejas",
+     "rol": "opcion",
+     "desc": "Lo que puede traer tomar distancia.",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "id": "buscas",
+     "nombre": "Lo que de verdad buscas",
+     "rol": "oculto",
+     "desc": "La necesidad de fondo.",
+     "x": 1,
+     "y": 2
+    },
+    {
+     "id": "consejo",
+     "nombre": "Consejo",
+     "rol": "consejo",
+     "desc": "La actitud que conviene.",
+     "x": 1,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "perfavore",
+   "grupo": "rol",
+   "nombre": "El encargo de Per-Favore",
+   "narrativa": true,
+   "proposito": "Tirada original del gremio para inspirar una escena o una misión: cinco lugares que forman la estructura de un encargo.",
+   "logica": "Cada lugar es una posibilidad narrativa, no un hecho de la campaña. El DM decide qué usar: quién pide el favor, qué se debe, quién ayuda, qué cuesta y cómo podría acabar.",
+   "posiciones": [
+    {
+     "id": "encargo",
+     "nombre": "El encargo",
+     "rol": "encargo",
+     "desc": "Qué se pide y quién podría pedirlo.",
+     "x": 0,
+     "y": 0.5
+    },
+    {
+     "id": "deuda",
+     "nombre": "La deuda",
+     "rol": "deuda",
+     "desc": "Qué se debe, a quién, o qué favor pesa.",
+     "x": 1,
+     "y": 0
+    },
+    {
+     "id": "aliado",
+     "nombre": "El aliado",
+     "rol": "aliado",
+     "desc": "Quién o qué puede echar una mano.",
+     "x": 2,
+     "y": 0.5
+    },
+    {
+     "id": "precio",
+     "nombre": "El precio",
+     "rol": "precio",
+     "desc": "Lo que costará cumplir.",
+     "x": 3,
+     "y": 0
+    },
+    {
+     "id": "desenlace",
+     "nombre": "El desenlace",
+     "rol": "desenlace",
+     "desc": "Cómo podría terminar.",
+     "x": 4,
+     "y": 0.5
+    }
+   ]
+  },
+  {
+   "id": "mesa",
+   "grupo": "rol",
+   "nombre": "Mesa de rol (sin interpretación)",
+   "libre": true,
+   "sinInterpretacion": true,
+   "proposito": "Para el DM o un jugador en plena partida: sacar cartas sin texto, revelarlas una a una, añadir una aclaratoria del mazo restante y ocultar la interfaz para enseñar la mesa.",
+   "logica": "No se genera lectura; cada carta muestra solo su nombre y orientación. La interpretación queda en manos de la mesa.",
+   "posiciones": []
+  },
+  {
+   "id": "libre",
+   "grupo": "libre",
+   "nombre": "Tirada libre",
+   "libre": true,
+   "proposito": "De 1 a 8 cartas, con o sin nombres de posición. Puedes guardar tus propias configuraciones.",
+   "logica": "Sin nombres, cada carta se lee completa en el orden de salida; con nombres, cada puesto se lee como presente salvo que elijas otro papel.",
+   "posiciones": []
+  },
+  {
+   "id": "fisica",
+   "grupo": "libre",
+   "nombre": "Mi mazo físico",
+   "manual": true,
+   "libre": true,
+   "proposito": "Si sacaste las cartas con una baraja de verdad, regístralas aquí para leerlas y guardarlas en el diario.",
+   "logica": "No hay sorteo: eliges cada carta y su orientación. El motor de interpretación es el mismo.",
+   "posiciones": []
+  }
+ ],
+ "roles": {
+  "dia": "Tono del día",
+  "presente": "Situación actual",
+  "pasado": "Origen",
+  "futuro": "Lo que se acerca",
+  "desenlace": "Desenlace posible",
+  "obstaculo": "Obstáculo",
+  "recurso": "Recurso o aliado",
+  "consejo": "Consejo",
+  "raiz": "Raíz",
+  "meta": "Meta",
+  "yo": "Quien consulta",
+  "otro": "La otra parte",
+  "entorno": "Entorno",
+  "esperanza": "Esperanzas y temores",
+  "oculto": "Lo oculto",
+  "opcion": "Opción",
+  "sino": "Inclinación",
+  "mes": "Tramo del año",
+  "encargo": "El encargo",
+  "deuda": "La deuda",
+  "aliado": "El aliado",
+  "precio": "El precio"
+ },
+ "glosario": [
+  {
+   "termino": "Arcanos Mayores",
+   "def": "Las 22 cartas numeradas del 0 al 21 (de El Loco a El Mundo). Hablan de grandes etapas y fuerzas; cuando abundan en una tirada, el asunto pesa más de lo que parece."
+  },
+  {
+   "termino": "Arcanos Menores",
+   "def": "Las 56 cartas de los cuatro palos. Describen lo cotidiano: gestos, decisiones y circunstancias concretas."
+  },
+  {
+   "termino": "Copas",
+   "def": "Palo del agua: emociones, vínculos, afecto, intuición y lo que se siente."
+  },
+  {
+   "termino": "Oros",
+   "def": "Palo de la tierra: recursos, trabajo, cuerpo y lo que se construye con paciencia."
+  },
+  {
+   "termino": "Espadas",
+   "def": "Palo del aire: pensamiento, conflicto, verdad, palabras y decisiones difíciles."
+  },
+  {
+   "termino": "Bastos",
+   "def": "Palo del fuego: impulso, voluntad, iniciativa y ganas de actuar."
+  },
+  {
+   "termino": "Figuras de la corte",
+   "def": "Sota, Caballero, Reina y Rey de cada palo. Pueden ser personas, actitudes o etapas de madurez de la energía del palo."
+  },
+  {
+   "termino": "Carta invertida",
+   "def": "La que sale cabeza abajo. No es «lo malo» de la carta: suele indicar que su energía está bloqueada, retrasada, en exceso o vivida hacia dentro."
+  },
+  {
+   "termino": "Posición",
+   "def": "El lugar que ocupa una carta en la tirada. La misma carta dice cosas distintas como obstáculo, como consejo o como desenlace."
+  },
+  {
+   "termino": "Carta transversal",
+   "def": "En la Cruz Celta, la carta 2 se coloca atravesada sobre la 1. Ese giro es de colocación: la carta se lee al derecho o invertida según cómo salió."
+  },
+  {
+   "termino": "Carta aclaratoria",
+   "def": "Una carta extra que se saca del mazo restante para matizar una posición que no se entiende. No sustituye a la original."
+  },
+  {
+   "termino": "Cortar el mazo",
+   "def": "Partir el mazo por un punto y poner la parte de abajo encima. Aquí el punto que eliges decide de verdad el nuevo orden."
+  },
+  {
+   "termino": "Sí, no o matiz",
+   "def": "El criterio editorial de cada carta para las preguntas cerradas. Indica hacia dónde empuja la energía, nunca una certeza."
+  }
+ ]
+}

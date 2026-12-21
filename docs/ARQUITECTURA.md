@@ -40,6 +40,7 @@ regulaciones/         Reglamento (data/regulations.json) + Patch Notes
 cronicas/             Línea temporal (data/cronicas.json, media/cronicas/)
 mapa/                 Mapa de Waterdeep + tiendas.json (registro de tiendas para el mapa)
 rolldice/             Dados (tiradas guardadas, aviso de críticos a Discord)
+tarot/                Tarot de Per-Favore: mesa, tiradas, biblioteca y diario (mazo/, datos/, js/, pruebas/; ver docs/tarot/)
 timetoplay/           Wiki privada del DM (solo admin)
 instalar/             Instalador web + esquema.sql (instalación nueva)
 media/                Imágenes de personajes, iconos, perfiles, miniaturas (subidas: fuera de Git)
@@ -66,6 +67,7 @@ respaldos/            Paquetes de exportación (fuera de Git)
 | Línea temporal | `cronicas/` | Eventos, líneas, música e imágenes | `data/cronicas.json`, `media/cronicas/` | Editar: admin |
 | Mapa | `mapa/` | Mapa de Waterdeep con sellos de tiendas | `mapa/tiendas.json` | Público |
 | Dados | `rolldice/` | Tiradas, tiradas guardadas por cuenta, aviso de críticos | `TiradaGuardada` | Guardar: con sesión |
+| Tarot | `tarot/` (`api.php`, `lib.php`, `datos.php`) | Tiradas con el mazo de Per-Favore, carta del día por personaje (hora de Chile), biblioteca, diario privado. Sin tablas: ver `docs/tarot/LEEME.md` | `admin/data/tarot/u<ID>.php` (con sesión) o el navegador (sin sesión) | Leer y usar: público; guardar: con sesión, solo lo propio y con personajes propios |
 | Panel del DM | `admin/index.php` | Pedidos y compras, deshacer, oro en lote, pago de misiones, estados, Discord | BD + JSON | Admin |
 | Respaldo | `admin/respaldo.php`, `includes/respaldo.php` | Exportar/restaurar todo (SQL + datos), comprobar integridad, añadir claves foráneas | `respaldos/` | Admin |
 | Verificar versión | `admin/verificar.php` | Solo lectura: huellas de archivos (comparar con GitHub), claves foráneas, filas por tabla, banderas | — | Admin |
