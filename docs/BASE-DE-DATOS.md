@@ -79,6 +79,7 @@ Consecuencia para la fase 4: al fusionar, inventario, ficha y relaciones **no** 
 | `regulaciones/data/regulations.json` | Reglamento + Patch Notes | — | Fuera de Git desde la Fase 0 (semilla: `regulations.semilla.json`) |
 | `armeria/data/armamento.json` | Fuente del compendio de armas | — | Si cambia, se reimporta solo (respeta lo editado) |
 | `admin/data/discord.json` | Webhook de Discord | — | Secreto: solo protegido por regla Nginx |
+| `admin/data/tirada-diaria.json` | Tirada diaria de stats (última fecha y reroll pendiente por cuenta + historial de 500) | `Usuario.ID` + nombre copiado | Dentro de `admin/data/` (ya protegida por Nginx); sin migración |
 | `mapa/tiendas.json` | Registro de tiendas del mapa | — | Segundo registro de tiendas (el otro es `FAVOR_TIENDAS`) |
 
 ## 4. Migraciones (fase 1, 2026-12-07)

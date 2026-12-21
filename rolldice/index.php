@@ -1,10 +1,27 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/auth-widget.php';
+require_once dirname(__DIR__) . '/includes/tirada-diaria.php';
 favor_session_start();
 $diceUser = favor_current_user();
 $diceCsrf = $diceUser ? favor_csrf() : '';
 favor_session_close();
+// Estado de la tirada diaria (el botón sale gris desde el primer momento si ya se usó).
+$diaria = null;
+if ($diceUser) {
+    try {
+        $diaria = favor_diaria_estado((int)$diceUser['id']);
+    } catch (Throwable $e) {
+        $diaria = null;
+    }
+}
+$diariaUsable = $diaria && ($diaria['disponible'] || $diaria['pendiente']);
+$coloresDados = [
+    'rubi' => ['Rubí y oro', '#6a1a20', '#f6dc8c', '#4a0f14'],
+    'obsidiana' => ['Obsidiana', '#17130f', '#efc66a', '#2b2118'],
+    'esmeralda' => ['Esmeralda', '#1d4a37', '#f3e4b5', '#123325'],
+    'hueso' => ['Hueso', '#e6d8bb', '#3b2414', '#c9b590'],
+];
 
 header('Content-Type: text/html; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
@@ -43,6 +60,7 @@ function asset(string $path): string
 <link href="<?= e(favor_static(FAVOR_LOGO)) ?>" rel="icon" type="image/webp"/><?php favor_head('Lanzador de dados · Favor de Jack'); ?>
 <link href="<?= asset('destino.css') ?>" rel="stylesheet"/>
 <link href="<?= asset('mesa.css') ?>" rel="stylesheet"/>
+<link href="<?= asset('diaria.css') ?>" rel="stylesheet"/>
 </head>
 <body>
 <?php favor_site_bar(); ?>
@@ -136,6 +154,18 @@ function asset(string $path): string
 <button class="mesa-lanzar" id="mesa_lanzar" type="button" disabled>Lanzar</button>
 <button class="mesa-vaciar" id="mesa_vaciar" type="button" disabled>Vaciar</button>
 </div>
+<div class="mesa-colores" role="radiogroup" aria-label="Color de los dados">
+<span class="mesa-colores-titulo">Color de los dados</span>
+<div class="mesa-colores-lista">
+<?php foreach ($coloresDados as $clave => [$nombre, $fondo, $punto, $borde]): ?>
+<button type="button" class="mesa-muestra" role="radio" aria-checked="<?= $clave === 'rubi' ? 'true' : 'false' ?>" data-color="<?= e($clave) ?>" style="--m-fondo:<?= e($fondo) ?>;--m-punto:<?= e($punto) ?>;--m-borde:<?= e($borde) ?>"><span class="mesa-muestra-dado" aria-hidden="true"><?= str_repeat('<i></i>', 9) ?></span><span><?= e($nombre) ?></span></button>
+<?php endforeach; ?>
+</div>
+</div>
+<button class="diaria-boton" id="diaria_boton" type="button"<?= $diariaUsable ? '' : ' disabled' ?>>
+<span class="diaria-icono" aria-hidden="true">✦</span>
+<span class="diaria-texto"><b>Tirada diaria de stats</b><small id="diaria_nota" aria-live="polite"><?= !$diceUser ? 'Entra con tu cuenta para lanzarla' : ($diaria && $diaria['pendiente'] ? 'Te falta decidir el reroll' : ($diariaUsable ? 'Lista para hoy' : 'Usada hoy')) ?></small></span>
+</button>
 <section class="jack-expression-panel" id="jack_expression_panel">
 <div class="jack-expression-copy">
 <span class="jack-control-eyebrow">Fórmula avanzada</span>
@@ -484,8 +514,8 @@ function asset(string $path): string
 </main>
 
 </div>
-<?php if ($diceUser): ?><script>window.FAVOR_DADOS = <?= json_encode(['csrf' => $diceCsrf, 'aviso' => 'aviso.php', 'tiradas' => 'guardadas.php'], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script><?php endif; ?>
+<?php if ($diceUser): ?><script>window.FAVOR_DADOS = <?= json_encode(['csrf' => $diceCsrf, 'aviso' => 'aviso.php', 'tiradas' => 'guardadas.php', 'diariaApi' => 'diaria.php', 'diaria' => $diaria], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script><?php endif; ?>
 <script src="<?= asset('dice.js') ?>"></script>
 <script src="<?= asset('jack-features.js') ?>"></script>
-<script src="<?= asset('movil.js') ?>"></script><script src="<?= asset('destino.js') ?>"></script><script src="<?= asset('mesa.js') ?>" type="module"></script></body>
+<script src="<?= asset('movil.js') ?>"></script><script src="<?= asset('destino.js') ?>"></script><script src="<?= asset('mesa.js') ?>" type="module"></script><script src="<?= asset('diaria.js') ?>"></script></body>
 </html>

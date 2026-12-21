@@ -59,6 +59,8 @@ jobs:
         run: php herramientas/pruebas/fusion.php
       - name: Límite de 5 personajes también al importar ficha
         run: php herramientas/pruebas/limite-personajes.php
+      - name: Tirada diaria de stats (4d6 mínimo 8, reroll, una al día en hora de Chile)
+        run: php herramientas/pruebas/tirada-diaria.php
       - name: Errores de PHP durante las pruebas
         if: always()
         run: |
