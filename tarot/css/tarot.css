@@ -1,5 +1,8 @@
 /* Tarot de Per-Favore · estilos aislados bajo .tarot (no afectan a otras páginas). */
 
+/* Sin el margen blanco por defecto del navegador alrededor de la página. */
+body.tarot-pagina { margin: 0; background: #0f0a07; }
+
 .tarot {
   --marfil: #efe4c8; --marfil-2: #d9c9a3; --tinta: #1a130e; --tinta-2: #2b2019;
   --madera: #2a1b12; --madera-2: #3a2617; --pano: #17241f; --pano-2: #1e3029;

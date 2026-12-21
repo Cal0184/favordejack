@@ -983,9 +983,13 @@ async function iniciar() {
   $('#carga-mesa').remove();
   ajustarAlto();
   const enCurso = P.leerEnCurso();
+  const conEnlace = !!location.hash.slice(1);
   const inicial = location.hash.slice(1) || 'tres-tiempo';
-  if (!(enCurso && await recuperar(enCurso))) await seleccionarTirada(inicial, { sinConfirmar: true });
+  const recuperada = !!(enCurso && await recuperar(enCurso));
+  if (!recuperada) await seleccionarTirada(inicial, { sinConfirmar: true });
   mesa.entrada();
+  // Sin enlace a una tirada ni lectura a medias, se empieza eligiendo el tipo de tirada.
+  if (!recuperada && !conEnlace) cambiarVista('tiradas');
   // Precarga en reposo del texto de las cartas (no de las imágenes).
   (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => textos().catch(() => {}));
 }

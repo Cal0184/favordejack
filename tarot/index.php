@@ -48,8 +48,8 @@ $version = (string)max(array_map(static fn($f) => (int)@filemtime($f), array_mer
       <h1>Tarot de Per-Favore</h1>
     </div>
     <nav class="tarot-pestanas" role="tablist" aria-label="Secciones del Tarot">
-      <button type="button" role="tab" id="tab-mesa" aria-controls="vista-mesa" aria-selected="true" data-vista="mesa">Mesa</button>
       <button type="button" role="tab" id="tab-tiradas" aria-controls="vista-tiradas" aria-selected="false" data-vista="tiradas">Tiradas</button>
+      <button type="button" role="tab" id="tab-mesa" aria-controls="vista-mesa" aria-selected="true" data-vista="mesa">Mesa</button>
       <button type="button" role="tab" id="tab-biblioteca" aria-controls="vista-biblioteca" aria-selected="false" data-vista="biblioteca">Biblioteca</button>
       <button type="button" role="tab" id="tab-diario" aria-controls="vista-diario" aria-selected="false" data-vista="diario">Diario</button>
     </nav>
