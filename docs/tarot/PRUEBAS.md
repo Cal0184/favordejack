@@ -58,6 +58,20 @@ contra bonfyr.cl** porque escriben lecturas de prueba (y las borran al final).
 - **Repetible:** el motor usa semillas fijas donde hace falta, el e2e limpia lo que crea y
   `servidor.php` borra sus archivos de prueba.
 
+## Instalación limpia desde el zip
+
+Se descomprimió `Bonfyr-Tarot-Web.zip` (con `unzip` y con Python, mismo resultado) sobre una copia
+limpia de `main`, siguiendo `COMO-SUBIR.md` al pie de la letra, y se pegó la tarjeta del Hub como
+dice `TARJETA-DEL-HUB.md`:
+
+- `tarot/` quedó idéntica a la rama, con permisos 644 y 755 y El Ermitaño con su «ñ».
+- El `index.php` resultante es idéntico al del PR. El mismo bloque también encaja en el `index.php`
+  que trae el paquete de Tres Alturas (sin errores de sintaxis).
+- Sobre esa instalación: motor 16 de 16, almacén 6 de 6, humo 64 de 64 y de punta a punta 52 de 52.
+- En una subcarpeta (`/bonfyr/tarot/`, con la ruta detectada sola): la tirada, las caras, la
+  miniatura de El Ermitaño, la API y el enlace al Hub funcionan, sin ninguna respuesta 4xx ni errores.
+- El zip no trae configuración, volcados, datos vivos, correos ni archivos repetidos.
+
 ## Verificado, emulado y pendiente
 
 **Verificado aquí:** todo lo de arriba en Chromium de escritorio y en el servidor PHP local con la
