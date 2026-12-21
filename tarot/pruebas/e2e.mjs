@@ -511,6 +511,32 @@ console.log('\n3. Carta del día sin sesión, biblioteca, guía y movimiento red
     igual(r.p.errores, [], 'errores');
   });
   await r.ctx.close();
+
+  const s = await nuevaPagina();
+  await s.ctx.addInitScript(() => {
+    // Cuenta los contextos de audio que se crean y cualquier play/pause sobre <audio> o <video>.
+    window.__audio = { contextos: 0, medios: 0 };
+    const AC = window.AudioContext;
+    if (AC) window.AudioContext = class extends AC { constructor(...a) { super(...a); window.__audio.contextos++; } };
+    for (const m of ['play', 'pause']) {
+      const f = HTMLMediaElement.prototype[m];
+      HTMLMediaElement.prototype[m] = function (...a) { window.__audio.medios++; return f.apply(this, a); };
+    }
+  });
+  await prueba('el sonido empieza apagado, no crea audio hasta activarlo y nunca toca otros <audio>', async () => {
+    await abrir(s.p, 'tres-tiempo');
+    igual(await s.p.getAttribute('#btn-sonido', 'aria-pressed'), 'false', 'botón de sonido al entrar');
+    await barajar(s.p); await elegirTeclado(s.p, 3); await revelarTodo(s.p);
+    igual(await s.p.evaluate(() => window.__audio), { contextos: 0, medios: 0 }, 'audio con el sonido apagado');
+    await s.p.click('#btn-sonido');
+    igual(await s.p.getAttribute('#btn-sonido', 'aria-pressed'), 'true', 'botón al activarlo');
+    await abrir(s.p, 'tres-tiempo');
+    await barajar(s.p);
+    const a = await s.p.evaluate(() => window.__audio);
+    ok(a.contextos === 1 && a.medios === 0, `con sonido: ${JSON.stringify(a)}`);
+    igual(s.p.errores, [], 'errores');
+  });
+  await s.ctx.close();
 }
 
 // =====================================================================

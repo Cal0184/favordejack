@@ -343,7 +343,7 @@ body.tarot-presentando .favor-bar, body.tarot-presentando .favor-bottom-nav, bod
 .diario-aviso { padding: .7rem .9rem; border-radius: 10px; background: rgba(168,132,79,.1); border: 1px solid rgba(168,132,79,.3); font-size: .9rem; margin-bottom: .8rem; }
 .entradas { display: grid; gap: .7rem; }
 .entrada { display: grid; grid-template-columns: 1fr auto; gap: .5rem; padding: .8rem .9rem; border-radius: 12px; background: rgba(26,19,14,.7); border: 1px solid rgba(168,132,79,.22); }
-.entrada h4 { margin: 0; font-family: var(--titulo); color: var(--marfil); font-size: .98rem; }
+.entrada h3 { margin: 0; font-family: var(--titulo); color: var(--marfil); font-size: .98rem; }
 .entrada .meta { font-size: .8rem; color: var(--texto-2); }
 .entrada .pregunta { font-family: var(--lectura); font-style: italic; margin: .2rem 0; }
 .entrada .minis { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .35rem; }

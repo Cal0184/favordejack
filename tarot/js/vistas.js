@@ -116,10 +116,10 @@ export function filtrarCartas(cat, texto, filtro, favs) {
 }
 
 export function htmlRejilla(lista, srcMini, favs) {
-  return lista.map((c) => `<button type="button" class="miniatura" data-carta="${esc(c.id)}" aria-label="${esc(c.nombre)}${favs.has(c.id) ? ', favorita' : ''}">
+  return lista.map((c) => `<button type="button" class="miniatura" data-carta="${esc(c.id)}" aria-label="${esc(c.nombre)}, ${esc(c.titulo)}${favs.has(c.id) ? ', favorita' : ''}">
     <span class="img"><img src="${esc(srcMini(c.id))}" alt="" width="205" height="308" loading="lazy" decoding="async"></span>
     ${favs.has(c.id) ? '<span class="fav" aria-hidden="true">★</span>' : ''}
-    <span class="nom">${esc(c.nombre)}</span><span class="en" lang="en">${esc(c.titulo)}</span></button>`).join('');
+    <span class="nom">${esc(c.nombre)}</span> <span class="en" lang="en">${esc(c.titulo)}</span></button>`).join('');
 }
 
 /** Ficha completa de una carta (biblioteca o detalle). */
@@ -179,7 +179,7 @@ export function htmlDiarioMarco({ tipo, sesion, personajes, tiradas, hayLocales 
 export function htmlEntradas(lista, srcMiniPath) {
   if (!lista.length) return '<p class="vacio-msg">No hay lecturas que coincidan. Las que guardes aparecerán aquí.</p>';
   return lista.map((l) => `<article class="entrada">
-    <div><h4>${l.favorita ? '★ ' : ''}${esc(l.tiradaNombre || l.tirada)}</h4>
+    <div><h3>${l.favorita ? '★ ' : ''}${esc(l.tiradaNombre || l.tirada)}</h3>
       <div class="meta">${esc(fechaLarga(l.creada))}${l.personajeNombre ? ' · ' + esc(l.personajeNombre) : ''}</div>
       ${l.pregunta ? `<p class="pregunta">«${esc(l.pregunta)}»</p>` : ''}
       <div class="minis">${l.cartas.slice(0, 13).map((c) => `<img class="${c.invertida ? 'inv' : ''}" src="${esc(srcMiniPath(c.mini))}" alt="${esc(c.posicion)}: ${esc(c.nombre)}${c.invertida ? ' invertida' : ''}" title="${esc(c.posicion)}: ${esc(c.nombre)}" loading="lazy" width="34" height="51">`).join('')}</div>
