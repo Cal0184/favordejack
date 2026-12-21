@@ -33,7 +33,7 @@ export function htmlLectura({ res, datos, ampliada, guardada, tiradaDef, srcMini
   const acciones = `<div class="acciones-lectura">
     ${guardada ? '' : `<button type="button" class="boton boton-principal" data-accion="guardar"${estadoGuardado === 'guardada' ? ' disabled' : ''}>${estadoGuardado === 'guardada' ? 'Guardada en el diario' : 'Guardar en el diario'}</button>`}
     <button type="button" class="boton" data-accion="exportar">Exportar imagen</button>
-    ${'speechSynthesis' in globalThis && res.modo !== 'ninguna' ? '<button type="button" class="boton" data-accion="escuchar" aria-pressed="false">Escuchar lectura</button>' : ''}
+
     <button type="button" class="boton" data-accion="copiar">Copiar texto</button>
     ${guardada ? `<button type="button" class="boton" data-accion="favorita" aria-pressed="${!!favorita}">${favorita ? '★ Favorita' : '☆ Marcar favorita'}</button><button type="button" class="boton boton-peligro" data-accion="borrar">Borrar del diario</button><button type="button" class="boton" data-accion="volver-diario">Volver al diario</button>` : ''}
     <button type="button" class="boton boton-suave" data-accion="nueva">Nueva lectura</button>

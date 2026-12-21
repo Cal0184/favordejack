@@ -11,10 +11,12 @@ const P = 'bonfyr-tarot:';
 const leerLS = (k, def) => { try { const v = localStorage.getItem(P + k); return v ? JSON.parse(v) : def; } catch { return def; } };
 const escribirLS = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch { return false; } };
 
-export const PREFS_DEF = { mazo: 'completo', invertidas: true, eleccion: 'manual', velocidad: 'normal', sonido: false, volumen: 0.5, revelar: 'una', personaje: '' };
+export const PREFS_DEF = { mazo: 'completo', invertidas: true, eleccion: 'manual', velocidad: 'normal', sonido: true, volumen: 0.5, revelar: 'una', personaje: '' };
 
 export function prefs() {
   const p = { ...PREFS_DEF, ...leerLS('prefs', {}) };
+  // Desde 2026-12-21 el sonido viene encendido: se enciende una vez a quien lo tenía apagado por el valor antiguo.
+  if (!leerLS('prefs-sonido-v2', false)) { p.sonido = true; escribirLS('prefs-sonido-v2', true); }
   if (!leerLS('prefs-velocidad-elegida', false) && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) p.velocidad = 'reducida';
   return p;
 }

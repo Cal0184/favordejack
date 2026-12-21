@@ -300,7 +300,7 @@ export class Mesa {
     const min = Math.max(14, fw * (vw < 600 ? 0.3 : 0.27));
     const max = fw * 0.62;
     let pad = margen;
-    if (paso >= min) { paso = Math.min(paso, max); pad = (vw - ((n - 1) * paso + fw)) / 2; } else { paso = min; pad = vw / 2 - fw / 2; }
+    if (paso >= min) { paso = Math.min(paso, max); pad = (vw - ((n - 1) * paso + fw)) / 2; } else { paso = min; pad = margen; } // los extremos quedan en el borde: no se arrastra al vacío
     return { paso, pad, vw };
   }
   _baseX(i) { const g = this._geometria(); return g.pad + i * g.paso; }

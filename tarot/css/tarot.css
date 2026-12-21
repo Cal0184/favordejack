@@ -2,6 +2,7 @@
 
 /* Sin el margen blanco por defecto del navegador alrededor de la página. */
 body.tarot-pagina { margin: 0; background: #0f0a07; }
+html:has(body.tarot-presentando), body.tarot-presentando { overflow: hidden; }
 
 .tarot {
   --marfil: #efe4c8; --marfil-2: #d9c9a3; --tinta: #1a130e; --tinta-2: #2b2019;
@@ -18,7 +19,8 @@ body.tarot-pagina { margin: 0; background: #0f0a07; }
   color: var(--texto);
   font-family: var(--ui);
   background: radial-gradient(120% 80% at 50% 0%, #2a1c13 0%, #140e0a 60%, #0d0907 100%);
-  min-height: calc(100svh - 56px);
+  box-sizing: border-box;
+  min-height: calc(100svh - 60px); /* con el margen incluido: la página no pasa de la pantalla */
   padding: 0 0 2rem;
   position: relative;
   overflow-x: clip;

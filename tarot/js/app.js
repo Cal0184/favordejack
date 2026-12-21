@@ -765,7 +765,8 @@ function ajustarAlto() {
   const barra = document.querySelector('.favor-tabbar');
   const abajo = barra && getComputedStyle(barra).position === 'fixed' ? barra.getBoundingClientRect().height : 0;
   const minimo = window.innerHeight < 720 ? 360 : 430;
-  const alto = Math.round(Math.max(minimo, Math.min(900, window.innerHeight - arriba - abajo - 10)));
+  const pie = parseFloat(getComputedStyle(raiz).paddingBottom) || 0;
+  const alto = Math.round(Math.max(minimo, Math.min(900, window.innerHeight - arriba - abajo - pie - 10)));
   raiz.style.setProperty('--alto-mesa', alto + 'px');
 }
 
