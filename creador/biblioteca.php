@@ -13,7 +13,7 @@ declare(strict_types=1);
  * bloqueada) y se rehace solo cuando cambia alguna ficha o el permiso de lectura.
  */
 
-const CRD_BIBLIOTECA_VERSION = 2;
+const CRD_BIBLIOTECA_VERSION = 3;
 const CRD_CAR = ['strength' => 'fue', 'dexterity' => 'des', 'constitution' => 'con',
     'intelligence' => 'int', 'wisdom' => 'sab', 'charisma' => 'car'];
 const CRD_HAB = ['acrobatics' => 'acrobacias', 'animal handling' => 'animales', 'arcana' => 'arcanos',
@@ -171,6 +171,12 @@ function crd_numeros_raza(array $rasgos): array
     }
     if ($hab) $d['habilidades'] = array_values(array_unique($hab));
     if (crd_rasgo($rasgos, '/^feats?$/i') !== null) $d['dote'] = 1;
+    // Cómo suele verse: el texto (en español si lo hay) de los rasgos «Age» y «Size».
+    foreach (['edad' => '/^age$/i', 'tamano' => '/^size$/i'] as $k => $pat) {
+        foreach ($rasgos as $r) {
+            if (preg_match($pat, $r['n'])) $d['aspecto'][$k] = mb_substr(trim($r['es_t'] ?? $r['t']), 0, 400);
+        }
+    }
     if ($elige) $d['habilidades_elige'] = $elige;
     if (($t = crd_rasgo($rasgos, '/^languages?$/i')) !== null) $d += crd_idiomas($t);
     $d['rasgos'] = array_values(array_map(static fn(array $r): string => $r['es'] ?? $r['n'], array_filter($rasgos,
@@ -197,7 +203,7 @@ function crd_raza(array $e): array
         if ($alineadas) {
             $rEs = crd_rasgos($secsEs[$k]['cuerpo']);
             if (count($rEs) === count($rasgos)) {
-                foreach ($rasgos as $j => $r) $rasgos[$j]['es'] = $rEs[$j]['n'];
+                foreach ($rasgos as $j => $r) { $rasgos[$j]['es'] = $rEs[$j]['n']; $rasgos[$j]['es_t'] = $rEs[$j]['t']; }
             }
         }
         if ($s['nivel'] <= 2) {
@@ -291,6 +297,8 @@ function crd_trasfondo(array $e): array
         }
     }
     if (preg_match('/^##\s*Feature:\s*(.+)$/mi', $o, $m)) $d['rasgo_en'] = trim($m[1]);
+    $sug = crd_sugeridas($o, $tr);
+    if ($sug) $d['sugeridas'] = $sug;
     if (preg_match('/^##\s*(?:Rasgo|Característica|Atributo)[^:]*:\s*(.+)$/miu', $tr, $m) && mb_strlen($m[1]) <= 60) {
         $d['rasgo'] = rtrim(trim($m[1]), ' .');
     }
@@ -300,6 +308,44 @@ function crd_trasfondo(array $e): array
 
 /** Clases que no están en el SRD y cuya página completa trae la biblioteca. */
 const CRD_CLASES_BIBLIOTECA = ['artificer' => 'artifice', 'blood-hunter' => 'cazador-de-sangre', 'mystic' => 'mistico'];
+
+/** Tablas «| d8 | … |» de un texto Markdown: [['titulo' => …, 'filas' => [...]], …]. */
+function crd_tablas_d(string $md): array
+{
+    $out = [];
+    $actual = null;
+    foreach (preg_split('/\R/u', $md) ?: [] as $linea) {
+        $l = trim($linea);
+        if (preg_match('/^\|\s*d\d+\s*\|\s*([^|]+?)\s*\|/iu', $l, $m)) {
+            if ($actual) $out[] = $actual;
+            $actual = ['titulo' => rtrim($m[1], ' .'), 'filas' => []];
+        } elseif ($actual && preg_match('/^\|\s*\d+\s*\|\s*(.+?)\s*\|?\s*$/u', $l, $m)) {
+            $actual['filas'][] = trim($m[1]);
+        } elseif ($actual && !str_starts_with($l, '|')) {
+            $out[] = $actual;
+            $actual = null;
+        }
+    }
+    if ($actual) $out[] = $actual;
+    return $out;
+}
+
+/** Rasgos de personalidad, ideales, vínculos y defectos sugeridos por un trasfondo. */
+function crd_sugeridas(string $original, string $traduccion): array
+{
+    $en = crd_tablas_d($original);
+    $es = crd_tablas_d($traduccion);
+    $tipos = ['personalidad' => ['/personality/i', 2], 'ideales' => ['/^ideals?$/i', 1], 'vinculos' => ['/^bonds?$/i', 1], 'defectos' => ['/^flaws?$/i', 1]];
+    $out = [];
+    foreach ($en as $i => $t) {
+        foreach ($tipos as $k => [$pat, $elige]) {
+            if (!preg_match($pat, $t['titulo']) || isset($out[$k])) continue;
+            $filas = (count($es) === count($en) && count($es[$i]['filas']) === count($t['filas'])) ? $es[$i]['filas'] : $t['filas'];
+            if ($filas) $out[$k] = ['elige' => $elige, 'de' => $filas];
+        }
+    }
+    return $out;
+}
 
 /** Subclase de la biblioteca: la clase sale del id («rogue-thief», «blood-hunter-…»). */
 function crd_subclase(array $e): ?array
@@ -417,12 +463,12 @@ function crd_clase(array $e): ?array
 function crd_biblioteca(bool $admin): array
 {
     $lib = dirname(__DIR__) . '/wikidot/gremio-lib.php';
-    $vacio = ['clases' => [], 'razas' => [], 'trasfondos' => [], 'subclases' => []];
+    $vacio = ['clases' => [], 'razas' => [], 'trasfondos' => [], 'subclases' => [], 'dotes' => []];
     if (!is_file($lib)) return $vacio;
     require_once $lib;
     if (!is_dir(WD_PRIVADO)) return $vacio;
     $firma = [CRD_BIBLIOTECA_VERSION, is_file(WD_ACCESO) ? filemtime(WD_ACCESO) : 0];
-    foreach (['razas', 'trasfondos', 'clases'] as $cat) {
+    foreach (['razas', 'trasfondos', 'clases', 'dotes'] as $cat) {
         $dir = WD_PRIVADO . '/' . $cat;
         $archivos = glob($dir . '/*.json') ?: [];
         $firma[] = $cat . ':' . count($archivos) . ':' . (is_dir($dir) ? filemtime($dir) : 0) . ':' . max(array_map('filemtime', $archivos ?: [__FILE__]));
@@ -432,9 +478,10 @@ function crd_biblioteca(bool $admin): array
     $todo = is_file($cache) ? json_decode((string)file_get_contents($cache), true) : null;
     if (!is_array($todo) || ($todo['firma'] ?? '') !== $firma) {
         $acceso = wd_acceso();
-        $todo = ['firma' => $firma, 'clases' => [], 'razas' => [], 'trasfondos' => [], 'subclases' => []];
-        foreach (['razas' => 'crd_raza', 'trasfondos' => 'crd_trasfondo', 'clases' => 'crd_subclase', 'clases ' => 'crd_clase'] as $cat => $fn) {
-            $destino = ['razas' => 'razas', 'trasfondos' => 'trasfondos', 'clases' => 'subclases', 'clases ' => 'clases'][$cat];
+        $todo = ['firma' => $firma, 'clases' => [], 'razas' => [], 'trasfondos' => [], 'subclases' => [], 'dotes' => []];
+        $dote = static fn(array $e): array => ['id' => $e['id'], 'n' => preg_replace('/^Dotes?:\s*/iu', '', (string)$e['n']), 'grupo' => (string)($e['grupo'] ?? ''), 'libro' => (string)($e['libro'] ?? '')];
+        foreach (['razas' => 'crd_raza', 'trasfondos' => 'crd_trasfondo', 'clases' => 'crd_subclase', 'clases ' => 'crd_clase', 'dotes' => $dote] as $cat => $fn) {
+            $destino = ['razas' => 'razas', 'trasfondos' => 'trasfondos', 'clases' => 'subclases', 'clases ' => 'clases', 'dotes' => 'dotes'][$cat];
             $cat = trim($cat);
             foreach (glob(WD_PRIVADO . '/' . $cat . '/*.json') ?: [] as $archivo) {
                 $e = json_decode((string)file_get_contents($archivo), true);
@@ -446,7 +493,7 @@ function crd_biblioteca(bool $admin): array
                 $todo[$destino][] = $r;
             }
         }
-        foreach (['clases', 'razas', 'trasfondos', 'subclases'] as $k) {
+        foreach (['clases', 'razas', 'trasfondos', 'subclases', 'dotes'] as $k) {
             usort($todo[$k], static fn(array $a, array $b): int => strnatcasecmp($a['n'], $b['n']));
         }
         try {

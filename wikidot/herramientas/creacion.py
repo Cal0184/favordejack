@@ -457,6 +457,7 @@ def razas():
                     si['elecciones'] = seleg
                 si.update(sextra)
                 item['subrazas'][sid] = si
+        item['aspecto'] = ASPECTO[rid]
         out[rid] = item
     return out
 
@@ -480,9 +481,58 @@ def trasfondos():
             item['competencias'] = comp
         if b.get('language_options'):
             item['idiomas_elige'] = b['language_options']['choose']
+        if tid == 'acolito':
+            item['sugeridas'] = ACOLITO_SUGERIDAS
         out[tid] = item
     return out
 
+
+# Características sugeridas del Acólito (SRD 5.1), traducidas para el creador.
+ACOLITO_SUGERIDAS = {
+    'personalidad': {'elige': 2, 'de': [
+        'Idolatro a un héroe concreto de mi fe y siempre hablo de sus hazañas y su ejemplo.',
+        'Encuentro puntos en común hasta entre los peores enemigos: empatizo con ellos y siempre busco la paz.',
+        'Veo presagios en cada suceso. Los dioses intentan hablarnos; solo hay que escuchar.',
+        'Nada puede quebrar mi optimismo.',
+        'Cito (o cito mal) textos sagrados y proverbios en casi cualquier situación.',
+        'Soy tolerante (o intolerante) con otras fes y respeto (o condeno) el culto a otros dioses.',
+        'He disfrutado de buena comida, bebida y la alta sociedad de mi templo. La vida dura me irrita.',
+        'He pasado tanto tiempo en el templo que tengo poca experiencia tratando con la gente de fuera.']},
+    'ideales': {'elige': 1, 'de': [
+        'Tradición. Hay que preservar y mantener las antiguas tradiciones de culto y sacrificio. (Legal)',
+        'Caridad. Siempre intento ayudar a los necesitados, cueste lo que cueste. (Buena)',
+        'Cambio. Debemos ayudar a traer los cambios que los dioses obran en el mundo. (Caótica)',
+        'Poder. Espero llegar algún día a la cima de la jerarquía de mi fe. (Legal)',
+        'Fe. Confío en que mi deidad guiará mis actos. Si trabajo duro, todo saldrá bien. (Legal)',
+        'Aspiración. Busco ser digno del favor de mi dios comparando mis actos con sus enseñanzas. (Cualquiera)']},
+    'vinculos': {'elige': 1, 'de': [
+        'Daría la vida por recuperar una antigua reliquia de mi fe que se perdió hace mucho.',
+        'Algún día me vengaré de la jerarquía corrupta del templo que me tachó de hereje.',
+        'Le debo la vida al sacerdote que me acogió cuando murieron mis padres.',
+        'Todo lo que hago es por la gente común.',
+        'Haré lo que sea por proteger el templo donde serví.',
+        'Busco preservar un texto sagrado que mis enemigos consideran herético y quieren destruir.']},
+    'defectos': {'elige': 1, 'de': [
+        'Juzgo a los demás con dureza, y a mí aún más.',
+        'Confío demasiado en quienes tienen poder dentro de la jerarquía de mi templo.',
+        'Mi piedad a veces me hace confiar a ciegas en quien dice compartir mi fe.',
+        'Soy inflexible en mi manera de pensar.',
+        'Desconfío de los desconocidos y espero lo peor de ellos.',
+        'Cuando me pongo una meta, me obsesiono con ella a costa de todo lo demás.']},
+}
+
+# Cómo suele verse cada raza del SRD (resumen propio de sus datos de edad y tamaño).
+ASPECTO = {
+    'enano': {'altura': '1,20–1,50 m', 'peso': 'unos 70 kg', 'edad': 'adulto a los 50, vive unos 350 años', 'rasgos': 'robusto y ancho, a menudo con barba larga'},
+    'elfo': {'altura': '1,50–1,80 m', 'peso': 'esbelto, 50–65 kg', 'edad': 'adulto hacia los 100, vive hasta 750 años', 'rasgos': 'orejas puntiagudas, rasgos finos, sin vello facial'},
+    'mediano': {'altura': 'unos 90 cm', 'peso': 'unos 18 kg', 'edad': 'adulto a los 20, vive unos 150 años', 'rasgos': 'pequeño y ágil, pies descalzos y cabello rizado'},
+    'humano': {'altura': '1,50–1,90 m', 'peso': '55–110 kg', 'edad': 'adulto a los 18, vive menos de un siglo', 'rasgos': 'muy variados en piel, pelo y complexión'},
+    'draconido': {'altura': 'cerca de 1,85 m', 'peso': 'unos 110 kg', 'edad': 'adulto a los 15, vive unos 80 años', 'rasgos': 'escamas del color de su linaje, cabeza de dragón, sin cola'},
+    'gnomo': {'altura': '0,90–1,20 m', 'peso': 'unos 18 kg', 'edad': 'adulto a los 40, vive 350 a 500 años', 'rasgos': 'pequeño, ojos vivaces, nariz grande'},
+    'semielfo': {'altura': '1,50–1,80 m', 'peso': '55–80 kg', 'edad': 'adulto a los 20, vive más de 180 años', 'rasgos': 'orejas algo puntiagudas, mezcla de rasgos humanos y élficos'},
+    'semiorco': {'altura': '1,50–1,95 m', 'peso': '70–125 kg', 'edad': 'adulto a los 14, rara vez pasa de los 75', 'rasgos': 'piel grisácea o verdosa, colmillos inferiores, complexión fuerte'},
+    'tiefling': {'altura': '1,50–1,80 m', 'peso': '55–80 kg', 'edad': 'como un humano', 'rasgos': 'cuernos, cola, ojos de un solo color y piel de rojos a humanos'},
+}
 
 salida = {
     'version': 1,
