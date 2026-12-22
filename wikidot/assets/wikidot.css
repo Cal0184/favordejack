@@ -693,3 +693,37 @@
 }
 @media (max-width:360px){.wd-sub-grid{grid-template-columns:1fr}}
 .wd-texto p.wd-entradilla{font-style:italic;font-size:1.06em;color:var(--wd-tinta-2)}
+
+/* ---------------------------------------------------------------- clases: ajustes de diciembre 2026
+   Clases fuera del SRD y el Místico bajo llave, opciones de la biblioteca (estilos, metamagia,
+   pactos, invocaciones), rasgos opcionales, notas de Foundry y reglas de la casa. */
+.wd-candado{display:inline-block;width:.8em;height:.8em;margin-left:.3em;vertical-align:-.05em;fill:currentColor}
+.wd-vista a.wd-carta.wd-carta-llave strong{color:var(--wd-tinta-2)}
+.wd-llave-caja{max-width:560px;margin:var(--wd-e5) auto;padding:var(--wd-e5);border:1px solid var(--wd-borde);border-radius:var(--wd-radio);background:var(--wd-hoja);text-align:center}
+.wd-llave-caja>.wd-candado{width:40px;height:40px;margin:0 0 var(--wd-e2);color:var(--wd-vino)}
+.wd-llave-caja p{margin:0 0 var(--wd-e3)}
+.wd-llaves-dm{margin:var(--wd-e5) 0;padding:var(--wd-e3) var(--wd-e4);border-left:3px solid var(--wd-vino);background:rgba(251,244,232,.8)}
+.wd-llaves-dm h3{margin:0 0 var(--wd-e2);color:var(--wd-vino)}
+.wd-llaves-dm h4{margin:var(--wd-e3) 0 var(--wd-e1)}
+.wd-llaves-dm ul{list-style:none;margin:0;padding:0}
+.wd-llaves-dm li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--wd-e2);padding:var(--wd-e2) 0;border-bottom:1px dotted var(--wd-borde)}
+.wd-llaves-dm small{color:var(--wd-tinta-2)}
+.wd-llave-btns{display:flex;gap:var(--wd-e2)}
+.wd-mas-opciones{margin:var(--wd-e4) 0 0;padding:var(--wd-e3) var(--wd-e4);border:1px solid var(--wd-borde);border-radius:var(--wd-radio);background:rgba(251,244,232,.75)}
+.wd-mas-opciones>h4{margin:0 0 var(--wd-e1);font-family:var(--wd-etiqueta);font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--wd-vino)}
+.wd-mas-opciones>h4 small{font-family:var(--wd-texto);letter-spacing:0;color:var(--wd-tinta-2)}
+.wd-opcion{padding:var(--wd-e2) 0;border-top:1px dotted var(--wd-borde)}
+.wd-opcion h5{margin:0;font:700 18px/1.3 var(--wd-texto);color:var(--wd-vino)}
+.wd-opcion h5 small,.wd-inv summary small{margin-left:.35em;font-weight:400;font-style:italic;font-size:15px;color:var(--wd-tinta-2)}
+.wd-opcion .wd-texto>:first-child{margin-top:var(--wd-e1)}
+.wd-inv-grupo{margin:var(--wd-e3) 0 var(--wd-e1);font-family:var(--wd-etiqueta);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--wd-tinta-2)}
+.wd-inv{border-top:1px dotted var(--wd-borde)}
+.wd-inv summary{padding:5px 0;cursor:pointer;color:var(--wd-vino)}
+.wd-inv summary strong{font-weight:700}
+.wd-inv[open] summary{font-weight:700}
+.wd-inv .wd-texto{padding:0 0 var(--wd-e2) var(--wd-e4)}
+.wd-rasgo-opc h3 .wd-opcional{vertical-align:.15em}
+.wd-rasgo-opc .wd-en{margin:-4px 0 var(--wd-e2);font-style:italic;color:var(--wd-tinta-2)}
+.wd-lateral .wd-lat-sep{display:block;margin:var(--wd-e3) 0 var(--wd-e1);padding-left:var(--wd-e4);font-family:var(--wd-etiqueta);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--wd-tinta-2)}
+.wd-texto p.wd-foundry{margin:var(--wd-e2) 0;padding:var(--wd-e1) var(--wd-e3);border-left:2px solid var(--wd-borde);font-size:15.5px;font-style:italic;color:var(--wd-tinta-2)}
+.wd-texto p.wd-casa{margin:var(--wd-e3) 0;padding:var(--wd-e2) var(--wd-e3);border-left:3px solid var(--wd-vino);background:var(--wd-tinte)}

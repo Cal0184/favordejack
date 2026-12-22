@@ -176,7 +176,7 @@ function wd_borrar(string $cat, string $id): void
 }
 
 /** Lista liviana (sin los textos) de todas las entradas privadas. */
-function wd_lista(bool $admin = true): array
+function wd_lista(bool $admin = true, int $uid = 0): array
 {
     $out = [];
     if (!is_dir(WD_PRIVADO)) return $out;
@@ -188,6 +188,7 @@ function wd_lista(bool $admin = true): array
             if (($e['cat'] ?? '') !== $cat || basename($archivo) !== $e['id'] . '.json') continue;
             $visible = wd_visible($e, $acceso);
             if (!$admin && !$visible) continue;
+            if (!$admin && !wd_llave_abierta(wd_grupo_llave($e), $uid)) continue;
             $out[] = [
                 'cat' => $cat, 'id' => $e['id'], 'n' => (string)($e['n'] ?? ''), 'en' => (string)($e['en'] ?? ''),
                 'grupo' => (string)($e['grupo'] ?? ''), 'libro' => (string)($e['libro'] ?? ''), 'pagina' => (string)($e['pagina'] ?? ''),
@@ -267,3 +268,111 @@ function wd_publicar(string $modo, string $cat, string $id): int
         return count(wd_lista(false));
     });
 }
+
+
+/*
+ * Fichas bajo llave (el Místico). Aunque estén compartidas, un jugador solo las lee si el DM
+ * le dio permiso a su cuenta. Las solicitudes y los permisos viven en privado/_llaves.json
+ * (dato vivo, junto a las fichas):
+ *   { "mistico": { "permitidos": { "<id>": {"n": "…", "fecha": "…"} }, "solicitudes": { … } } }
+ */
+const WD_LLAVES = WD_PRIVADO . '/_llaves.json';
+/** Grupo bajo llave → nombre y prefijo de las fichas de clases que encierra. */
+const WD_BAJO_LLAVE = ['mistico' => ['n' => 'Místico (UA)', 'prefijo' => 'mystic']];
+
+function wd_grupo_llave(array $e): ?string
+{
+    if (($e['cat'] ?? '') !== 'clases') return null;
+    $id = (string)($e['id'] ?? '');
+    foreach (WD_BAJO_LLAVE as $g => $info) {
+        if ($id === $info['prefijo'] || str_starts_with($id, $info['prefijo'] . '-')) return $g;
+    }
+    return null;
+}
+
+function wd_llaves(): array
+{
+    if (!is_file(WD_LLAVES)) return [];
+    $m = json_decode((string)@file_get_contents(WD_LLAVES), true);
+    return is_array($m) ? $m : [];
+}
+
+/** ¿Puede la cuenta $uid leer las fichas del grupo $g? (null = la ficha no está bajo llave). */
+function wd_llave_abierta(?string $g, int $uid): bool
+{
+    if ($g === null) return true;
+    return $uid > 0 && isset(wd_llaves()[$g]['permitidos'][(string)$uid]);
+}
+
+function wd_llave_grupo_valido(string $g): void
+{
+    if (!isset(WD_BAJO_LLAVE[$g])) throw new RuntimeException('Sección no válida.');
+}
+
+/** Estado para el jugador: abierta, pedida (esperando al DM) o nada. */
+function wd_llave_estado(string $g, int $uid): array
+{
+    wd_llave_grupo_valido($g);
+    $m = wd_llaves()[$g] ?? [];
+    return ['abierta' => isset($m['permitidos'][(string)$uid]), 'pedida' => isset($m['solicitudes'][(string)$uid])];
+}
+
+function wd_llave_pedir(string $g, int $uid, string $nombre): array
+{
+    wd_llave_grupo_valido($g);
+    if ($uid <= 0) throw new RuntimeException('Inicia sesión para pedir acceso.');
+    return wd_con_candado(static function () use ($g, $uid, $nombre): array {
+        $m = wd_llaves();
+        if (!isset($m[$g]['permitidos'][(string)$uid])) {
+            $m[$g]['solicitudes'][(string)$uid] = ['n' => wd_linea($nombre, 80), 'fecha' => date('c')];
+            wd_llaves_guardar($m);
+        }
+        return wd_llave_estado($g, $uid);
+    });
+}
+
+/** Guarda _llaves.json sin listas vacías (así cada lista sigue siendo un objeto {id: …}). */
+function wd_llaves_guardar(array $m): void
+{
+    foreach ($m as $g => $partes) {
+        foreach (['solicitudes', 'permitidos'] as $k) if (empty($m[$g][$k])) unset($m[$g][$k]);
+        if (empty($m[$g])) unset($m[$g]);
+    }
+    wd_escribir_json(WD_LLAVES, $m);
+}
+
+/** Admin: permitir o rechazar una solicitud, o quitar un permiso ya dado. */
+function wd_llave_resolver(string $g, int $uid, string $modo): array
+{
+    wd_llave_grupo_valido($g);
+    if ($uid <= 0 || !in_array($modo, ['permitir', 'rechazar', 'quitar'], true)) throw new RuntimeException('Acción no válida.');
+    return wd_con_candado(static function () use ($g, $uid, $modo): array {
+        $m = wd_llaves();
+        $k = (string)$uid;
+        $sol = $m[$g]['solicitudes'][$k] ?? null;
+        unset($m[$g]['solicitudes'][$k]);
+        if ($modo === 'permitir') {
+            if (!$sol) throw new RuntimeException('Esa solicitud ya no existe.');
+            $m[$g]['permitidos'][$k] = ['n' => (string)($sol['n'] ?? ''), 'fecha' => date('c')];
+        } elseif ($modo === 'quitar') {
+            unset($m[$g]['permitidos'][$k]);
+        }
+        wd_llaves_guardar($m);
+        return wd_llaves_admin($g, $m);
+    });
+}
+
+/** Admin: solicitudes pendientes y cuentas con permiso, ordenadas por fecha. */
+function wd_llaves_admin(string $g, ?array $m = null): array
+{
+    wd_llave_grupo_valido($g);
+    $m = ($m ?? wd_llaves())[$g] ?? [];
+    $lista = static function (array $xs): array {
+        $out = [];
+        foreach ($xs as $id => $x) $out[] = ['id' => (int)$id, 'n' => (string)($x['n'] ?? ''), 'fecha' => (string)($x['fecha'] ?? '')];
+        usort($out, static fn(array $a, array $b): int => strcmp($a['fecha'], $b['fecha']));
+        return $out;
+    };
+    return ['solicitudes' => $lista($m['solicitudes'] ?? []), 'permitidos' => $lista($m['permitidos'] ?? [])];
+}
+

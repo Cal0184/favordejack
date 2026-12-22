@@ -20,7 +20,7 @@
        El orden es el del índice de la portada: se lee de arriba abajo, columna a columna. */
     const CATS = [
         { id: 'conjuros', n: 'Conjuros', d: 'Los 319 conjuros del SRD, con filtros por clase, nivel y escuela.' },
-        { id: 'clases', n: 'Clases', d: 'Las 12 clases con sus rasgos por nivel y el índice de subclases.' },
+        { id: 'clases', n: 'Clases', d: 'Las 12 clases del SRD y tres más, con sus rasgos por nivel y sus subclases.' },
         { id: 'razas', n: 'Razas y linajes', corto: 'Razas', d: 'Las razas del SRD con sus subrazas y el índice de linajes.' },
         { id: 'trasfondos', n: 'Trasfondos', d: 'Trasfondos de personaje.' },
         { id: 'dotes', n: 'Dotes', d: 'Dotes generales y raciales.' },
@@ -69,7 +69,8 @@
     const TAGS = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'CAPTION', 'H2', 'H3', 'H4', 'H5', 'BLOCKQUOTE', 'HR', 'SPAN', 'A', 'DIV']);
     const ATTRS = { SPAN: ['class', 'data-tirada'], A: ['data-wd'], TD: ['colspan', 'rowspan'], TH: ['colspan', 'rowspan'] };
     function seguro(html) {
-        const doc = new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html');
+        // Algunos textos del SRD traen «\n» escrito como texto: es un salto de línea, no se muestra.
+        const doc = new DOMParser().parseFromString(`<div>${String(html || '').replace(/\\n/g, '\n')}</div>`, 'text/html');
         const raiz = doc.body.firstChild;
         (function limpiar(nodo) {
             [...nodo.childNodes].forEach((h) => {
@@ -313,14 +314,111 @@
     async function vistaClases() {
         pestañas('clases'); titulo('Clases');
         const d = await cargar('clases');
+        // Todas las clases van juntas y en orden alfabético: las del SRD y las de fuera (Artífice,
+        // Cazador de sangre…), que se leen desde la Biblioteca del gremio. El Místico va bajo llave.
+        const llave = d.fuera.some((c) => bajoLlave(c)) ? await estadoLlave() : null;
+        const cartas = [...d.srd.map((c) => ({ c, n: c.n, subs: c.otras.length + (c.otras.some((x) => norm(x.n) === norm(c.subclase_srd)) ? 0 : 1) })),
+            ...d.fuera.map((c) => ({ c, n: c.n, subs: subclasesFuera(c).length, fuera: true }))].sort((a, b) => orden.compare(a.n, b.n));
         $vista.innerHTML = `${migas([['Clases']])}${cabecera(CAT.clases)}
-            <div class="wd-cartas wd-cartas-clase">${d.srd.map((c) => `<a class="wd-carta" href="#/clases/${esc(c.id)}">
-                <span class="wd-carta-txt"><strong>${esc(c.n)}</strong><small>${c.otras.length + (c.otras.some((x) => norm(x.n) === norm(c.subclase_srd)) ? 0 : 1)} subclases</small></span></a>`).join('')}</div>
-            <section class="wd-indice"><h2>Clases fuera del SRD</h2>
-                <p class="wd-nota">Solo índice: cada nombre abre la página original.</p>
-                ${d.fuera.map((c) => `<div class="wd-grupo"><h3><a href="${esc(c.wikidot)}" target="_blank" rel="noopener noreferrer">${esc(c.n)}${EXT}</a></h3>
-                    <ul>${c.otras.map((x) => { refIndice.set(`clases/${x.id}`, x); return itemIndice(x, 'clases'); }).join('')}</ul></div>`).join('')}
-            </section>${extrasPrivadas('clases')}`;
+            <div class="wd-cartas wd-cartas-clase">${cartas.map(({ c, n, subs, fuera }) => {
+                c.otras.forEach((x) => refIndice.set(`clases/${x.id}`, x));
+                const cerrada = fuera && bajoLlave(c) && !(llave && llave.abierta);
+                const externa = fuera && !boot.lector && !bajoLlave(c); // sin sesión: la wiki (el Místico, nunca)
+                const href = !fuera ? `#/clases/${esc(c.id)}` : externa ? esc(c.wikidot) : `#/clases/${esc(idFuera(c))}`;
+                const ext = externa ? ' target="_blank" rel="noopener noreferrer"' : '';
+                return `<a class="wd-carta${cerrada ? ' wd-carta-llave' : ''}" href="${href}"${ext}>
+                <span class="wd-carta-txt"><strong>${esc(n)}${externa ? EXT : ''}${cerrada ? CANDADO : ''}</strong><small>${cerrada ? 'Bajo llave · pide permiso al DM' : `${subs} subclases`}</small></span></a>`;
+            }).join('')}</div>${extrasPrivadas('clases')}`;
+    }
+
+    /* -------------------------------------------------------------- clases fuera del SRD
+       Artífice, Cazador de sangre y Místico: su texto está en la Biblioteca del gremio (fichas
+       «artificer», «blood-hunter», «mystic») y sus subclases, en las fichas de cada una. */
+    const CANDADO = ' <svg class="wd-candado" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><span class="wd-sr"> (bajo llave)</span>';
+    // Id de la ficha de la clase: el final de su dirección en la wiki (…/artificer → «artificer»).
+    const idFuera = (c) => (/\/([a-z0-9-]+)\/?$/.exec(c.wikidot || '') || [])[1] || ancla(c.n);
+    // Grupos bajo llave (igual que WD_BAJO_LLAVE de gremio-lib.php): el jugador necesita permiso del DM.
+    const LLAVES = { mystic: 'mistico' };
+    const bajoLlave = (c) => LLAVES[idFuera(c)] || '';
+    // «Enlaces rápidos» (infusiones, maldiciones, mutágenos…) no son subclases.
+    const subclasesFuera = (c) => (c.otras || []).filter((x) => x.grupo !== 'Enlaces rápidos');
+    let llaveCache = null;
+    function estadoLlave(forzar = false) {
+        if (!boot.lector) return Promise.resolve({ abierta: false, pedida: false });
+        if (boot.admin && !forzar) return Promise.resolve({ abierta: true, pedida: false });
+        if (!llaveCache || forzar) llaveCache = api('llave', { grupo: 'mistico' }).catch(() => { llaveCache = null; return { abierta: false, pedida: false }; });
+        return llaveCache;
+    }
+
+    async function vistaClaseFuera(c) {
+        titulo(c.n);
+        const base = idFuera(c);
+        const cab = cabFicha('clases', c.n, '', `Clase fuera del SRD${bajoLlave(c) ? ' · Unearthed Arcana' : ''}`);
+        const pie = `<nav class="wd-sub-pie" aria-label="Volver"><a class="wd-btn wd-sub-volver" href="#/clases"><span aria-hidden="true">‹</span> Volver a Clases</a></nav>`;
+        if (!boot.lector) {
+            $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}<article class="wd-ficha">${cab}
+                <p class="wd-nota">Inicia sesión para leer esta clase en la Biblioteca del gremio.</p>${bajoLlave(c) ? '' : `<footer>${enlaceOriginal(c.wikidot)}</footer>`}${pie}</article>`;
+            return;
+        }
+        if (bajoLlave(c)) {
+            const st = await estadoLlave();
+            if (!st.abierta) return vistaLlave(c, st, cab, pie);
+        }
+        const d = await api('leer', { cat: 'clases', id: base }).catch(() => ({ entrada: null }));
+        const e = d.entrada;
+        $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}
+            <article class="wd-ficha">${cab}
+                ${e && e.traduccion.trim() ? `<div class="wd-texto">${formato(e.traduccion)}</div>` : '<p class="wd-vacio">Esta clase aún no está en la Biblioteca del gremio.</p>'}
+                ${e && e.original.trim() ? `<details class="wd-original"><summary>Texto original (inglés)</summary><div class="wd-texto" lang="en">${formato(e.original)}</div></details>` : ''}
+                <section class="wd-subclases" id="otras-subclases" aria-label="Subclases de ${esc(c.n)}">
+                    <div class="wd-sub-elegir"><h4>Elige una subclase</h4>
+                    <p class="wd-nota">Toca una para leerla; desde ella puedes volver aquí.</p>${elegirSubclase(c, null)}</div></section>
+                <div id="wd-llaves-dm"></div>
+                <footer>${enlaceOriginal(c.wikidot)}</footer>${pie}
+            </article>`;
+        if (bajoLlave(c) && boot.admin) await panelLlaves(document.getElementById('wd-llaves-dm'), bajoLlave(c));
+    }
+
+    // Página de una clase bajo llave para un jugador sin permiso: pedirlo al DM.
+    function vistaLlave(c, st, cab, pie) {
+        $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}
+            <article class="wd-ficha wd-llave">${cab}
+                <div class="wd-llave-caja">${CANDADO}
+                    <p><strong>Esta clase está bajo llave.</strong> Para leerla necesitas el permiso del DM.</p>
+                    <p id="wd-llave-estado">${st.pedida ? 'Ya pediste permiso. Cuando el DM lo apruebe, podrás abrirla aquí.' : ''}</p>
+                    ${st.pedida ? '' : '<button type="button" class="wd-btn" id="wd-llave-pedir">Pedir permiso al DM</button>'}
+                </div>${pie}
+            </article>`;
+        const b = document.getElementById('wd-llave-pedir');
+        if (b) b.addEventListener('click', async () => {
+            b.disabled = true;
+            try {
+                const r = await api('pedir-llave', { grupo: bajoLlave(c) });
+                llaveCache = Promise.resolve(r);
+                if (r.abierta) { await cargarPrivadas(true); return router(); }
+                b.remove();
+                document.getElementById('wd-llave-estado').textContent = 'Listo: el DM verá tu solicitud. Cuando la apruebe, podrás abrir esta clase aquí.';
+            } catch (err) { b.disabled = false; aviso(esc(err.message)); }
+        });
+    }
+
+    // Panel del DM: solicitudes de acceso a una sección bajo llave y cuentas que ya lo tienen.
+    async function panelLlaves(caja, grupo) {
+        if (!caja) return;
+        const pintar = (d) => {
+            const fecha = (f) => esc(String(f || '').slice(0, 10));
+            const fila = (x, botones) => `<li><span><strong>${esc(x.n || `Cuenta ${x.id}`)}</strong> <small>${fecha(x.fecha)}</small></span><span class="wd-llave-btns">${botones(x)}</span></li>`;
+            caja.innerHTML = `<section class="wd-llaves-dm" aria-label="Permisos de lectura"><h3>${CANDADO} Permisos de lectura (solo DM)</h3>
+                <h4>Solicitudes pendientes</h4>${d.solicitudes.length ? `<ul>${d.solicitudes.map((x) => fila(x, (y) => `<button type="button" class="wd-btn" data-llave="permitir" data-cuenta="${y.id}">Permitir</button><button type="button" class="wd-btn wd-btn-peligro" data-llave="rechazar" data-cuenta="${y.id}">Rechazar</button>`)).join('')}</ul>` : '<p class="wd-nota">No hay solicitudes.</p>'}
+                <h4>Con permiso</h4>${d.permitidos.length ? `<ul>${d.permitidos.map((x) => fila(x, (y) => `<button type="button" class="wd-btn wd-btn-peligro" data-llave="quitar" data-cuenta="${y.id}">Quitar permiso</button>`)).join('')}</ul>` : '<p class="wd-nota">Nadie tiene permiso todavía.</p>'}
+            </section>`;
+            caja.querySelectorAll('[data-llave]').forEach((b) => b.addEventListener('click', async () => {
+                b.disabled = true;
+                try { pintar(await api('llave-resolver', { grupo, cuenta: Number(b.dataset.cuenta), modo: b.dataset.llave })); }
+                catch (err) { b.disabled = false; aviso(esc(err.message)); }
+            }));
+        };
+        try { pintar(await api('llave', { grupo })); } catch (err) { caja.innerHTML = `<p class="wd-error">${esc(err.message)}</p>`; }
     }
 
     // Índice lateral de lectura (clases): marca el rasgo que se está leyendo, es decir, el último
@@ -367,12 +465,16 @@
 
     async function vistaClase(id, marca = '', extra = '') {
         pestañas('clases');
-        const c = (await cargar('clases')).srd.find((x) => x.id === id);
-        if (!c) return error('No encontré esa clase.');
+        const todas = await cargar('clases');
+        const c = todas.srd.find((x) => x.id === id);
+        if (!c) {
+            const f = todas.fuera.find((x) => idFuera(x) === id);
+            return f ? vistaClaseFuera(f) : error('No encontré esa clase.');
+        }
         titulo(c.n);
         $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}
             <article class="wd-ficha wd-ficha-ancha">
-                ${cabFicha('clases', c.n, c.en, `Subclase del SRD: ${esc(c.subclase_srd)}`)}
+                ${cabFicha('clases', c.n, c.en)}
                 <div class="${c.rasgos.length ? 'wd-lectura' : 'wd-cuerpo'}">
                     ${c.rasgos.length ? `<aside class="wd-lateral"><details${ANCHO.matches ? ' open' : ''}><summary>Rasgos de clase</summary>
                         <nav aria-label="Rasgos de ${esc(c.n)}">${c.rasgos.map((r) => `<a href="#/clases/${esc(c.id)}/${esc(r.id)}" data-sec="${esc(r.id)}">${esc(r.n)}</a>`).join('')}</nav></details></aside>` : ''}
@@ -388,7 +490,145 @@
         const sub = subclasesEnSuNivel(c);
         // La subclase del SRD (y sus rasgos) se lee en su propia página, igual que las demás.
         if (sub && ((marca === 'sub' && (extra === 'srd' || extra === sub.srdId)) || sub.ids.has(marca))) return vistaSubclaseSrd(c, sub);
+        await completarClase(c);
         espiarSecciones($vista);
+    }
+
+    /* -------------------------------------------------------------- clases: lo que falta del SRD
+       La ficha de cada clase en la Biblioteca del gremio (warlock, fighter…) trae lo que el SRD no
+       tiene: los rasgos opcionales, más estilos de combate, metamagias, pactos e invocaciones. Se
+       leen por sus títulos en inglés (el texto original y el traducido van en el mismo orden). */
+    // «### Título» → [{h, cuerpo, grupo}] («## Grupo» separa, p. ej., «Unearthed Arcana»).
+    function seccionesMd(t) {
+        const out = [];
+        let cur = null, grupo = '';
+        String(t || '').split('\n').forEach((l) => {
+            let m;
+            if ((m = /^###\s+(.*)$/.exec(l))) { cur = { h: m[1].trim(), l: [], grupo }; out.push(cur); }
+            else if ((m = /^##\s+(.*)$/.exec(l))) { grupo = m[1].trim(); cur = null; }
+            else if (cur) cur.l.push(l);
+        });
+        return out.map((x) => ({ h: x.h, grupo: x.grupo, cuerpo: x.l.join('\n') }));
+    }
+    // Lista «- **Nombre.** texto» con sus subpuntos sangrados → [{nombre, cuerpo}].
+    function opcionesMd(cuerpo) {
+        const out = [];
+        String(cuerpo || '').split('\n').forEach((l) => {
+            const m = /^- \*\*(.+?)\*\*\s*(.*)$/.exec(l);
+            if (m) out.push({ nombre: m[1].trim(), l: m[2].trim() ? [m[2].trim()] : [] });
+            else if (out.length && /^\s+[-*]\s+/.test(l)) out[out.length - 1].l.push(l.replace(/^\s+[-*]\s+/, '- '));
+            else if (out.length && l.trim()) out[out.length - 1].l.push(l.trim());
+        });
+        return out.map((x) => ({ nombre: x.nombre, cuerpo: x.l.join('\n') }));
+    }
+    // Pares [inglés, español] de dos listas que van en el mismo orden (si no encajan, nada).
+    const emparejar = (a, b) => (a.length && a.length === b.length ? a.map((x, i) => [x, b[i]]) : []);
+    // Nombre sin el punto final ni «(opcional)»; base en inglés para comparar con el SRD.
+    const limpioNombre = (t) => String(t || '').replace(/\s*\((?:opcional|optional)\)\s*/ig, ' ').replace(/[.\s]+$/, '').trim();
+    const baseEn = (t) => norm(limpioNombre(t).replace(/\s*\([^)]*\)\s*/g, ' ')).replace(/[^a-z]+/g, ' ').trim();
+    const fuenteDe = (t) => (/\(([^)]+)\)\s*\.?\s*$/.exec(limpioNombre(t)) || [])[1] || '';
+    // Lo que el SRD ya trae (en inglés): esas opciones no se repiten.
+    const SRD_OPCIONES = {
+        'fighting style': ['archery', 'defense', 'dueling', 'great weapon fighting', 'protection', 'two weapon fighting'],
+        metamagic: ['careful spell', 'distant spell', 'empowered spell', 'extended spell', 'heightened spell', 'quickened spell', 'subtle spell', 'twinned spell'],
+        'pact boon': ['pact of the blade', 'pact of the chain', 'pact of the tome'],
+    };
+    // Rasgo del SRD donde se añaden las opciones de cada lista de la biblioteca.
+    const RASGO_DE = { 'fighting style': 'estilo de combate', metamagic: 'metamagia', 'pact boon': 'beneficio del pacto' };
+    const fichaClase = new Map();
+    function leerFicha(id) {
+        if (!fichaClase.has(id)) fichaClase.set(id, api('leer', { cat: 'clases', id }).then((d) => d.entrada).catch(() => null));
+        return fichaClase.get(id);
+    }
+    function bloqueOpciones(titulo, items, nota = '') {
+        return `<div class="wd-mas-opciones"><h4>${esc(titulo)}</h4>${nota ? `<p class="wd-nota">${esc(nota)}</p>` : ''}
+            ${items.map(([en, es]) => {
+                const n = limpioNombre(es.nombre || es.h).replace(/\s*\([^)]*\)$/, ''); // la fuente va en su etiqueta
+                const f = fuenteDe(en.nombre || en.h);
+                const ua = /\bUA\b/.test(f);
+                return `<section class="wd-opcion"><h5>${esc(n)}${ua ? ' <span class="wd-tag">UA</span>' : f && !/^PHB$/i.test(f) ? ` <span class="wd-tag">${esc(f)}</span>` : ''}
+                    <small lang="en">${esc(limpioNombre(en.nombre || en.h).replace(/\s*\([^)]*\)$/, ''))}</small></h5><div class="wd-texto">${formato(es.cuerpo)}</div></section>`;
+            }).join('')}</div>`;
+    }
+
+    async function completarClase(c) {
+        const cuerpo = $vista.querySelector('.wd-cuerpo > .wd-texto')?.parentElement;
+        if (!cuerpo) return;
+        const seccion = (n) => [...cuerpo.querySelectorAll(':scope > .wd-rasgo')].find((r) => norm(r.querySelector('h3')?.textContent) === n);
+        // Estilo de combate: solo las opciones de esta clase (el SRD trae las de las tres).
+        const estilo = seccion('estilo de combate');
+        if (estilo) {
+            const propias = [...estilo.querySelectorAll('.wd-texto > h3')];
+            const mia = propias.find((h) => norm(h.textContent) === norm(`Opciones de ${c.n}`));
+            if (mia) propias.forEach((h) => {
+                if (h === mia) { h.remove(); return; }
+                for (let n = h.nextElementSibling; n && n.tagName !== 'H3';) { const sig = n.nextElementSibling; n.remove(); n = sig; }
+                h.remove();
+            });
+        }
+        if (c.id === 'monje') monjeComo2024(cuerpo, seccion('artes marciales'));
+        if (!boot.lector) return;
+        const e = await leerFicha(norm(c.en).replace(/[^a-z]+/g, '-'));
+        if (!e) return;
+        const pares = emparejar(seccionesMd(e.original), seccionesMd(e.traduccion));
+        // Opciones que faltan en los rasgos del SRD (estilos, metamagia, pactos).
+        pares.forEach(([en, es]) => {
+            const clave = Object.keys(SRD_OPCIONES).find((k) => baseEn(en.h) === k);
+            const rasgo = clave && seccion(RASGO_DE[clave]);
+            if (!rasgo) return;
+            const extra = emparejar(opcionesMd(en.cuerpo), opcionesMd(es.cuerpo)).filter(([x]) => !SRD_OPCIONES[clave].includes(baseEn(x.nombre)));
+            if (extra.length) rasgo.insertAdjacentHTML('beforeend', bloqueOpciones('Más opciones', extra, 'De otros libros y de Unearthed Arcana (Biblioteca del gremio). Pregunta al DM antes de elegirlas.'));
+        });
+        // Brujo: todas las invocaciones sobrenaturales, desde su ficha de la biblioteca.
+        const inv = c.id === 'brujo' && seccion('invocaciones sobrenaturales');
+        if (inv) {
+            const f = await leerFicha('warlock-eldritch-invocations');
+            const todas = f ? emparejar(seccionesMd(f.original), seccionesMd(f.traduccion)) : [];
+            if (todas.length) {
+                const grupos = new Map();
+                todas.forEach((p) => { const g = p[0].grupo || 'Publicadas'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(p); });
+                inv.insertAdjacentHTML('beforeend', `<div class="wd-mas-opciones wd-invocaciones" id="todas-las-invocaciones"><h4>Todas las invocaciones <small>${todas.length}</small></h4>
+                    <p class="wd-nota">Toca una para leerla. Las de Unearthed Arcana requieren el permiso del DM.</p>
+                    ${[...grupos].map(([g, xs]) => `<h5 class="wd-inv-grupo">${esc(g)}</h5><div class="wd-inv-lista">${xs.map(([en, es]) => `<details class="wd-inv"><summary><strong>${esc(limpioNombre(es.h))}</strong> <small lang="en">${esc(en.h)}</small>${g !== 'Publicadas' ? ' <span class="wd-tag">UA</span>' : ''}</summary><div class="wd-texto">${formato(es.cuerpo)}</div></details>`).join('')}</div>`).join('')}
+                    <p><a href="#/p/clases/warlock-eldritch-invocations">Abrir la ficha completa de las invocaciones ›</a></p></div>`);
+            }
+        }
+        // Rasgos opcionales (Tasha y otros): al final de los rasgos y en el índice lateral.
+        const opc = pares.filter(([en]) => /\(optional\)/i.test(en.h));
+        if (!opc.length) return;
+        const ult = [...cuerpo.querySelectorAll(':scope > .wd-rasgo')].pop();
+        const html = `<h2 class="wd-subt" id="rasgos-opcionales">Rasgos opcionales</h2>
+            <p class="wd-nota">Rasgos de clase opcionales de otros libros (Biblioteca del gremio). Se usan solo si el DM lo permite.</p>
+            ${opc.map(([en, es]) => `<section class="wd-rasgo wd-rasgo-opc" id="opc-${esc(ancla(limpioNombre(en.h)))}"><h3>${esc(limpioNombre(es.h))} ${OPCIONAL}</h3>
+                <p class="wd-en" lang="en">${esc(limpioNombre(en.h))}</p><div class="wd-texto">${formato(es.cuerpo)}</div></section>`).join('')}`;
+        if (ult) ult.insertAdjacentHTML('afterend', html); else return;
+        const nav = $vista.querySelector('.wd-lateral nav');
+        if (nav) nav.insertAdjacentHTML('beforeend', `<span class="wd-lat-sep">Opcionales</span>${opc.map(([en, es]) => `<a href="#/clases/${esc(c.id)}/opc-${esc(ancla(limpioNombre(en.h)))}" data-sec="opc-${esc(ancla(limpioNombre(en.h)))}">${esc(limpioNombre(es.h))}</a>`).join('')}`);
+    }
+
+    // Regla de la casa: el monje usa el dado de Artes Marciales de 2024 (1d6 desde el nivel 1).
+    const DADO_MONJE = (nivel) => (nivel >= 17 ? '1d12' : nivel >= 11 ? '1d10' : nivel >= 5 ? '1d8' : '1d6');
+    function monjeComo2024(cuerpo, artes) {
+        const tabla = [...cuerpo.querySelectorAll('.wd-texto table')].find((t) => [...(t.rows[0]?.cells || [])].some((td) => norm(td.textContent).trim() === 'artes marciales'));
+        if (tabla) {
+            const col = [...tabla.rows[0].cells].findIndex((td) => norm(td.textContent).trim() === 'artes marciales');
+            [...(tabla.tBodies[0]?.rows || [])].forEach((tr, i) => { if (tr.cells[col]) tr.cells[col].textContent = DADO_MONJE(i + 1); });
+        }
+        if (!artes) return;
+        const paso = document.createTreeWalker(artes, NodeFilter.SHOW_TEXT);
+        while (paso.nextNode()) if (paso.currentNode.nodeValue.includes('1d4')) paso.currentNode.nodeValue = paso.currentNode.nodeValue.replace(/1d4/g, '1d6');
+        artes.querySelectorAll('[data-tirada="1d4"]').forEach((d) => d.setAttribute('data-tirada', '1d6'));
+        artes.querySelector('.wd-texto')?.insertAdjacentHTML('beforeend', '<p class="wd-casa"><strong>Regla de la casa:</strong> el dado de Artes Marciales es el de las reglas de 2024: 1d6 desde el nivel 1, 1d8 desde el 5, 1d10 desde el 11 y 1d12 desde el 17.</p>');
+    }
+
+    // Notas que el SRD trae de Foundry (la hoja de personaje de Foundry VTT): todas con el mismo estilo.
+    function notasFoundry(raiz) {
+        raiz.querySelectorAll('.wd-texto p').forEach((p) => {
+            const t = p.textContent.replace(/\s+/g, ' ').trim();
+            if (!/^\**\s*Nota de Foundry\b/i.test(t) && !/^Puedes arrastrar tus? elecci/i.test(t)) return;
+            p.className = 'wd-foundry';
+            p.textContent = t.replace(/^\**\s*/, '');
+        });
     }
 
     // Nombre corto de una subclase: sin el prefijo «Pícaro: » que traen las fichas de la biblioteca.
@@ -401,10 +641,11 @@
         const nombresSrd = srd ? new Set([srd.n, srd.alt, c.subclase_srd].filter(Boolean).map(norm)) : new Set();
         const esSrd = (x) => nombresSrd.has(norm(sinClase(x.n))) || nombresSrd.has(norm(sinClase(privadas.get(`clases/${x.id}`)?.n || '')));
         const gemela = srd ? (c.otras || []).find(esSrd) : null;
-        const otras = (c.otras || []).filter((x) => x !== gemela);
+        // La del SRD ocupa el lugar de su gemela en la lista de la wiki: ninguna se destaca.
+        const deSrd = srd ? { srd: true, id: srd.id, n: srd.n, en: gemela?.en || '', grupo: gemela?.grupo || 'Publicadas' } : null;
+        const lista = gemela ? (c.otras || []).map((x) => (x === gemela ? deSrd : x)) : [...(deSrd ? [deSrd] : []), ...(c.otras || [])];
         const grupos = new Map();
-        if (srd) grupos.set(gemela?.grupo || 'Publicadas', [{ srd: true, id: srd.id, n: srd.n, en: gemela?.en || '' }]);
-        otras.forEach((x) => { const g = x.grupo || 'Otras'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(x); });
+        lista.forEach((x) => { const g = x.grupo || 'Otras'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(x); });
         const carta = (x) => {
             if (x.id) refIndice.set(`clases/${x.id}`, x);
             const p = privadas.get(`clases/${x.id}`);
@@ -492,6 +733,18 @@
         // La subclase del SRD sale de la página de la clase: se abre en la suya (vistaSubclaseSrd).
         const nodos = document.createDocumentFragment();
         partes[2].forEach((n) => { if (n !== srd) nodos.append(n); });
+        srd.remove(); // su título no queda suelto al final de la clase (la ancla vive en su página)
+        // Brujo: «Tu Beneficio del Pacto» describe los pactos con el Infernal: va con su subclase.
+        const tuPacto = texto.querySelector('#h-tu-beneficio-del-pacto');
+        if (tuPacto && tuPacto.parentNode === texto) {
+            const mover = [tuPacto];
+            for (let n = tuPacto.nextElementSibling; n && !/^(H2|H3|HR)$/.test(n.tagName); n = n.nextElementSibling) mover.push(n);
+            if (norm(mover.map((n) => n.textContent).join(' ')).includes(norm(srdNombre).replace(/^(el|la|los|las) /, ''))) {
+                const hr = tuPacto.previousElementSibling;
+                if (hr && hr.tagName === 'HR') hr.remove();
+                nodos.append(...mover);
+            }
+        }
         rasgosSub.forEach((r) => r.remove());
         const ids = new Set([srdId, ...[...nodos.querySelectorAll('[id]')].map((e) => e.id),
             ...rasgosSub.flatMap((r) => [r.id, ...[...r.querySelectorAll('[id]')].map((e) => e.id)])].filter(Boolean));
@@ -958,9 +1211,9 @@
         const c = d && [...d.srd, ...d.fuera].find((x) => (x.otras || []).some((o) => o.id === id));
         if (!c) return null;
         const esSrd = d.srd.includes(c);
-        const volver = esSrd ? `#/clases/${c.id}/otras-subclases` : '#/clases';
+        const volver = `#/clases/${esSrd ? c.id : idFuera(c)}/otras-subclases`;
         const srd = esSrd && c.subclase_srd ? { id: 'srd', n: c.subclase_srd } : null;
-        return { clase: c, srd, volver, migas: esSrd ? [['Clases', '#/clases'], [c.n, volver]] : [['Clases', '#/clases']] };
+        return { clase: c, srd, volver, migas: [['Clases', '#/clases'], [c.n, volver]] };
     }
 
     async function vistaPrivada(cat, id, editar) {
@@ -1078,7 +1331,7 @@
                 if (p >= 0) res.push({ cat, x, p });
             });
             // Índice externo (solo nombres)
-            const extra = cat === 'clases' ? d.srd.flatMap((c) => c.otras).concat(d.fuera.flatMap((c) => c.otras)) : (d.indice || []).concat(d.raciales || []);
+            const extra = cat === 'clases' ? d.srd.flatMap((c) => c.otras).concat(d.fuera.filter((c) => boot.admin || !bajoLlave(c)).flatMap((c) => c.otras)) : (d.indice || []).concat(d.raciales || []);
             extra.forEach((x) => { if(privadas.has(cat+"/"+x.id))return; if (norm(x.n).includes(t) || norm(x.en).includes(t)) res.push({ cat, x, p: 3, ext: true }); });
         });
         privadas.forEach((e) => { if (norm(e.n).includes(t) || norm(e.en).includes(t)) res.push({ cat: e.cat, x: e, p: 1, priv: true }); });
@@ -1242,6 +1495,7 @@
             }
             anclarTitulos($vista);
             marcarOpcionales($vista);
+            notasFoundry($vista);
             prepararDados($vista);
         } catch (err) {
             console.error(err);

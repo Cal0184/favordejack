@@ -8,6 +8,7 @@ declare(strict_types=1);
  *                             consulta rápida). Pasa por PHP porque Nginx bloquea los .json.
  *  POST {action, csrf, …}   → lectura compartida y administración:
  *                             lista · leer {cat,id} · guardar {cat,id,entrada} · borrar {cat,id}
+ *                             llave {grupo} · pedir-llave {grupo} · llave-resolver {grupo,cuenta,modo} (Místico)
  */
 
 require_once dirname(__DIR__) . '/includes/auth.php';
@@ -49,7 +50,8 @@ try {
     $accion = (string)($data['action'] ?? '');
     $user = favor_require_login();
     $esAdmin = ($user['role'] ?? '') === 'admin';
-    if (!$esAdmin && !in_array($accion, ['lista', 'leer'], true)) {
+    $uid = (int)($user['id'] ?? 0);
+    if (!$esAdmin && !in_array($accion, ['lista', 'leer', 'llave', 'pedir-llave'], true)) {
         wd_responder(false, ['error' => 'Solo el administrador puede modificar la biblioteca.'], 403);
     }
     favor_session_close();
@@ -58,12 +60,13 @@ try {
     $id = (string)($data['id'] ?? '');
 
     if ($accion === 'lista') {
-        wd_responder(true, ['entradas' => wd_lista($esAdmin)]);
+        wd_responder(true, ['entradas' => wd_lista($esAdmin, $uid)]);
     }
     if ($accion === 'leer') {
         $e = wd_leer($cat, $id);
         if (!$esAdmin) {
-            if (!$e || ($e['cat'] ?? '') !== $cat || ($e['id'] ?? '') !== $id || !wd_visible($e, wd_acceso())) {
+            if (!$e || ($e['cat'] ?? '') !== $cat || ($e['id'] ?? '') !== $id || !wd_visible($e, wd_acceso())
+                || !wd_llave_abierta(wd_grupo_llave($e), $uid)) {
                 wd_responder(false, ['error' => 'Ficha no disponible.'], 404);
             }
             $e = wd_ficha_lector($e);
@@ -71,6 +74,18 @@ try {
             $e['compartida'] = wd_visible($e, wd_acceso());
         }
         wd_responder(true, ['entrada' => $e]);
+    }
+    // Secciones bajo llave (el Místico): el jugador pide permiso y el DM lo da o lo quita.
+    $grupo = (string)($data['grupo'] ?? '');
+    if ($accion === 'llave') {
+        wd_responder(true, $esAdmin ? ['abierta' => true, 'pedida' => false] + wd_llaves_admin($grupo) : wd_llave_estado($grupo, $uid));
+    }
+    if ($accion === 'pedir-llave') {
+        if ($esAdmin) wd_responder(true, ['abierta' => true, 'pedida' => false]);
+        wd_responder(true, wd_llave_pedir($grupo, $uid, (string)($user['displayName'] ?? $user['username'] ?? '')));
+    }
+    if ($accion === 'llave-resolver') {
+        wd_responder(true, ['abierta' => true, 'pedida' => false] + wd_llave_resolver($grupo, (int)($data['cuenta'] ?? 0), (string)($data['modo'] ?? '')));
     }
     if ($accion === 'acceso') {
         wd_responder(true, ['total' => wd_publicar((string)($data['modo'] ?? ''), $cat, $id)]);
