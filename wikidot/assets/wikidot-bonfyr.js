@@ -126,16 +126,24 @@
     }
     // Enlace externo: se distingue del local por el icono ↗ y por un texto para lectores de pantalla.
     const EXT = '<span class="wd-ext-ico" aria-hidden="true">↗</span><span class="wd-sr"> (abre otra pestaña, en inglés)</span>';
-    function enlaceOriginal(url, texto = 'Ver en dnd5e.wikidot.com') {
-        return url ? `<a class="wd-ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(texto)}${EXT}</a>` : '';
+    // Solo el DM ve el enlace a la página de origen (para comparar); para leer nadie sale de Bonfyr.
+    function enlaceOriginal(url, texto = 'Página de origen (dnd5e.wikidot.com)') {
+        return url && boot.admin ? `<a class="wd-ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(texto)}${EXT}</a>` : '';
     }
+    // Dónde se lee una entrada: siempre en Bonfyr. Su ficha de la biblioteca (en su categoría o, si
+    // el índice la puso en otra, donde esté); sin sesión o sin ficha, esa misma página lo explica.
+    function fichaLocal(cat, id) {
+        if (privadas.has(`${cat}/${id}`)) return `#/p/${cat}/${id}`;
+        const otra = CATS.find((c) => privadas.has(`${c.id}/${id}`));
+        return `#/p/${otra ? otra.id : cat}/${id}`;
+    }
+    const fichaDe = (cat, id) => privadas.get(`${cat}/${id}`) || CATS.map((c) => privadas.get(`${c.id}/${id}`)).find(Boolean) || null;
     // Índice de lo que no está en el SRD: nombre traducido y enlace a la wiki, agrupado.
     function itemIndice(x, cat) {
-        const sub = x.n !== x.en ? ` <small>${esc(x.en)}</small>` : '';
-        if (!x.id || (!boot.admin && !privadas.has(cat+"/"+x.id))) return `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.n)}${EXT}</a>${sub}</li>`;
-        const p = privadas.get(`${cat}/${x.id}`);
-        return `<li class="${p ? 'wd-tiene' : ''}"><a href="#/p/${cat}/${esc(x.id)}">${esc(p ? p.n : x.n)}</a>${sub}
-            <a class="wd-mini-ext" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="Abrir en la wiki" aria-label="${esc(x.n)} en la wiki (otra pestaña, en inglés)">↗</a></li>`;
+        const sub = x.n !== x.en ? ` <small lang="en">${esc(x.en)}</small>` : '';
+        if (!x.id) return `<li><span class="wd-sin-ficha">${esc(x.n)}</span>${sub}</li>`;
+        const p = fichaDe(cat, x.id);
+        return `<li class="${p ? 'wd-tiene' : ''}"><a href="${esc(fichaLocal(cat, x.id))}">${esc(p ? p.n : x.n)}</a>${sub}</li>`;
     }
     function indice(lista, titulo, ocultar = new Set(), cat = '') {
         const items = (lista || []).filter((x) => !ocultar.has(x.en));
@@ -144,7 +152,7 @@
         const grupos = new Map();
         items.forEach((x) => { const g = x.grupo || 'Otras'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(x); });
         return `<section class="wd-indice"><h2>${esc(titulo)}</h2>
-            <p class="wd-nota">${boot.lector ? 'Las fichas disponibles se abren aquí. La flecha ↗ lleva a la wiki en inglés.' : 'Cada nombre abre la página original en inglés.'}</p>
+            <p class="wd-nota">${boot.lector ? 'Toca un nombre para leer su ficha en español.' : 'Inicia sesión para leer estas fichas en español.'}</p>
             ${[...grupos].map(([g, xs]) => `<div class="wd-grupo"><h3>${esc(g)}</h3><ul>${xs.map((x) => itemIndice(x, cat)).join('')}</ul></div>`).join('')}
         </section>`;
     }
@@ -246,7 +254,7 @@
                     </div>
                 </div>
             </div>
-            <div id="wd-res"></div>${extrasPrivadas('conjuros')}`;
+            <div id="wd-res"></div>${seccionBiblioteca('conjuros', new Set(), new Set(lista.map((x) => clavEn(x.en))))}${extrasPrivadas('conjuros')}`;
         const pintar = () => {
             $vista.querySelectorAll('[data-nivel]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.nivel === filtroConj.nivel)));
             contarFiltros([filtroConj.clase, filtroConj.escuela, filtroConj.ritual, filtroConj.conc, filtroConj.texto.trim()].filter(Boolean).length);
@@ -302,7 +310,7 @@
                 </dl>
                 <div class="wd-texto">${seguro(s.html)}</div>
                 <p class="wd-listas"><strong>Listas de conjuros:</strong> ${s.clases.map((c) => `<button type="button" class="wd-link" data-ir-clase="${esc(c)}">${esc(c)}</button>`).join(', ')}</p>
-                <footer>${enlaceOriginal(s.wikidot)}</footer>
+                ${enlaceGemela('conjuros', s.en)}<footer>${enlaceOriginal(s.wikidot)}</footer>
             </article>`;
         $vista.querySelectorAll('[data-ir-clase]').forEach((b) => b.addEventListener('click', () => {
             Object.assign(filtroConj, { clase: b.dataset.irClase, nivel: 'todos', escuela: '', texto: '', ritual: false, conc: false });
@@ -323,12 +331,11 @@
             <div class="wd-cartas wd-cartas-clase">${cartas.map(({ c, n, subs, fuera }) => {
                 c.otras.forEach((x) => refIndice.set(`clases/${x.id}`, x));
                 const cerrada = fuera && bajoLlave(c) && !(llave && llave.abierta);
-                const externa = fuera && !boot.lector && !bajoLlave(c); // sin sesión: la wiki (el Místico, nunca)
-                const href = !fuera ? `#/clases/${esc(c.id)}` : externa ? esc(c.wikidot) : `#/clases/${esc(idFuera(c))}`;
-                const ext = externa ? ' target="_blank" rel="noopener noreferrer"' : '';
-                return `<a class="wd-carta${cerrada ? ' wd-carta-llave' : ''}" href="${href}"${ext}>
-                <span class="wd-carta-txt"><strong>${esc(n)}${externa ? EXT : ''}${cerrada ? CANDADO : ''}</strong><small>${cerrada ? 'Bajo llave · pide permiso al DM' : `${subs} subclases`}</small></span></a>`;
-            }).join('')}</div>${extrasPrivadas('clases')}`;
+                const href = `#/clases/${esc(fuera ? idFuera(c) : c.id)}`;
+                return `<a class="wd-carta${cerrada ? ' wd-carta-llave' : ''}" href="${href}">
+                <span class="wd-carta-txt"><strong>${esc(n)}${cerrada ? CANDADO : ''}</strong><small>${cerrada ? 'Bajo llave · pide permiso al DM' : `${subs} subclases`}</small></span></a>`;
+            }).join('')}</div>
+            ${seccionBiblioteca('clases', idsDe(d.srd.flatMap((c) => c.otras), d.fuera.flatMap((c) => c.otras), d.fuera.map((c) => ({ id: idFuera(c) }))))}${extrasPrivadas('clases')}`;
     }
 
     /* -------------------------------------------------------------- clases fuera del SRD
@@ -357,7 +364,7 @@
         const pie = `<nav class="wd-sub-pie" aria-label="Volver"><a class="wd-btn wd-sub-volver" href="#/clases"><span aria-hidden="true">‹</span> Volver a Clases</a></nav>`;
         if (!boot.lector) {
             $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}<article class="wd-ficha">${cab}
-                <p class="wd-nota">Inicia sesión para leer esta clase en la Biblioteca del gremio.</p>${bajoLlave(c) ? '' : `<footer>${enlaceOriginal(c.wikidot)}</footer>`}${pie}</article>`;
+                ${avisoSesion()}${pie}</article>`;
             return;
         }
         if (bajoLlave(c)) {
@@ -482,7 +489,7 @@
                         <div class="wd-texto">${seguro(c.html)}</div>
                         ${c.rasgos.length ? `<h2 class="wd-subt">Rasgos de clase</h2>${c.rasgos.map((r) => `<section class="wd-rasgo" id="${esc(r.id)}"><h3>${esc(r.n)}</h3><div class="wd-texto">${seguro(r.html)}</div></section>`).join('')}` : ''}
                         ${indice(c.otras, `Subclases de ${c.n} en la wiki`, new Set(), 'clases')}
-                        <footer>${enlaceOriginal(c.wikidot)}</footer>
+                        ${enlaceGemela('clases', c.en)}<footer>${enlaceOriginal(c.wikidot)}</footer>
                     </div>
                 </div>
             </article>`;
@@ -533,6 +540,15 @@
         metamagic: ['careful spell', 'distant spell', 'empowered spell', 'extended spell', 'heightened spell', 'quickened spell', 'subtle spell', 'twinned spell'],
         'pact boon': ['pact of the blade', 'pact of the chain', 'pact of the tome'],
     };
+    // Nombre oficial del SRD en español de cada opción del SRD (título de su descripción).
+    const NOMBRE_SRD = {
+        archery: 'Tiro con Arco', defense: 'Defensa', dueling: 'Duelo', 'great weapon fighting': 'Combate con Armas a Dos Manos',
+        protection: 'Protección', 'two weapon fighting': 'Combate con Dos Armas',
+        'careful spell': 'Conjuro Cuidadoso', 'distant spell': 'Conjuro Distante', 'empowered spell': 'Conjuro Potenciado',
+        'extended spell': 'Conjuro Extendido', 'heightened spell': 'Conjuro Intensificado', 'quickened spell': 'Conjuro Acelerado',
+        'subtle spell': 'Conjuro Sutil', 'twinned spell': 'Conjuro Gemelo',
+        'pact of the blade': 'Pacto del Filo', 'pact of the chain': 'Pacto de la Cadena', 'pact of the tome': 'Pacto del Grimorio',
+    };
     // Rasgo del SRD donde se añaden las opciones de cada lista de la biblioteca.
     const RASGO_DE = { 'fighting style': 'estilo de combate', metamagic: 'metamagia', 'pact boon': 'beneficio del pacto' };
     const fichaClase = new Map();
@@ -543,7 +559,7 @@
     function bloqueOpciones(titulo, items, nota = '') {
         return `<div class="wd-mas-opciones"><h4>${esc(titulo)}</h4>${nota ? `<p class="wd-nota">${esc(nota)}</p>` : ''}
             ${items.map(([en, es]) => {
-                const n = limpioNombre(es.nombre || es.h).replace(/\s*\([^)]*\)$/, ''); // la fuente va en su etiqueta
+                const n = NOMBRE_SRD[baseEn(en.nombre || en.h)] || limpioNombre(es.nombre || es.h).replace(/\s*\([^)]*\)$/, ''); // la fuente va en su etiqueta
                 const f = fuenteDe(en.nombre || en.h);
                 const ua = /\bUA\b/.test(f);
                 return `<section class="wd-opcion"><h5>${esc(n)}${ua ? ' <span class="wd-tag">UA</span>' : f && !/^PHB$/i.test(f) ? ` <span class="wd-tag">${esc(f)}</span>` : ''}
@@ -576,8 +592,19 @@
             const clave = Object.keys(SRD_OPCIONES).find((k) => baseEn(en.h) === k);
             const rasgo = clave && seccion(RASGO_DE[clave]);
             if (!rasgo) return;
-            const extra = emparejar(opcionesMd(en.cuerpo), opcionesMd(es.cuerpo)).filter(([x]) => !SRD_OPCIONES[clave].includes(baseEn(x.nombre)));
-            if (extra.length) rasgo.insertAdjacentHTML('beforeend', bloqueOpciones('Más opciones', extra, 'De otros libros y de Unearthed Arcana (Biblioteca del gremio). Pregunta al DM antes de elegirlas.'));
+            // Todas las opciones con su descripción completa: primero las del SRD (con su nombre
+            // oficial), en el orden del SRD, y después las de otros libros y de Unearthed Arcana.
+            const todas = emparejar(opcionesMd(en.cuerpo), opcionesMd(es.cuerpo));
+            if (!todas.length) return;
+            const deSrd = SRD_OPCIONES[clave].map((k) => todas.find(([x]) => baseEn(x.nombre) === k)).filter(Boolean);
+            const extra = todas.filter((p) => !deSrd.includes(p));
+            // Los nombres sueltos del SRD («Pacto del Filo»…) dejan su lugar a las descripciones.
+            const sueltos = [...rasgo.querySelectorAll('.wd-texto > p')].filter((q) => q.children.length === 1 && q.firstElementChild.tagName === 'EM'
+                && q.textContent.trim() === q.firstElementChild.textContent.trim() && Object.values(NOMBRE_SRD).some((n) => norm(n) === norm(q.textContent.trim())));
+            const ancla0 = sueltos[0];
+            const html = `${deSrd.length ? bloqueOpciones('Opciones', deSrd) : ''}${extra.length ? bloqueOpciones('Más opciones', extra) : ''}`;
+            if (ancla0) { ancla0.insertAdjacentHTML('beforebegin', html); sueltos.forEach((q) => q.remove()); }
+            else rasgo.insertAdjacentHTML('beforeend', html);
         });
         // Brujo: todas las invocaciones sobrenaturales, desde su ficha de la biblioteca.
         const inv = c.id === 'brujo' && seccion('invocaciones sobrenaturales');
@@ -654,8 +681,8 @@
             const cur = x.id === actual || (x.srd && gemela && gemela.id === actual) ? ' aria-current="page"' : '';
             const pie = en && norm(en) !== norm(n) ? `<small lang="en">${esc(en)}</small>` : '';
             if (x.srd) return `<li><a class="wd-sub-carta" href="#/clases/${esc(c.id)}/sub/srd"${cur}><strong>${esc(n)}</strong>${pie}</a></li>`;
-            if (!x.id || (!boot.admin && !p)) return `<li><a class="wd-sub-carta wd-sub-ext" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(n)}${EXT}</strong>${pie}</a></li>`;
-            return `<li><a class="wd-sub-carta" href="#/p/clases/${esc(x.id)}"${cur}><strong>${esc(n)}</strong>${pie}</a></li>`;
+            if (!x.id) return `<li><span class="wd-sub-carta"><strong>${esc(n)}</strong>${pie}</span></li>`;
+            return `<li><a class="wd-sub-carta" href="${esc(fichaLocal('clases', x.id))}"${cur}><strong>${esc(n)}</strong>${pie}</a></li>`;
         };
         return [...grupos].map(([g, xs]) => `<div class="wd-sub-grupo"><h4>${esc(g)}</h4><ul class="wd-sub-grid">${xs.map(carta).join('')}</ul></div>`).join('');
     }
@@ -668,6 +695,8 @@
         art.innerHTML = `${cabFicha('clases', sub.srdTxt, '', `Subclase de ${esc(c.n)}${sub.tipoTxt ? ` · ${esc(sub.tipoTxt)}` : ''}`)}<div class="wd-texto"></div>`;
         art.querySelector('.wd-texto').append(sub.nodos);
         art.append(...sub.rasgos);
+        const gem = (c.otras || []).find((x) => [sub.srdTxt, sub.srdAlt, c.subclase_srd].some((n) => n && norm(sinClase(x.n)) === norm(n)));
+        if (gem) art.insertAdjacentHTML('beforeend', enlaceGemela('clases', '', gem.id));
         art.insertAdjacentHTML('beforeend', pieSubclase(c, { id: sub.srdId, n: sub.srdTxt, alt: sub.srdAlt }, sub.srdId, sub.volver));
         $vista.innerHTML = migas([['Clases', '#/clases'], [c.n, sub.volver], [sub.srdTxt]]);
         $vista.append(art);
@@ -726,7 +755,7 @@
         panel.innerHTML = `<p class="wd-subclases-etq">${nivel ? `Subclases · se elige en el nivel ${nivel}` : 'Subclases'}</p>
             <div class="wd-texto"></div>
             <div class="wd-sub-elegir" id="otras-subclases"><h4>Elige una subclase</h4>
-                <p class="wd-nota">Toca una para leerla; desde ella puedes volver aquí.${boot.lector ? '' : ' La flecha ↗ abre la wiki en inglés.'}</p>
+                <p class="wd-nota">Toca una para leerla; desde ella puedes volver aquí.${boot.lector ? '' : ' Inicia sesión para leer las de la biblioteca.'}</p>
                 ${elegirSubclase(c, srdId ? { id: srdId, n: srdNombre, alt: srdTxt } : null)}</div>`;
         panel.querySelector('.wd-texto').append(...partes[1]);
         renivelar(panel.querySelector('.wd-texto'), 2);
@@ -775,7 +804,7 @@
                     ${cabFicha(cat, x.n, x.en, esOpcional(cat, x.id) ? OPCIONAL : '')}
                     <div class="wd-texto">${seguro(x.html)}</div>
                     ${(x.subrazas || []).map((s) => `<section class="wd-rasgo"><h3>${esc(s.n)}</h3><div class="wd-texto">${seguro(s.html)}</div></section>`).join('')}
-                    <footer>${enlaceOriginal(x.wikidot)}</footer>
+                    ${enlaceGemela(cat, x.en)}<footer>${enlaceOriginal(x.wikidot)}</footer>
                 </article>`;
             return;
         }
@@ -787,6 +816,7 @@
                 <span class="wd-carta-txt"><strong>${esc(x.n)}</strong>${x.subrazas && x.subrazas.length ? `<small>${x.subrazas.map((s) => esc(s.n)).join(', ')}</small>` : ''}</span></a>`).join('')}</div>
             ${indice(d.indice, cat === 'razas' ? 'Todos los linajes de la wiki' : `${c.n} de la wiki`, enSrd, cat)}
             ${cat === 'dotes' ? indice(d.raciales, 'Dotes raciales', new Set(), cat) : ''}
+            ${seccionBiblioteca(cat, idsDe(d.indice || [], d.raciales || []), new Set(d.srd.map((x) => clavEn(x.en))))}
             ${extrasPrivadas(cat)}`;
     }
 
@@ -808,6 +838,7 @@
             </div>
             <div id="wd-res"></div>
             ${indice(d.indice, 'Equipo y objetos en la wiki', new Set(), 'objetos')}
+            ${seccionBiblioteca('objetos', idsDe(d.indice || []), new Set(d.srd.map((x) => clavEn(x.en))))}
             ${extrasPrivadas('objetos')}
             <p class="wd-nota">Las armas y armaduras normales del gremio están en <a href="../armeria/">Armas y Armaduras</a>; las tablas de equipo del SRD, en <a href="#/reglas">Reglas › Equipo</a>.</p>`;
         const pintar = () => {
@@ -838,6 +869,7 @@
                 ${cabFicha('objetos', x.n, x.en, `${esc(x.tipo)}, <span class="wd-rareza" data-r="${esc(norm(x.rareza).replace(/\s+/g, '-'))}">${esc(x.rareza.toLowerCase())}</span>${x.sintonia ? ' (requiere sintonización)' : ''}`)}
                 <div class="wd-texto">${seguro(x.html)}</div>
                 ${x.variantes.length ? `<p class="wd-listas"><strong>Variantes:</strong> ${x.variantes.map(esc).join(', ')}</p>` : ''}
+                ${enlaceGemela('objetos', x.en)}
             </article>`;
     }
 
@@ -1065,7 +1097,7 @@
         const d = await cargar('varios');
         const fichas = [...privadas.values()].filter((e) => e.cat === 'varios').sort((a, b) => orden.compare(a.n, b.n));
         if (!fichas.length) {
-            $vista.innerHTML = `${migas([['Varios']])}${cabecera(CAT.varios)}${indice(d, 'Otras secciones de la wiki', new Set(), 'varios') || ''}${extrasPrivadas('varios')}`;
+            $vista.innerHTML = `${migas([['Varios']])}${cabecera(CAT.varios)}${indice(d, 'Secciones', new Set(), 'varios') || ''}${extrasPrivadas('varios')}`;
             return;
         }
         const tema = (e) => TEMAS_VARIOS.find(([, f]) => f(e.id))[0];
@@ -1076,7 +1108,7 @@
                 const xs = fichas.filter((e) => tema(e) === g);
                 return xs.length ? `<div class="wd-grupo"><h3>${esc(g)}</h3><ul>${xs.map((e) => `<li><a href="#/p/varios/${esc(e.id)}">${esc(e.n)}</a>${e.en && e.en !== e.n ? ` <small lang="en">${esc(e.en)}</small>` : ''}${boot.admin && !e.compartida ? ' · Solo DM' : ''}</li>`).join('')}</ul></div>` : '';
             }).join('')}</div>
-            ${sueltas.length ? indice(sueltas, 'Más en la wiki', new Set(), 'varios') : ''}${extrasPrivadas('varios')}`;
+            ${sueltas.length ? indice(sueltas, 'Más secciones', new Set(), 'varios') : ''}${extrasPrivadas('varios')}`;
     }
 
     /* -------------------------------------------------------------- biblioteca privada (solo admin) */
@@ -1106,13 +1138,47 @@
         }
         return listaCargada;
     }
+    // Fichas de la biblioteca de una categoría que la página todavía no enlaza (vistos = ids ya
+    // enlazados; enes = nombres en inglés del SRD, que no se repiten). Agrupadas como en la Biblioteca.
+    function seccionBiblioteca(cat, vistos = new Set(), enes = new Set()) {
+        if (!boot.lector) return '';
+        const xs = [...privadas.values()].filter((e) => e.cat === cat && !vistos.has(e.id) && !(e.en && enes.has(clavEn(e.en))))
+            .sort((a, b) => orden.compare(a.n, b.n));
+        if (!xs.length) return '';
+        const grupos = [...new Set(xs.map(grupoFicha))].sort((a, b) => prioridad(cat, a) - prioridad(cat, b) || orden.compare(a, b));
+        return `<section class="wd-indice wd-biblio" id="biblioteca-${cat}"><h2>Más en la Biblioteca del gremio <small>${xs.length}</small></h2>
+            ${grupos.map((g) => { const ys = xs.filter((e) => grupoFicha(e) === g); return `<div class="wd-grupo"><h3>${esc(g)} <small>${ys.length}</small></h3><ul>${ys.map((e) => `<li><a href="#/p/${cat}/${esc(e.id)}">${esc(e.n)}</a>${e.en && e.en !== e.n ? ` <small lang="en">${esc(e.en)}</small>` : ''}${boot.admin && !e.compartida ? ' · Solo DM' : ''}</li>`).join('')}</ul></div>`; }).join('')}
+        </section>`;
+    }
+    // Gemela en la biblioteca de una entrada del SRD (mismo nombre en inglés): se enlaza desde el SRD.
+    const clavEn = (t) => ancla(String(t || '').replace(/^background:\s*/i, ''));
+    function gemelaBiblioteca(cat, en) {
+        if (!boot.lector || !en) return null;
+        const k = clavEn(en);
+        return [...privadas.values()].find((e) => e.cat === cat && clavEn(e.en) === k) || null;
+    }
+    function enlaceGemela(cat, en, id = '') {
+        const g = id ? privadas.get(`${cat}/${id}`) : gemelaBiblioteca(cat, en);
+        return g ? `<p class="wd-gemela"><a href="#/p/${cat}/${esc(g.id)}">Leer también su ficha de la Biblioteca del gremio ›</a> <small>(texto completo de la wiki, traducido)</small></p>` : '';
+    }
+    const idsDe = (...listas) => new Set(listas.flat().filter(Boolean).map((x) => x.id).filter(Boolean));
     function extrasPrivadas(cat) {
         return boot.admin ? `<p><a class="wd-btn" href="#/nueva/${cat}">+ Nueva entrada</a></p>` : '';
     }
 
     // Formato sencillo para los textos que pega el admin. Todo se escapa primero.
     function formato(texto) {
+        // Enlaces [texto](dirección): a la wiki se convierten en su ficha de Bonfyr (el id de cada ficha
+        // es la dirección de la wiki: «spell:fireball» → «spell-fireball»); si no hay ficha, solo texto.
+        const enlace = (m, txt, url) => {
+            const w = /^https?:\/\/dnd5e\.wikidot\.com\/(.+?)\/?$/.exec(url.replace(/&amp;/g, '&'));
+            const id = w ? w[1].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : '';
+            const p = id && CATS.map((c) => privadas.get(`${c.id}/${id}`)).find(Boolean);
+            return p ? `<a href="#/p/${p.cat}/${esc(p.id)}">${txt}</a>` : txt;
+        };
         const inline = (t) => esc(t)
+            .replace(/\s?\[\]\((?:https?:)?[^)\s]*\)/g, '') // enlace sin texto (el traductor lo dejó vacío): no se muestra
+            .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, enlace)
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
             .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<em>$2</em>')
             .replace(/\b(\d+d\d+(?:\s*[+-]\s*\d+)?)\b/g, (m) => `<span class="wd-dado" data-tirada="${m.replace(/\s+/g, '')}">${m}</span>`);
@@ -1216,13 +1282,38 @@
         return { clase: c, srd, volver, migas: [['Clases', '#/clases'], [c.n, volver]] };
     }
 
-    async function vistaPrivada(cat, id, editar) {
-        if (!boot.lector || (!boot.admin && (editar || !id))) return error('Esta sección es solo para el administrador.');
-        if (!CAT[cat]) return error('Categoría no válida.');
+    // Aviso para leer la biblioteca sin sesión: lleva a iniciar sesión y vuelve a esta misma página.
+    function avisoSesion() {
+        const volver = encodeURIComponent(location.pathname + location.hash);
+        return `<p class="wd-nota wd-aviso-sesion">Las fichas de la Biblioteca del gremio se leen con tu cuenta de Bonfyr.
+            <a class="wd-btn" href="../login.php?next=${volver}">Iniciar sesión</a></p>`;
+    }
+    // Página de una ficha que no se puede leer ahora (sin sesión, o no compartida): su nombre y el motivo.
+    async function fichaNoLegible(cat, id, motivo) {
         pestañas(cat);
-        const [ref, d] = await Promise.all([boot.admin && id ? buscarRef(cat, id) : null, id ? api('leer', { cat, id }) : { entrada: null }]);
+        const ref = await buscarRef(cat, id);
+        const nombre = ref ? ref.n : id;
+        titulo(nombre);
+        const padre = await padreDeFicha(cat, id);
+        const volver = padre ? padre.migas : [[CAT[cat].n, '#/' + cat]];
+        $vista.innerHTML = `${migas([...volver, [nombre]])}<article class="wd-ficha">${cabFicha(cat, nombre, ref && ref.en !== nombre ? ref.en : '')}${motivo}
+            <nav class="wd-sub-pie" aria-label="Volver"><a class="wd-btn wd-sub-volver" href="${esc(volver[volver.length - 1][1])}"><span aria-hidden="true">‹</span> Volver a ${esc(volver[volver.length - 1][0])}</a></nav></article>`;
+    }
+    async function vistaPrivada(cat, id, editar) {
+        if (!CAT[cat]) return error('Categoría no válida.');
+        if (!boot.lector || (!boot.admin && (editar || !id))) {
+            if (!id || editar) return error('Esta sección es solo para el administrador.');
+            return fichaNoLegible(cat, id, avisoSesion());
+        }
+        pestañas(cat);
+        const [ref, d] = await Promise.all([boot.admin && id ? buscarRef(cat, id) : null, id ? api('leer', { cat, id }).catch(() => ({ entrada: null })) : { entrada: null }]);
         const e = corregir(d.entrada);
-        if (!e && !boot.admin) return error('Ficha no disponible.');
+        if (!e && !boot.admin) {
+            const llave = cat === 'clases' && Object.keys(LLAVES).find((k) => id === k || id.startsWith(`${k}-`));
+            return fichaNoLegible(cat, id, llave
+                ? `<p class="wd-nota">${CANDADO} Esta ficha está bajo llave. <a href="#/clases/${llave}">Pide permiso al DM en la página de la clase</a>.</p>`
+                : '<p class="wd-nota">Esta ficha no está disponible: no está en la biblioteca o el DM aún no la comparte.</p>');
+        }
         const nombre = e ? e.n : ref ? ref.n : 'Nueva entrada';
         titulo(nombre);
         const padre = e && !editar ? await padreDeFicha(cat, e.id) : null;
@@ -1347,10 +1438,10 @@
         $vista.innerHTML = `${cab}
             ${top.length ? `<p class="wd-cuenta"><strong>${res.length}</strong> ${res.length === 1 ? 'resultado' : 'resultados'}${res.length > 80 ? ' (se muestran 80)' : ''}</p><ul class="wd-resultados">${top.map(({ cat, x, ext, priv }) => priv
                 ? `<li><a href="#/p/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · gremio</span></li>`
-                : ext && boot.admin && x.id
-                ? `<li><a href="#/p/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · índice</span></li>`
+                : ext && x.id
+                ? `<li><a href="${esc(fichaLocal(cat, x.id))}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · gremio</span></li>`
                 : ext
-                ? `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.n)}${EXT}</a> <span class="wd-tag">${esc(CAT[cat].n)} · wiki</span></li>`
+                ? `<li><span class="wd-sin-ficha">${esc(x.n)}</span> <span class="wd-tag">${esc(CAT[cat].n)}</span></li>`
                 : `<li><a href="#/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)}</span>${esOpcional(cat, x.id) ? ` ${OPCIONAL}` : ''}${x.nivel !== undefined ? ` <small>${esc(NIVEL(x.nivel))}</small>` : ''}${x.rareza ? ` <small>${esc(x.rareza)}</small>` : ''}${x.vd !== undefined ? ` <small>VD ${esc(x.vd)} · ${esc(x.tipo)}</small>` : ''}</li>`).join('')}</ul>`
                 : (enTextos ? '' : '<div class="wd-vacio"><p>Sin resultados. Prueba con otra palabra, con el nombre en inglés o abre una categoría desde la barra de arriba.</p></div>')}
             ${enTextos}`;

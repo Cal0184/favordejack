@@ -159,6 +159,16 @@ El jugador pulsa «Pedir permiso al DM» (acción `pedir-llave`); el DM ve las s
 página del Místico y las permite, rechaza o quita (`llave-resolver`). Se guardan en
 `privado/_llaves.json` (dato vivo).
 
+**Nada sale de Bonfyr para leer** (diciembre 2026). Todo nombre con ficha abre `#/p/<cat>/<id>`
+(`fichaLocal()`, también si la ficha está en otra categoría); sin sesión, esa página pide iniciar
+sesión (`avisoSesion()`, vuelve a la misma dirección) y, si no está compartida o está bajo llave, lo
+explica (`fichaNoLegible()`). Las entradas del índice sin ficha se muestran como texto, sin enlace.
+El enlace «Página de origen» a la wiki solo lo ve el DM. Cada categoría muestra al final «Más en la
+Biblioteca del gremio» con todas sus fichas que la página no enlaza (`seccionBiblioteca()`; las
+gemelas del SRD, mismo nombre en inglés, no se repiten) y cada página del SRD enlaza su gemela de la
+biblioteca (`enlaceGemela()`). En `formato()`, los enlaces `[texto](wiki)` van a la ficha de Bonfyr
+(o quedan como texto) y los enlaces vacíos `[](…)` no se muestran.
+
 **Varios** muestra las fichas de la biblioteca de esa categoría ordenadas por tema (`TEMAS_VARIOS`);
 ya no aparecen en las pestañas de «Biblioteca del gremio». Sin sesión se ve el índice de la wiki.
 

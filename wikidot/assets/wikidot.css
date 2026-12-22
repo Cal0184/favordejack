@@ -727,3 +727,9 @@
 .wd-lateral .wd-lat-sep{display:block;margin:var(--wd-e3) 0 var(--wd-e1);padding-left:var(--wd-e4);font-family:var(--wd-etiqueta);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--wd-tinta-2)}
 .wd-texto p.wd-foundry{margin:var(--wd-e2) 0;padding:var(--wd-e1) var(--wd-e3);border-left:2px solid var(--wd-borde);font-size:15.5px;font-style:italic;color:var(--wd-tinta-2)}
 .wd-texto p.wd-casa{margin:var(--wd-e3) 0;padding:var(--wd-e2) var(--wd-e3);border-left:3px solid var(--wd-vino);background:var(--wd-tinte)}
+/* Biblioteca dentro de cada categoría y fichas que no se pueden leer ahora (nada sale de Bonfyr). */
+.wd-sin-ficha{color:var(--wd-tinta-2)}
+.wd-vista span.wd-sub-carta{display:flex;flex-direction:column;justify-content:center;height:100%;min-height:56px;padding:var(--wd-e2) var(--wd-e3);border:1px dashed var(--wd-borde);border-radius:var(--wd-radio);color:var(--wd-tinta-2)}
+.wd-aviso-sesion{display:flex;flex-wrap:wrap;align-items:center;gap:var(--wd-e3);margin:var(--wd-e4) 0;padding:var(--wd-e3) var(--wd-e4);border-left:3px solid var(--wd-vino);background:var(--wd-tinte)}
+.wd-biblio h2 small,.wd-biblio h3 small{font-weight:400;color:var(--wd-tinta-2)}
+.wd-gemela{margin:var(--wd-e4) 0 0;font-size:17px}
