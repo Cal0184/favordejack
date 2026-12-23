@@ -733,3 +733,23 @@
 .wd-aviso-sesion{display:flex;flex-wrap:wrap;align-items:center;gap:var(--wd-e3);margin:var(--wd-e4) 0;padding:var(--wd-e3) var(--wd-e4);border-left:3px solid var(--wd-vino);background:var(--wd-tinte)}
 .wd-biblio h2 small,.wd-biblio h3 small{font-weight:400;color:var(--wd-tinta-2)}
 .wd-gemela{margin:var(--wd-e4) 0 0;font-size:17px}
+
+/* ---------------------------------------------------------------- clases de la biblioteca con la plantilla común */
+.wd-tabla-clase{width:100%}
+.wd-tabla-clase td.wd-c-rasgos,.wd-tabla-clase th.wd-c-rasgos{min-width:12.5em}
+.wd-texto .wd-tabla-clase th,.wd-texto .wd-tabla-clase td{padding:6px 9px}
+.wd-tabla-clase td:not(.wd-c-rasgos){white-space:nowrap}
+.wd-tabla-clase .wd-tabla-grupo th{text-align:center;border-bottom:1px solid var(--wd-borde)}
+.wd-tabla-clase .wd-tabla-grupo th:first-child{text-align:left}
+.wd-relacionada{margin:var(--wd-e2) 0 var(--wd-e3);font-size:18px}
+.wd-relacionada a{font-weight:700}
+.wd-relacionada small{color:var(--wd-tinta-2)}
+
+/* ---------------------------------------------------------------- catálogo único (razas, trasfondos, dotes) */
+.wd-barra.wd-barra-cat{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--wd-e3) var(--wd-e5)}
+.wd-barra-cat .wd-filtros{flex:1 1 320px}
+.wd-conteo{margin:0;font:600 13px/1.4 var(--wd-etiqueta);letter-spacing:.06em;color:var(--wd-tinta-2)}
+.wd-cat-sub{display:block;font-size:15px;font-style:italic;color:var(--wd-tinta-2)}
+
+/* ---------------------------------------------------------------- volver a la búsqueda */
+.wd-desde-busqueda{display:inline-block;margin-top:var(--wd-e1);font-size:16px;font-style:italic;color:var(--wd-vino)}

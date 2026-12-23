@@ -169,6 +169,28 @@ gemelas del SRD, mismo nombre en inglés, no se repiten) y cada página del SRD 
 biblioteca (`enlaceGemela()`). En `formato()`, los enlaces `[texto](wiki)` van a la ficha de Bonfyr
 (o quedan como texto) y los enlaces vacíos `[](…)` no se muestran.
 
+**Ronda del 23-12-2026** (pedido de Cal en 16 puntos):
+- **Clases de la biblioteca con la plantilla común** (`clasePlantilla()`): Artífice, Cazador de sangre,
+  Místico y Escriba rúnico (`clasesBiblioteca()`, la única clase de la biblioteca sin entrada en el
+  índice) se leen como las del SRD: tabla con los rasgos enlazados (`#/clases/<id>/r-<rasgo>`), índice
+  lateral, «Rasgos de clase» y «Elige una subclase» dentro del rasgo que la elige (`RASGO_SUBCLASE`).
+  Los rasgos se reconocen por la tabla del texto original (inglés). Las fichas de rasgo («Infusiones»,
+  «Maldiciones de sangre», «Mutágenos», talentos y disciplinas psiónicas) van en su rasgo
+  (`FICHA_DE_RASGO`); las subclases de la biblioteca sin índice (UA), en su clase (`subclasesExtra()`).
+  Clases ya no tiene lista «Más en la Biblioteca del gremio».
+- **Místico**: el candado se ve siempre (también el DM y quien tiene permiso: `lineaLlave()`,
+  `llaveDeFicha()`). El rechazo del DM se guarda en `_llaves.json` (`rechazadas`) y el jugador lo ve.
+- **Razas, Trasfondos y Dotes**: un catálogo único alfabético con filtro (`catalogo()`), sin bloques por
+  procedencia; la ficha gemela de una entrada oficial se abre desde esa entrada. Nombres visibles
+  revisados en `NOMBRE_FICHA` y sin «Antecedentes:» (`sinPrefijo()`), sin cambiar ids.
+- **Migas**: una ficha cuelga de su categoría (`migasDeFicha()`), no de «Biblioteca · …». Al volver de
+  una ficha a su lista se recuperan filtro y posición (`sessionStorage`: `wd-posiciones`, `wd-filtros`);
+  desde la búsqueda global aparece «Volver a los resultados» (`wd-desde-busqueda`).
+- **Páginas índice** (Objetos maravillosos, Venenos, Equipo de asedio): cada fila enlaza la ficha del
+  objeto (`enlazarHijas()`, por el texto original).
+- Sin «SRD» en textos de la interfaz (descripciones, cuentas de la portada, filtros, búsqueda); la
+  atribución del bestiario sigue en su pie.
+
 **Varios** muestra las fichas de la biblioteca de esa categoría ordenadas por tema (`TEMAS_VARIOS`);
 ya no aparecen en las pestañas de «Biblioteca del gremio». Sin sesión se ve el índice de la wiki.
 

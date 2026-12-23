@@ -309,12 +309,14 @@ function wd_llave_grupo_valido(string $g): void
     if (!isset(WD_BAJO_LLAVE[$g])) throw new RuntimeException('Sección no válida.');
 }
 
-/** Estado para el jugador: abierta, pedida (esperando al DM) o nada. */
+/** Estado para el jugador: abierta, pedida (esperando al DM), rechazada (la última vez) o nada. */
 function wd_llave_estado(string $g, int $uid): array
 {
     wd_llave_grupo_valido($g);
     $m = wd_llaves()[$g] ?? [];
-    return ['abierta' => isset($m['permitidos'][(string)$uid]), 'pedida' => isset($m['solicitudes'][(string)$uid])];
+    $k = (string)$uid;
+    return ['abierta' => isset($m['permitidos'][$k]), 'pedida' => isset($m['solicitudes'][$k]),
+        'rechazada' => isset($m['rechazadas'][$k]) ? (string)($m['rechazadas'][$k]['fecha'] ?? '') : ''];
 }
 
 function wd_llave_pedir(string $g, int $uid, string $nombre): array
@@ -325,6 +327,7 @@ function wd_llave_pedir(string $g, int $uid, string $nombre): array
         $m = wd_llaves();
         if (!isset($m[$g]['permitidos'][(string)$uid])) {
             $m[$g]['solicitudes'][(string)$uid] = ['n' => wd_linea($nombre, 80), 'fecha' => date('c')];
+            unset($m[$g]['rechazadas'][(string)$uid]); // una nueva solicitud deja atrás el rechazo
             wd_llaves_guardar($m);
         }
         return wd_llave_estado($g, $uid);
@@ -335,7 +338,7 @@ function wd_llave_pedir(string $g, int $uid, string $nombre): array
 function wd_llaves_guardar(array $m): void
 {
     foreach ($m as $g => $partes) {
-        foreach (['solicitudes', 'permitidos'] as $k) if (empty($m[$g][$k])) unset($m[$g][$k]);
+        foreach (['solicitudes', 'permitidos', 'rechazadas'] as $k) if (empty($m[$g][$k])) unset($m[$g][$k]);
         if (empty($m[$g])) unset($m[$g]);
     }
     wd_escribir_json(WD_LLAVES, $m);
@@ -354,6 +357,10 @@ function wd_llave_resolver(string $g, int $uid, string $modo): array
         if ($modo === 'permitir') {
             if (!$sol) throw new RuntimeException('Esa solicitud ya no existe.');
             $m[$g]['permitidos'][$k] = ['n' => (string)($sol['n'] ?? ''), 'fecha' => date('c')];
+            unset($m[$g]['rechazadas'][$k]);
+        } elseif ($modo === 'rechazar') {
+            // Se recuerda el rechazo para que el jugador lo vea (y pueda volver a pedirlo).
+            if ($sol) $m[$g]['rechazadas'][$k] = ['n' => (string)($sol['n'] ?? ''), 'fecha' => date('c')];
         } elseif ($modo === 'quitar') {
             unset($m[$g]['permitidos'][$k]);
         }

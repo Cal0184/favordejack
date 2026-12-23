@@ -19,13 +19,13 @@
     /* -------------------------------------------------------------- categorías
        El orden es el del índice de la portada: se lee de arriba abajo, columna a columna. */
     const CATS = [
-        { id: 'conjuros', n: 'Conjuros', d: 'Los 319 conjuros del SRD, con filtros por clase, nivel y escuela.' },
-        { id: 'clases', n: 'Clases', d: 'Las 12 clases del SRD y tres más, con sus rasgos por nivel y sus subclases.' },
-        { id: 'razas', n: 'Razas y linajes', corto: 'Razas', d: 'Las razas del SRD con sus subrazas y el índice de linajes.' },
+        { id: 'conjuros', n: 'Conjuros', d: 'Conjuros con filtros por clase, nivel y escuela.' },
+        { id: 'clases', n: 'Clases', d: 'Todas las clases, con sus rasgos por nivel y sus subclases.' },
+        { id: 'razas', n: 'Razas y linajes', corto: 'Razas', d: 'Razas y linajes, con sus subrazas y variantes.' },
         { id: 'trasfondos', n: 'Trasfondos', d: 'Trasfondos de personaje.' },
         { id: 'dotes', n: 'Dotes', d: 'Dotes generales y raciales.' },
         { id: 'objetos', n: 'Objetos mágicos', d: 'Unos 240 objetos mágicos, por tipo y rareza.' },
-        { id: 'monstruos', n: 'Bestiario', d: 'Los 317 monstruos del SRD, con filtros por tipo, tamaño y desafío.' },
+        { id: 'monstruos', n: 'Bestiario', d: 'Los 317 monstruos, con filtros por tipo, tamaño y desafío.' },
         { id: 'reglas', n: 'Reglas', d: 'Combate, magia, condiciones, equipo y herramientas del DM.' },
         { id: 'varios', n: 'Varios', d: 'Compañeros y otras secciones de la wiki.' },
     ];
@@ -187,10 +187,12 @@
             if (!el) return;
             const srd = entradas(c.id, d).length;
             const fuera = c.id === 'varios' ? d.length : (d.indice || []).length + (c.id === 'clases' ? d.srd.reduce((s, x) => s + x.otras.length, 0) : 0);
-            const total = [...privadas.values()].filter(e=>e.cat===c.id).length;
-            // Con sesión: lo que hay en el SRD y en la biblioteca (lo de la wiki ya se abre aquí).
-            el.textContent = total ? (srd && c.id !== 'varios' ? `${srd} en el SRD · ${total} en la biblioteca` : `${total} fichas`)
-                : srd ? `${srd} en el SRD${fuera ? ` · ${fuera} más en la wiki` : ''}` : (fuera ? `${fuera} en la wiki` : '');
+            // Un solo número por categoría, sin separar por procedencia: las fichas gemelas de una
+            // entrada oficial (mismo nombre en inglés) no se cuentan dos veces.
+            const oficiales = new Set(entradas(c.id, d).map((x) => clavEn(x.en)));
+            const total = [...privadas.values()].filter((e) => e.cat === c.id && !oficiales.has(clavEn(e.en))).length;
+            const n = total ? srd + total : srd + fuera;
+            el.textContent = n ? `${n.toLocaleString('es-CL')} ${n === 1 ? 'entrada' : 'entradas'}` : '';
         }).catch(() => {}));
     }
 
@@ -322,20 +324,22 @@
     async function vistaClases() {
         pestañas('clases'); titulo('Clases');
         const d = await cargar('clases');
-        // Todas las clases van juntas y en orden alfabético: las del SRD y las de fuera (Artífice,
-        // Cazador de sangre…), que se leen desde la Biblioteca del gremio. El Místico va bajo llave.
+        // Todas las clases van juntas y en orden alfabético, con la misma tarjeta. Las que se leen
+        // desde la Biblioteca del gremio (Artífice, Cazador de sangre…) abren su página de clase.
+        // El Místico va bajo llave: el candado se ve siempre, también para el DM.
         const llave = d.fuera.some((c) => bajoLlave(c)) ? await estadoLlave() : null;
-        const cartas = [...d.srd.map((c) => ({ c, n: c.n, subs: c.otras.length + (c.otras.some((x) => norm(x.n) === norm(c.subclase_srd)) ? 0 : 1) })),
-            ...d.fuera.map((c) => ({ c, n: c.n, subs: subclasesFuera(c).length, fuera: true }))].sort((a, b) => orden.compare(a.n, b.n));
+        const cartas = [...d.srd.map((c) => ({ c, n: c.n, subs: c.otras.filter((x) => !NO_SUBCLASE.has(x.id) && x.grupo !== 'Enlaces rápidos').length + subclasesExtra(c).length + (c.otras.some((x) => norm(x.n) === norm(c.subclase_srd)) ? 0 : 1) })),
+            ...d.fuera.concat(clasesBiblioteca(d)).map((c) => ({ c, n: c.n, subs: subclasesFuera(c).length, fuera: true }))].sort((a, b) => orden.compare(a.n, b.n));
         $vista.innerHTML = `${migas([['Clases']])}${cabecera(CAT.clases)}
             <div class="wd-cartas wd-cartas-clase">${cartas.map(({ c, n, subs, fuera }) => {
                 c.otras.forEach((x) => refIndice.set(`clases/${x.id}`, x));
-                const cerrada = fuera && bajoLlave(c) && !(llave && llave.abierta);
+                const conLlave = fuera && bajoLlave(c);
+                const cerrada = conLlave && !boot.admin && !(llave && llave.abierta);
                 const href = `#/clases/${esc(fuera ? idFuera(c) : c.id)}`;
-                return `<a class="wd-carta${cerrada ? ' wd-carta-llave' : ''}" href="${href}">
-                <span class="wd-carta-txt"><strong>${esc(n)}${cerrada ? CANDADO : ''}</strong><small>${cerrada ? 'Bajo llave · pide permiso al DM' : `${subs} subclases`}</small></span></a>`;
-            }).join('')}</div>
-            ${seccionBiblioteca('clases', idsDe(d.srd.flatMap((c) => c.otras), d.fuera.flatMap((c) => c.otras), d.fuera.map((c) => ({ id: idFuera(c) }))))}${extrasPrivadas('clases')}`;
+                const pie = cerrada ? 'Bajo llave · pide permiso al DM' : `${conLlave ? (boot.admin ? 'Bajo llave · ' : 'Bajo llave · tienes permiso · ') : ''}${subs ? `${subs} subclases` : 'Clase de prestigio'}`;
+                return `<a class="wd-carta${conLlave ? ' wd-carta-llave' : ''}" href="${href}">
+                <span class="wd-carta-txt"><strong>${esc(n)}${conLlave ? CANDADO : ''}</strong><small>${pie}</small></span></a>`;
+            }).join('')}</div>${extrasPrivadas('clases')}`;
     }
 
     /* -------------------------------------------------------------- clases fuera del SRD
@@ -348,42 +352,205 @@
     const LLAVES = { mystic: 'mistico' };
     const bajoLlave = (c) => LLAVES[idFuera(c)] || '';
     // «Enlaces rápidos» (infusiones, maldiciones, mutágenos…) no son subclases.
-    const subclasesFuera = (c) => (c.otras || []).filter((x) => x.grupo !== 'Enlaces rápidos');
+    const subclasesFuera = (c) => (c.otras || []).filter((x) => x.grupo !== 'Enlaces rápidos' && !NO_SUBCLASE.has(x.id));
+    // Clases que solo están en la Biblioteca del gremio, sin entrada en el índice de la wiki (Escriba
+    // rúnico): una tarjeta más en Clases, con la misma plantilla que Artífice o Cazador de sangre.
+    function clasesBiblioteca(d) {
+        const conocidas = new Set([...d.srd.map((c) => clavEn(c.en)), ...d.fuera.map((c) => idFuera(c))]);
+        return [...privadas.values()].filter((e) => e.cat === 'clases' && !String(e.grupo || '').trim() && !conocidas.has(clavEn(e.en)) && !conocidas.has(e.id)
+            && !d.srd.concat(d.fuera).some((c) => (c.otras || []).some((o) => o.id === e.id)))
+            .map((e) => ({ n: /unearthed arcana/i.test(e.libro || '') && !/\(UA\)/.test(e.n) ? `${e.n} (UA)` : e.n, en: e.en, otras: [], wikidot: e.url || `https://dnd5e.wikidot.com/${e.id}`, biblioteca: true }));
+    }
+    // Subclases que están en la biblioteca y no en el índice de la wiki (grupo = nombre de la clase).
+    function subclasesExtra(c) {
+        const ya = new Set((c.otras || []).map((o) => o.id));
+        return [...privadas.values()].filter((e) => e.cat === 'clases' && norm(e.grupo) === norm(c.n) && !ya.has(e.id) && !NO_SUBCLASE.has(e.id))
+            .sort((a, b) => orden.compare(a.n, b.n))
+            .map((e) => ({ id: e.id, n: e.n, en: e.en, grupo: /\bUA\b|unearthed/i.test(`${e.n} ${e.en} ${e.libro || ''}`) ? 'Unearthed Arcana' : 'Otras' }));
+    }
     let llaveCache = null;
+    let llaveAbierta = false; // el jugador tiene permiso del DM (para la línea «Bajo llave»)
     function estadoLlave(forzar = false) {
         if (!boot.lector) return Promise.resolve({ abierta: false, pedida: false });
         if (boot.admin && !forzar) return Promise.resolve({ abierta: true, pedida: false });
-        if (!llaveCache || forzar) llaveCache = api('llave', { grupo: 'mistico' }).catch(() => { llaveCache = null; return { abierta: false, pedida: false }; });
+        if (!llaveCache || forzar) {
+            llaveCache = api('llave', { grupo: 'mistico' })
+                .then((r) => { llaveAbierta = Boolean(r.abierta); return r; })
+                .catch(() => { llaveCache = null; return { abierta: false, pedida: false }; });
+        }
         return llaveCache;
     }
 
     async function vistaClaseFuera(c) {
         titulo(c.n);
         const base = idFuera(c);
-        const cab = cabFicha('clases', c.n, '', `Clase fuera del SRD${bajoLlave(c) ? ' · Unearthed Arcana' : ''}`);
+        const st = bajoLlave(c) ? await estadoLlave(!boot.admin) : null; // estado al día (el DM pudo responder)
+        const cab = cabFicha('clases', c.n, c.en && c.en !== c.n ? c.en : '', lineaLlave(c));
         const pie = `<nav class="wd-sub-pie" aria-label="Volver"><a class="wd-btn wd-sub-volver" href="#/clases"><span aria-hidden="true">‹</span> Volver a Clases</a></nav>`;
         if (!boot.lector) {
             $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}<article class="wd-ficha">${cab}
                 ${avisoSesion()}${pie}</article>`;
             return;
         }
-        if (bajoLlave(c)) {
-            const st = await estadoLlave();
-            if (!st.abierta) return vistaLlave(c, st, cab, pie);
-        }
+        if (st && !st.abierta) return vistaLlave(c, st, cab, pie);
         const d = await api('leer', { cat: 'clases', id: base }).catch(() => ({ entrada: null }));
         const e = d.entrada;
-        $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}
-            <article class="wd-ficha">${cab}
-                ${e && e.traduccion.trim() ? `<div class="wd-texto">${formato(e.traduccion)}</div>` : '<p class="wd-vacio">Esta clase aún no está en la Biblioteca del gremio.</p>'}
-                ${e && e.original.trim() ? `<details class="wd-original"><summary>Texto original (inglés)</summary><div class="wd-texto" lang="en">${formato(e.original)}</div></details>` : ''}
-                <section class="wd-subclases" id="otras-subclases" aria-label="Subclases de ${esc(c.n)}">
-                    <div class="wd-sub-elegir"><h4>Elige una subclase</h4>
-                    <p class="wd-nota">Toca una para leerla; desde ella puedes volver aquí.</p>${elegirSubclase(c, null)}</div></section>
-                <div id="wd-llaves-dm"></div>
-                <footer>${enlaceOriginal(c.wikidot)}</footer>${pie}
-            </article>`;
+        // Nombre en inglés de la ficha (el índice de la wiki trae algunos cortados: «Blood»).
+        const enE = e && e.en ? e.en : c.en;
+        const cabE = e ? cabFicha('clases', c.n, enE && enE !== c.n ? enE : '', `${lineaLlave(c)}${lineaLlave(c) && e.libro ? ' · ' : ''}${e.libro ? `Fuente: <cite>${esc(e.libro)}</cite>` : ''}`) : cab;
+        const plantilla = e && clasePlantilla(c, base, e);
+        if (!plantilla) {
+            // Si el texto no tiene la forma de una clase (tabla + rasgos), se lee como cualquier ficha.
+            $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}
+                <article class="wd-ficha">${cabE}
+                    ${e && e.traduccion.trim() ? `<div class="wd-texto">${formato(e.traduccion)}</div>` : '<p class="wd-vacio">Esta clase aún no está en la Biblioteca del gremio.</p>'}
+                    ${e && e.original.trim() ? `<details class="wd-original"><summary>Texto original (inglés)</summary><div class="wd-texto" lang="en">${formato(e.original)}</div></details>` : ''}
+                    ${subclasesFuera(c).length ? `<section class="wd-subclases" id="otras-subclases" aria-label="Subclases de ${esc(c.n)}">
+                        <div class="wd-sub-elegir"><h4>Elige una subclase</h4><p class="wd-nota">Toca una para leerla; desde ella puedes volver aquí.</p>${elegirSubclase(c, null)}</div></section>` : ''}
+                    <div id="wd-llaves-dm"></div><footer>${enlaceOriginal(c.wikidot)}</footer>${pie}
+                </article>`;
+        } else {
+            const { html, rasgos } = plantilla;
+            $vista.innerHTML = `${migas([['Clases', '#/clases'], [c.n]])}
+                <article class="wd-ficha wd-ficha-ancha">${cabE}
+                    <div class="wd-lectura">
+                        <aside class="wd-lateral"><details${ANCHO.matches ? ' open' : ''}><summary>Rasgos de clase</summary>
+                            <nav aria-label="Rasgos de ${esc(c.n)}">${rasgos.map((r) => `<a href="#/clases/${esc(base)}/${esc(r.id)}" data-sec="${esc(r.id)}">${esc(r.n)}</a>${r.sub ? `<a href="#/clases/${esc(base)}/otras-subclases" data-sec="otras-subclases" class="wd-lat-sub">Elegir subclase</a>` : ''}`).join('')}</nav></details></aside>
+                        <div class="wd-cuerpo">
+                            <div class="wd-texto">${html}</div>
+                            <h2 class="wd-subt">Rasgos de clase</h2>
+                            ${rasgos.map((r) => `<section class="wd-rasgo" id="${esc(r.id)}"><h3>${esc(r.n)}</h3><div class="wd-texto">${r.html}</div>${r.extra || ''}</section>`).join('')}
+                            ${e.original.trim() ? `<details class="wd-original"><summary>Texto original (inglés)</summary><div class="wd-texto" lang="en">${formato(e.original)}</div></details>` : ''}
+                            <div id="wd-llaves-dm"></div>
+                            <footer>${enlaceOriginal(c.wikidot)}</footer>${pie}
+                        </div>
+                    </div>
+                </article>`;
+            espiarSecciones($vista);
+        }
         if (bajoLlave(c) && boot.admin) await panelLlaves(document.getElementById('wd-llaves-dm'), bajoLlave(c));
+    }
+
+    /* -------------------------------------------------------------- clases de la biblioteca, plantilla común
+       Artífice, Cazador de sangre, Místico y Escriba rúnico se leen como las demás clases: la tabla con
+       enlaces a cada rasgo, «Rasgos de clase» con su índice lateral y la elección de subclase dentro
+       del rasgo del nivel en que se elige. Los rasgos se reconocen por la tabla del texto original
+       (inglés), que va en el mismo orden que el traducido. Si el texto no encaja, la ficha se lee entera. */
+    const RASGO_SUBCLASE = new Set(['artificer specialist', 'blood hunter order', 'mystic order']);
+    // Fichas que no son subclases («Enlaces rápidos» y rasgos con ficha propia): van en su rasgo.
+    const FICHA_DE_RASGO = { 'artificer-infusions': 'infuse item', 'blood-hunter-blood-curse': 'blood maledict', 'blood-hunter-mutagens': 'blood hunter order',
+        'mystic-talents': 'psionics', 'mystic-disciplines': 'psionics' };
+    const NO_SUBCLASE = new Set(Object.keys(FICHA_DE_RASGO));
+    // «### Título» y «## Grupo» → {pre (lo de antes del primer título), secs: [{nivel, h, cuerpo}]}
+    function bloquesMd(t) {
+        const pre = [], secs = [];
+        let cur = null;
+        String(t || '').split('\n').forEach((l) => {
+            const m = /^(#{2,3})\s+(.*)$/.exec(l);
+            if (m) { cur = { nivel: m[1].length, h: m[2].trim(), cuerpo: [] }; secs.push(cur); } else (cur ? cur.cuerpo : pre).push(l);
+        });
+        return { pre: pre.join('\n'), secs: secs.map((s) => ({ ...s, cuerpo: s.cuerpo.join('\n') })) };
+    }
+    // Primera tabla de un texto: [antes, filas (celdas), después].
+    function tablaDe(t) {
+        const ls = t.split('\n');
+        const i = ls.findIndex((l) => /^\s*\|/.test(l));
+        if (i < 0) return null;
+        let j = i;
+        while (j < ls.length && /^\s*\|/.test(ls[j])) j++;
+        const filas = ls.slice(i, j).filter((f) => !/^\s*\|[\s:|-]+\|?\s*$/.test(f)).map((f) => f.trim().replace(/^\||\|$/g, '').split('|').map((x) => x.trim()));
+        return [ls.slice(0, i).join('\n'), filas, ls.slice(j).join('\n')];
+    }
+    const sinPunto = (t) => limpioNombre(t).replace(/[.:]+$/, '');
+    function clasePlantilla(c, base, e) {
+        const en = bloquesMd(e.original), es = bloquesMd(e.traduccion);
+        const tEn = tablaDe(en.pre), tEs = tablaDe(es.pre);
+        if (!tEn || !tEs || en.secs.length !== es.secs.length || !en.secs.length) return null;
+        const [, filasEn] = tEn, [antesEs0, filasEs, despuesEs] = tEs;
+        // La línea «Fuente: …» ya va en la cabecera: no se repite en el texto.
+        const antesEs = e.libro ? antesEs0.replace(/^[ \t]*Fuente:[^\n]*\n?/m, '') : antesEs0;
+        const iCab = filasEn.findIndex((f) => /^level$/i.test(f[0]));
+        const col = iCab >= 0 ? filasEn[iCab].findIndex((x) => /^features?$/i.test(x)) : -1;
+        if (col < 0 || filasEs.length !== filasEn.length) return null;
+        const porNivel = filasEn.slice(iCab + 1).map((f) => (f[col] || '').split(/\s*,\s*/).filter((x) => x && x !== '-'));
+        const deTabla = new Set(porNivel.flat().map(baseEn));
+        // Secciones → texto de la clase (puntos de golpe, competencias…) y rasgos (con sus apartados).
+        let html = formato(antesEs) ? formato(antesEs) : '';
+        const rasgos = [];
+        const usadas = new Set();
+        en.secs.forEach((s, i) => {
+            const t = es.secs[i];
+            const b = baseEn(s.h);
+            if (s.nivel === 2) {
+                if (rasgos.length) { rasgos[rasgos.length - 1].html += formato(`### ${sinPunto(t.h)}\n${t.cuerpo}`); return; }
+                html += (b === 'class features' ? '' : formato(`## ${sinPunto(t.h)}`)) + formato(t.cuerpo);
+                return;
+            }
+            if (deTabla.has(b) || RASGO_SUBCLASE.has(b)) {
+                let id = `r-${ancla(limpioNombre(s.h))}`;
+                for (let k = 2; usadas.has(id); k++) id = `r-${ancla(limpioNombre(s.h))}-${k}`;
+                usadas.add(id);
+                rasgos.push({ id, en: b, n: sinPunto(t.h), html: formato(t.cuerpo), sub: RASGO_SUBCLASE.has(b) });
+            } else if (rasgos.length) rasgos[rasgos.length - 1].html += formato(`### ${sinPunto(t.h)}\n${t.cuerpo}`);
+            else html += formato(`## ${sinPunto(t.h)}\n${t.cuerpo}`);
+        });
+        if (!rasgos.length) return null;
+        // Rasgo de cada nombre de la tabla: el mismo nombre o el más largo con que empieza
+        // («Crimson Rite improvement» → Crimson Rite). Si se repite (Magic Item Adept…), el primero libre.
+        const rasgoDe = (nombre) => {
+            const b = baseEn(nombre);
+            return rasgos.find((r) => r.en === b) || rasgos.filter((r) => b.startsWith(`${r.en} `)).sort((x, y) => y.en.length - x.en.length)[0] || null;
+        };
+        // Tabla: títulos (hasta la primera fila de nivel), sin columnas vacías, rasgos enlazados.
+        const nCol = Math.max(...filasEs.map((f) => f.length));
+        const vacia = (k) => filasEs.slice(iCab).every((f) => !(f[k] || '').trim() || (f[k] || '').trim() === '');
+        const cols = [...Array(nCol).keys()].filter((k) => !vacia(k));
+        const enlace = (r, txt) => `<a href="#/clases/${esc(base)}/${esc(r.id)}">${txt}</a>`;
+        const celdaRasgos = (i) => {
+            const nombresEn = porNivel[i] || [];
+            const txt = (filasEs[iCab + 1 + i][col] || '').trim();
+            if (!nombresEn.length) return esc(txt || '—');
+            const trozos = txt.split(/\s*,\s*/).filter(Boolean);
+            if (trozos.length === nombresEn.length) return trozos.map((x, k) => { const r = rasgoDe(nombresEn[k]); return r ? enlace(r, esc(x.replace(/\.$/, ''))) : esc(x.replace(/\.$/, '')); }).join(', ');
+            return nombresEn.map((x) => { const r = rasgoDe(x); return r ? enlace(r, esc(r.n)) : esc(x); }).join(', ');
+        };
+        const grupo = iCab > 0 ? filasEs[0] : null; // «El artífice | | Espacios de conjuros por nivel…»
+        let thGrupo = '';
+        if (grupo && cols.slice(1).some((k) => (grupo[k] || '').trim())) {
+            const celdas = [];
+            cols.forEach((k, j) => { const t = j === 0 ? '' : (grupo[k] || '').trim(); if (t || !celdas.length) celdas.push({ t, n: 1 }); else celdas[celdas.length - 1].n++; });
+            thGrupo = `<tr class="wd-tabla-grupo">${celdas.map((x) => `<th colspan="${x.n}">${formatoLinea(x.t)}</th>`).join('')}</tr>`;
+        }
+        const tabla = `<h2>El ${esc(c.n.replace(/\s*\(UA\)\s*$/, ''))}</h2><div class="wd-tabla"><table class="wd-tabla-clase"><thead>${thGrupo}
+            <tr>${cols.map((k) => `<th${k === col ? ' class="wd-c-rasgos"' : ''}>${formatoLinea((filasEs[iCab][k] || '').replace(/\.$/, ''))}</th>`).join('')}</tr></thead>
+            <tbody>${filasEs.slice(iCab + 1).map((f, i) => `<tr>${cols.map((k) => (k === col ? `<td class="wd-c-rasgos">${celdaRasgos(i)}</td>` : `<td>${formatoLinea(f[k] || '')}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+        html += tabla + formato(despuesEs);
+        // Subclases dentro del rasgo que las elige; las fichas de rasgo («Infusiones»…), en el suyo.
+        const sub = rasgos.find((r) => r.sub);
+        const nivelSub = sub ? porNivel.findIndex((xs) => xs.some((x) => rasgoDe(x) === sub)) + 1 : 0;
+        Object.entries(FICHA_DE_RASGO).forEach(([id, rasgoEn]) => {
+            const r = rasgos.find((x) => x.en === rasgoEn);
+            const f = r && fichaDe('clases', id);
+            if (f) r.extra = `${r.extra || ''}<p class="wd-relacionada"><a href="#/p/clases/${esc(f.id)}">${esc(f.n)}</a> <small>· ficha completa</small></p>`;
+        });
+        if (sub) {
+            sub.extra = `${sub.extra || ''}<section class="wd-subclases" aria-label="Subclases de ${esc(c.n)}">
+                <p class="wd-subclases-etq">${nivelSub ? `Subclases · se elige en el nivel ${nivelSub}` : 'Subclases'}</p>
+                <div class="wd-sub-elegir" id="otras-subclases"><h4>Elige una subclase</h4>
+                <p class="wd-nota">Toca una para leerla; desde ella puedes volver aquí.</p>${elegirSubclase(c, null)}</div></section>`;
+        } else if (subclasesFuera(c).length) {
+            const ult = rasgos[rasgos.length - 1];
+            ult.extra = `${ult.extra || ''}<section class="wd-subclases" id="otras-subclases" aria-label="Subclases de ${esc(c.n)}"><div class="wd-sub-elegir"><h4>Elige una subclase</h4>${elegirSubclase(c, null)}</div></section>`;
+        }
+        return { html, rasgos };
+    }
+    // Una celda o título de tabla con el formato de línea (negrita, dados), sin párrafo.
+    const formatoLinea = (t) => formato(t).replace(/^<p>([\s\S]*)<\/p>$/, '$1');
+    // Línea de la cabecera de una clase bajo llave: el candado siempre se ve; dice quién puede leerla.
+    function lineaLlave(c) {
+        if (!bajoLlave(c)) return '';
+        if (boot.admin) return `${CANDADO} Bajo llave · los jugadores necesitan tu permiso`;
+        return `${CANDADO} Bajo llave${llaveAbierta ? ' · tienes permiso del DM' : ''}`;
     }
 
     // Página de una clase bajo llave para un jugador sin permiso: pedirlo al DM.
@@ -392,7 +559,8 @@
             <article class="wd-ficha wd-llave">${cab}
                 <div class="wd-llave-caja">${CANDADO}
                     <p><strong>Esta clase está bajo llave.</strong> Para leerla necesitas el permiso del DM.</p>
-                    <p id="wd-llave-estado">${st.pedida ? 'Ya pediste permiso. Cuando el DM lo apruebe, podrás abrirla aquí.' : ''}</p>
+                    <p id="wd-llave-estado">${st.pedida ? 'Ya pediste permiso. Cuando el DM lo apruebe, podrás abrirla aquí.'
+                        : st.rechazada ? `El DM rechazó tu solicitud del ${esc(String(st.rechazada).slice(0, 10).split('-').reverse().join('-'))}. Puedes volver a pedirlo.` : ''}</p>
                     ${st.pedida ? '' : '<button type="button" class="wd-btn" id="wd-llave-pedir">Pedir permiso al DM</button>'}
                 </div>${pie}
             </article>`;
@@ -475,7 +643,7 @@
         const todas = await cargar('clases');
         const c = todas.srd.find((x) => x.id === id);
         if (!c) {
-            const f = todas.fuera.find((x) => idFuera(x) === id);
+            const f = todas.fuera.concat(clasesBiblioteca(todas)).find((x) => idFuera(x) === id);
             return f ? vistaClaseFuera(f) : error('No encontré esa clase.');
         }
         titulo(c.n);
@@ -667,10 +835,11 @@
         // primera coincidencia; «Cazador (UA)» se llama igual y es otra subclase).
         const nombresSrd = srd ? new Set([srd.n, srd.alt, c.subclase_srd].filter(Boolean).map(norm)) : new Set();
         const esSrd = (x) => nombresSrd.has(norm(sinClase(x.n))) || nombresSrd.has(norm(sinClase(privadas.get(`clases/${x.id}`)?.n || '')));
-        const gemela = srd ? (c.otras || []).find(esSrd) : null;
+        const otras = (c.otras || []).filter((x) => !NO_SUBCLASE.has(x.id)).concat(subclasesExtra(c));
+        const gemela = srd ? otras.find(esSrd) : null;
         // La del SRD ocupa el lugar de su gemela en la lista de la wiki: ninguna se destaca.
         const deSrd = srd ? { srd: true, id: srd.id, n: srd.n, en: gemela?.en || '', grupo: gemela?.grupo || 'Publicadas' } : null;
-        const lista = gemela ? (c.otras || []).map((x) => (x === gemela ? deSrd : x)) : [...(deSrd ? [deSrd] : []), ...(c.otras || [])];
+        const lista = gemela ? otras.map((x) => (x === gemela ? deSrd : x)) : [...(deSrd ? [deSrd] : []), ...otras];
         const grupos = new Map();
         lista.forEach((x) => { const g = x.grupo || 'Otras'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(x); });
         const carta = (x) => {
@@ -809,15 +978,53 @@
             return;
         }
         titulo(c.n);
-        const enSrd = new Set(d.srd.map((x) => x.en));
+        // Catálogo único en orden alfabético: las entradas con texto oficial en español, las del
+        // índice de la wiki y las demás fichas de la biblioteca, todas con el mismo aspecto. Cada
+        // nombre sale una vez (la ficha gemela de una entrada oficial se abre desde esa entrada).
+        const items = catalogo(cat, d);
         $vista.innerHTML = `${migas([[c.n]])}${cabecera(c)}
-            <h2 class="wd-subt">En el SRD <small>${d.srd.length}</small></h2>
-            <div class="wd-cartas wd-cartas-clase">${d.srd.map((x) => `<a class="wd-carta" href="#/${cat}/${esc(x.id)}">
-                <span class="wd-carta-txt"><strong>${esc(x.n)}</strong>${x.subrazas && x.subrazas.length ? `<small>${x.subrazas.map((s) => esc(s.n)).join(', ')}</small>` : ''}</span></a>`).join('')}</div>
-            ${indice(d.indice, cat === 'razas' ? 'Todos los linajes de la wiki' : `${c.n} de la wiki`, enSrd, cat)}
-            ${cat === 'dotes' ? indice(d.raciales, 'Dotes raciales', new Set(), cat) : ''}
-            ${seccionBiblioteca(cat, idsDe(d.indice || [], d.raciales || []), new Set(d.srd.map((x) => clavEn(x.en))))}
+            <div class="wd-barra wd-barra-cat"><div class="wd-filtros">${campoNombre('wd-cq', filtroCat[cat] || '', `Filtrar ${c.n.toLowerCase()} por nombre`, 'Nombre en español o en inglés…')}</div>
+                <p class="wd-conteo" id="wd-cn" aria-live="polite"></p></div>
+            <section class="wd-indice wd-catalogo" id="wd-catalogo" aria-label="${esc(c.n)}"></section>
             ${extrasPrivadas(cat)}`;
+        const q = document.getElementById('wd-cq');
+        const pintar = () => {
+            filtroCat[cat] = q.value;
+            const t = norm(q.value.trim());
+            const xs = t ? items.filter((x) => x.buscar.includes(t)) : items;
+            document.getElementById('wd-cn').textContent = `${xs.length} de ${items.length}`;
+            const letras = new Map();
+            xs.forEach((x) => { const l = norm(x.n).replace(/[^a-z0-9]/g, '').charAt(0).toUpperCase() || '#'; if (!letras.has(l)) letras.set(l, []); letras.get(l).push(x); });
+            document.getElementById('wd-catalogo').innerHTML = xs.length ? [...letras].map(([l, ys]) => `<div class="wd-grupo"><h3>${esc(l)}</h3><ul>${ys.map((x) => `<li>${x.href ? `<a href="${esc(x.href)}">${esc(x.n)}</a>` : `<span class="wd-sin-ficha">${esc(x.n)}</span>`}${x.en && norm(x.en) !== norm(x.n) ? ` <small lang="en">${esc(x.en)}</small>` : ''}${x.racial ? ' <span class="wd-tag">Racial</span>' : ''}${x.subs ? `<span class="wd-cat-sub">${esc(x.subs)}</span>` : ''}${boot.admin && x.soloDm ? ' · Solo DM' : ''}</li>`).join('')}</ul></div>`).join('')
+                : sinResultados('Ningún nombre coincide con el filtro.');
+        };
+        q.addEventListener('input', pintar);
+        document.getElementById('wd-catalogo').addEventListener('click', (ev) => { if (ev.target.closest('[data-limpiar]')) { q.value = ''; pintar(); q.focus(); } });
+        pintar();
+    }
+    // Entradas del catálogo de razas, trasfondos o dotes: [{n, en, href, buscar, subs, racial}].
+    const filtroCat = {};
+    function catalogo(cat, d) {
+        const out = [], ids = new Set(), claves = new Set();
+        d.srd.forEach((x) => {
+            claves.add(clavEn(x.en));
+            const subs = (x.subrazas || []).map((s) => s.n).join(', ');
+            out.push({ n: x.n, en: x.en, href: `#/${cat}/${x.id}`, subs });
+        });
+        const añadir = (x, racial = false) => {
+            if (x.id && ids.has(x.id)) return;
+            const p = x.id ? fichaDe(cat, x.id) : null;
+            const en = sinPrefijo(cat, p ? p.en : x.en);
+            if (claves.has(clavEn(en)) || claves.has(clavEn(x.en))) return; // gemela de una entrada oficial
+            if (x.id) ids.add(x.id);
+            out.push({ n: p ? p.n : (NOMBRE_FICHA[x.id] || sinPrefijo(cat, x.n)), en, href: x.id ? fichaLocal(cat, x.id) : '', racial, soloDm: p && !p.compartida });
+            if (x.id) refIndice.set(`${cat}/${x.id}`, x);
+        };
+        (d.indice || []).forEach((x) => añadir(x));
+        (d.raciales || []).forEach((x) => añadir(x, true));
+        [...privadas.values()].filter((e) => e.cat === cat).forEach((e) => añadir({ id: e.id, n: e.n, en: e.en }));
+        out.forEach((x) => { x.buscar = norm(`${x.n} ${x.en} ${x.subs || ''}`); });
+        return out.sort((a, b) => orden.compare(a.n, b.n));
     }
 
     /* -------------------------------------------------------------- objetos mágicos */
@@ -837,10 +1044,10 @@
                 </div></div>
             </div>
             <div id="wd-res"></div>
-            ${indice(d.indice, 'Equipo y objetos en la wiki', new Set(), 'objetos')}
+            ${indice(d.indice, 'Equipo, armas y otras secciones', new Set(), 'objetos')}
             ${seccionBiblioteca('objetos', idsDe(d.indice || []), new Set(d.srd.map((x) => clavEn(x.en))))}
             ${extrasPrivadas('objetos')}
-            <p class="wd-nota">Las armas y armaduras normales del gremio están en <a href="../armeria/">Armas y Armaduras</a>; las tablas de equipo del SRD, en <a href="#/reglas">Reglas › Equipo</a>.</p>`;
+            <p class="wd-nota">Las armas y armaduras normales del gremio están en <a href="../armeria/">Armas y Armaduras</a>; las tablas de equipo, en <a href="#/reglas">Reglas › Equipo</a> y en «Equipo, armas y otras secciones».</p>`;
         const pintar = () => {
             contarFiltros([filtroObj.tipo, filtroObj.rareza, filtroObj.texto.trim()].filter(Boolean).length);
             const t = norm(filtroObj.texto);
@@ -910,7 +1117,7 @@
                         ${campoNombre('wd-mq', filtroMon.texto, 'Filtrar monstruos por nombre', 'Filtrar por nombre (español o inglés)…')}
                         <label class="wd-sel"><span class="wd-etq">Tipo:</span><select id="wd-mtipo">${opciones(tipos, filtroMon.tipo, 'Todos')}</select></label>
                         <label class="wd-sel"><span class="wd-etq">Familia:</span><select id="wd-mgrupo">${opciones(grupos, filtroMon.grupo, 'Todas')}</select></label>
-                        <label class="wd-sel"><span class="wd-etq">Parte del SRD:</span><select id="wd-msec">${opciones(secciones, filtroMon.seccion, 'Monstruos, animales y PNJ')}</select></label>
+                        <label class="wd-sel"><span class="wd-etq">Sección:</span><select id="wd-msec">${opciones(secciones, filtroMon.seccion, 'Monstruos, animales y PNJ')}</select></label>
                     </div>
                     <div class="wd-chips" role="group" aria-labelledby="wd-tam-et"><span class="wd-chips-et" id="wd-tam-et">Tamaño:</span>
                         <button type="button" data-tam="">Todos</button>${TAMANOS.map((t) => `<button type="button" data-tam="${esc(t)}">${esc(t)}</button>`).join('')}
@@ -1123,9 +1330,24 @@
         return d;
     }
     const correcciones = {"rogue-phantom-ua": ["Pícaro: Phantom (versión para Ucrania) (UA)", "Pícaro: Fantasma (UA)"], "spell-haywire": ["\"Haywire\" (UA)", "Interferencia (UA)"], "spell-word-of-radiance": ["\"Radiance\" es una palabra que puede traducirse de varias maneras, dependiendo del contexto. Algunas opciones son: * **Luz radiante:** Esta opción enfatiza la in", "Palabra de resplandor"], "spell-gift-of-gab": ["Don de la oratoria. Habilidad para hablar con elocuencia. Facilidad para expresarse. Arte de la conversación", "Don de la palabra"], "spell-ego-whip": ["Ego Whip (Ucrania)", "Látigo del ego (UA)"], "spell-tashas-mind-whip": ["El \"Mind Whip\" de Tasha", "Latigazo mental de Tasha"], "spell-aganazzars-scorcher": ["El \"Scorcher\" de Aganazzar", "Abrasador de Aganazzar"], "spell-icingdeath-s-frost": ["Escarcha de Icingdeath (versión para usuarios avanzados)", "Escarcha de Icingdeath (UA)"], "spell-house-of-cards-ua": ["House of Cards (versión para usuarios en Argentina) (UA)", "Castillo de naipes (UA)"], "spell-snillocs-snowball-swarm": ["La \"Bandada de Bolas de Nieve\" de Snilloc", "Enjambre de bolas de nieve de Snilloc"], "spell-nathairs-mischief-ua": ["Las Travesuras de Nathair (versión para Ucrania) (UA)", "Travesuras de Nathair (UA)"], "spell-melfs-minute-meteors": ["Los \"Melf's Minute Meteors\"", "Meteoritos de Melf"], "spell-puppet": ["Marioneta (Ucrania)", "Marioneta (UA)"], "feat-acrobat": ["Acrobat (versión para usuarios de Windows)", "Acróbata (UA)"], "feat-knight-of-the-rose-ua": ["Caballero de la Rosa (versión para Ucrania) (UA)", "Caballero de la Rosa (UA)"], "feat-gourmand": ["Gourmand (Ucrania)", "Gourmet (UA)"], "feat-tower-of-iron-will": ["Torre de Voluntad de Hierro (versión para Ucrania)", "Torre de voluntad de hierro (UA)"], "wondrous-items-dawnbringer": ["\"Amanecer\" (puede referirse a una persona que trae el amanecer, o a algo relacionado con el amanecer)", "Portadora del Alba"], "wondrous-items-rhythm-makers-drum": ["\"Rhythm Maker's Drum\" (o \"La batería de Rhythm Maker\")", "Tambor del creador de ritmos"], "wondrous-items-two-birds-sling": ["Banda para el pelo \"Two-Birds\"", "Honda de dos pájaros"], "wondrous-items-alchemy-jug": ["Jarra \"Alchemy\"", "Jarra de alquimia"], "wondrous-items-alchemy-jug-blue": ["Jarra \"Alchemy\" (azul)", "Jarra de alquimia (azul)"], "wondrous-items-alchemy-jug-orange": ["Jarra \"Alchemy\" (naranja)", "Jarra de alquimia (naranja)"], "siege-equipment-boilerdrak": ["No puedo proporcionar una traducción sin contexto. \"Boilerdrak\" podría ser una palabra inventada, un nombre propio, o un término técnico. Para traducirlo correc", "Boilerdrak"], "lineage-hadozee-ua": ["Hadozee (Ucrania) (UA)", "Hadozee (UA)"], "lineage-kender-ua-revised": ["Kender (versión revisada, Ucrania)", "Kender (UA revisada)"], "lineage-revenant-ua": ["Revenant (Ucrania) (UA)", "Renacido (UA)"], "lineage-viashino-ua": ["Viashino (Ucrania) (UA)", "Viashino (UA)"], "background-urchin": ["Antecedentes: \"Urchin\" (esta palabra puede tener diferentes significados dependiendo del contexto, por lo que se requiere más información para una traducción pr", "Niño de la calle"]};
+    // Nombres visibles revisados a mano (el id y la ruta no cambian). Trasfondos: sin el prefijo
+    // «Antecedentes:» o «Contexto:» que dejó la traducción, y los nombres que quedaron sin traducir o
+    // mal traducidos (Courtier no es «Agente de colocación»: es «Cortesano»).
+    const NOMBRE_FICHA = {
+        'background-sage': 'Sabio', 'background-courtier': 'Cortesano', 'background-initiate': 'Iniciado', 'background-outlander': 'Forastero',
+        'background-fisher': 'Pescador', 'background-vizier': 'Visir', 'background-gambler': 'Apostador',
+        'background-sword-coast-heroic-chronicle': 'Crónica heroica de la Costa de la Espada', 'background-wildemount-heroic-chronicle': 'Crónica heroica de Wildemount',
+        'background-optional-features': 'Rasgos de trasfondo opcionales',
+        'wondrous-items': 'Objetos maravillosos',
+    };
+    const sinPrefijo = (cat, n) => (cat === 'trasfondos' ? String(n || '').replace(/^\s*(antecedentes?|contexto|trasfondos?|background)\s*:\s*/i, '') : n);
     function corregir(e) {
-        const par = e && correcciones[e.id];
-        return par && e.n === par[0] ? {...e,n:par[1]} : e;
+        if (!e) return e;
+        const par = correcciones[e.id];
+        let n = par && e.n === par[0] ? par[1] : e.n;
+        n = NOMBRE_FICHA[e.id] || sinPrefijo(e.cat, n);
+        const en = sinPrefijo(e.cat, e.en);
+        return n === e.n && en === e.en ? e : { ...e, n, en };
     }
     let listaCargada = null;
     function cargarPrivadas(forzar = false) {
@@ -1146,7 +1368,7 @@
             .sort((a, b) => orden.compare(a.n, b.n));
         if (!xs.length) return '';
         const grupos = [...new Set(xs.map(grupoFicha))].sort((a, b) => prioridad(cat, a) - prioridad(cat, b) || orden.compare(a, b));
-        return `<section class="wd-indice wd-biblio" id="biblioteca-${cat}"><h2>Más en la Biblioteca del gremio <small>${xs.length}</small></h2>
+        return `<section class="wd-indice wd-biblio" id="biblioteca-${cat}"><h2>${esc(({ conjuros: 'Más conjuros', objetos: 'Más objetos' })[cat] || `Más ${CAT[cat].n.toLowerCase()}`)} <small>${xs.length}</small></h2>
             ${grupos.map((g) => { const ys = xs.filter((e) => grupoFicha(e) === g); return `<div class="wd-grupo"><h3>${esc(g)} <small>${ys.length}</small></h3><ul>${ys.map((e) => `<li><a href="#/p/${cat}/${esc(e.id)}">${esc(e.n)}</a>${e.en && e.en !== e.n ? ` <small lang="en">${esc(e.en)}</small>` : ''}${boot.admin && !e.compartida ? ' · Solo DM' : ''}</li>`).join('')}</ul></div>`; }).join('')}
         </section>`;
     }
@@ -1274,7 +1496,17 @@
     async function padreDeFicha(cat, id) {
         if (cat !== 'clases') return null;
         const d = await cargar('clases').catch(() => null);
-        const c = d && [...d.srd, ...d.fuera].find((x) => (x.otras || []).some((o) => o.id === id));
+        if (!d) return null;
+        const todas = [...d.srd, ...d.fuera];
+        // Ficha de un rasgo (Infusiones, Maldiciones de sangre…): vuelve a ese rasgo de su clase.
+        if (FICHA_DE_RASGO[id]) {
+            const c = d.fuera.find((x) => id.startsWith(`${idFuera(x)}-`));
+            if (c) {
+                const volver = `#/clases/${idFuera(c)}/r-${ancla(FICHA_DE_RASGO[id])}`;
+                return { clase: null, rasgoDe: c, volver, migas: [['Clases', '#/clases'], [c.n, volver]] };
+            }
+        }
+        const c = todas.find((x) => (x.otras || []).some((o) => o.id === id && !NO_SUBCLASE.has(id))) || todas.find((x) => subclasesExtra(x).some((o) => o.id === id));
         if (!c) return null;
         const esSrd = d.srd.includes(c);
         const volver = `#/clases/${esSrd ? c.id : idFuera(c)}/otras-subclases`;
@@ -1282,6 +1514,45 @@
         return { clase: c, srd, volver, migas: [['Clases', '#/clases'], [c.n, volver]] };
     }
 
+    // Migas de una ficha sin clase: su categoría. La ficha de la biblioteca de una clase del SRD
+    // (Warlock…) cuelga de esa clase; la de una clase de la biblioteca (Escriba rúnico), de Clases.
+    async function migasDeFicha(cat, e) {
+        if (cat === 'varios') return [['Varios', '#/varios']];
+        if (cat === 'clases' && e) {
+            const d = await cargar('clases').catch(() => null);
+            const c = d && d.srd.find((x) => clavEn(x.en) === clavEn(e.en));
+            if (c) return [['Clases', '#/clases'], [c.n, `#/clases/${c.id}`]];
+        }
+        return [[CAT[cat].n, `#/${cat}`]];
+    }
+    // Línea de cabecera de una ficha bajo llave (Místico): el candado se ve siempre.
+    function llaveDeFicha(cat, id) {
+        const k = cat === 'clases' && Object.keys(LLAVES).find((x) => id === x || String(id).startsWith(`${x}-`));
+        if (!k) return '';
+        return `${CANDADO} Bajo llave${boot.admin ? ' · los jugadores necesitan tu permiso' : ' · tienes permiso del DM'} · `;
+    }
+    // Páginas índice (Objetos maravillosos, Venenos, Equipo de asedio…): cada nombre de su lista o
+    // tabla abre la ficha propia del objeto («wondrous-items-alchemy-jug»). Se reconoce por el texto
+    // original (inglés), que tiene las mismas filas en el mismo orden que el traducido.
+    function enlazarHijas(art, cat, id) {
+        if (!art) return;
+        const clave = (t) => norm(t).replace(/[^a-z0-9]+/g, ' ').trim();
+        const hijas = new Map([...privadas.values()].filter((h) => h.cat === cat && h.id.startsWith(`${id}-`)).map((h) => [clave(h.en), h]));
+        if (!hijas.size) return;
+        const es = art.querySelector(':scope > .wd-texto'), en = art.querySelector('.wd-original .wd-texto');
+        if (!es || !en) return;
+        const pares = (sel) => { const a = [...es.querySelectorAll(sel)], b = [...en.querySelectorAll(sel)]; return a.length === b.length ? a.map((x, i) => [x, b[i]]) : []; };
+        const enlazar = (dest, orig) => {
+            const h = hijas.get(clave(orig.textContent)) || hijas.get(clave(orig.textContent.replace(/\s*\([^)]*\)\s*$/, '')));
+            if (!h || dest.querySelector('a')) return;
+            const a = document.createElement('a');
+            a.href = `#/p/${cat}/${h.id}`;
+            a.append(...dest.childNodes);
+            dest.append(a);
+        };
+        pares('li').forEach(([d, o]) => enlazar(d, o));
+        pares('tbody tr').forEach(([d, o]) => { if (d.cells[0] && o.cells[0]) enlazar(d.cells[0], o.cells[0]); });
+    }
     // Aviso para leer la biblioteca sin sesión: lleva a iniciar sesión y vuelve a esta misma página.
     function avisoSesion() {
         const volver = encodeURIComponent(location.pathname + location.hash);
@@ -1317,7 +1588,8 @@
         const nombre = e ? e.n : ref ? ref.n : 'Nueva entrada';
         titulo(nombre);
         const padre = e && !editar ? await padreDeFicha(cat, e.id) : null;
-        const volver = padre ? padre.migas : [[cat === 'varios' ? 'Varios' : `Biblioteca · ${CAT[cat].n}`, cat === 'varios' ? '#/varios' : '#/biblioteca/' + cat]];
+        // La ficha cuelga de su categoría (Inicio › Razas y linajes › Aarakocra); una subclase, de su clase.
+        const volver = padre ? padre.migas : await migasDeFicha(cat, e);
         if (e && !editar) {
             // Una subclase se titula sin el prefijo de su clase («Embaucador Arcano», no «Pícaro: …»).
             const nombreFicha = padre && padre.clase ? sinClase(e.n) : e.n;
@@ -1328,7 +1600,7 @@
             const texto = e.libro ? e.traduccion.replace(/^((?:\s*\n)*(?:[^\n]*\n+){0,2}?)Fuente:[^\n]*\n*/, '$1') : e.traduccion;
             $vista.innerHTML = `${migas([...volver, [nombreFicha]])}
                 <article class="wd-ficha">
-                    ${cabFicha(cat, nombreFicha, enFicha, `${padre && padre.clase ? `Subclase de ${esc(padre.clase.n)} · ` : ''}${fuente}${boot.admin && !e.compartida ? ' · <span class="wd-tag">Solo DM</span>' : ''}`)}
+                    ${cabFicha(cat, nombreFicha, enFicha, `${llaveDeFicha(cat, e.id)}${padre && padre.clase ? `Subclase de ${esc(padre.clase.n)} · ` : ''}${fuente}${boot.admin && !e.compartida ? ' · <span class="wd-tag">Solo DM</span>' : ''}`)}
                     ${texto.trim() ? `<div class="wd-texto">${formato(texto)}</div>` : '<p class="wd-vacio">Aún no hay traducción.</p>'}
                     ${e.original.trim() ? `<details class="wd-original"${e.traduccion.trim() ? '' : ' open'}><summary>Texto original (inglés)</summary><div class="wd-texto" lang="en">${formato(e.original)}</div></details>` : ''}
                     ${boot.admin && e.notas?.trim() ? `<aside class="wd-notas"><strong>Notas del DM</strong><div class="wd-texto">${formato(e.notas)}</div></aside>` : ''}
@@ -1339,6 +1611,7 @@
                     ${padre && padre.clase ? pieSubclase(padre.clase, padre.srd, e.id, padre.volver)
                         : `<nav class="wd-sub-pie" aria-label="Volver"><a class="wd-btn wd-sub-volver" href="${esc(volver[volver.length - 1][1])}"><span aria-hidden="true">‹</span> Volver a ${esc(volver[volver.length - 1][0])}</a></nav>`}
                 </article>`;
+            enlazarHijas($vista.querySelector('article.wd-ficha'), cat, e.id);
             if (!boot.admin) return;
             document.getElementById('g-acceso').onclick=async()=>{
                 if(!confirm(e.compartida?'¿Ocultar esta ficha a los jugadores?':'¿Compartir esta ficha con jugadores? Las notas del DM quedan privadas.'))return;
@@ -1425,7 +1698,8 @@
             const extra = cat === 'clases' ? d.srd.flatMap((c) => c.otras).concat(d.fuera.filter((c) => boot.admin || !bajoLlave(c)).flatMap((c) => c.otras)) : (d.indice || []).concat(d.raciales || []);
             extra.forEach((x) => { if(privadas.has(cat+"/"+x.id))return; if (norm(x.n).includes(t) || norm(x.en).includes(t)) res.push({ cat, x, p: 3, ext: true }); });
         });
-        privadas.forEach((e) => { if (norm(e.n).includes(t) || norm(e.en).includes(t)) res.push({ cat: e.cat, x: e, p: 1, priv: true }); });
+        const oficiales = new Set(res.filter((r) => !r.ext).map((r) => `${r.cat}/${clavEn(r.x.en)}`));
+        privadas.forEach((e) => { if ((norm(e.n).includes(t) || norm(e.en).includes(t)) && !oficiales.has(`${e.cat}/${clavEn(e.en)}`)) res.push({ cat: e.cat, x: e, p: 1, priv: true }); });
         res.sort((a, b) => a.p - b.p || (motor ? 0 : a.x.n.localeCompare(b.x.n, 'es')));
         const top = res.slice(0, 80);
         // Encabezados dentro de los textos (reglas, rasgos de clase, rasgos de monstruos…).
@@ -1437,9 +1711,9 @@
                 <span class="wd-tag">${esc(CAT[cat] ? CAT[cat].n : cat)}</span>${esOpcional(cat, id) || /^variante\b/i.test(tit) ? ` ${OPCIONAL}` : ''} <small>en ${esc(padre)}</small></li>`).join('')}</ul>` : '';
         $vista.innerHTML = `${cab}
             ${top.length ? `<p class="wd-cuenta"><strong>${res.length}</strong> ${res.length === 1 ? 'resultado' : 'resultados'}${res.length > 80 ? ' (se muestran 80)' : ''}</p><ul class="wd-resultados">${top.map(({ cat, x, ext, priv }) => priv
-                ? `<li><a href="#/p/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · gremio</span></li>`
+                ? `<li><a href="#/p/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)}</span>${llaveDeFicha(cat, x.id) ? CANDADO : ''}</li>`
                 : ext && x.id
-                ? `<li><a href="${esc(fichaLocal(cat, x.id))}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)} · gremio</span></li>`
+                ? `<li><a href="${esc(fichaLocal(cat, x.id))}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)}</span></li>`
                 : ext
                 ? `<li><span class="wd-sin-ficha">${esc(x.n)}</span> <span class="wd-tag">${esc(CAT[cat].n)}</span></li>`
                 : `<li><a href="#/${cat}/${esc(x.id)}">${esc(x.n)}</a> <span class="wd-tag">${esc(CAT[cat].n)}</span>${esOpcional(cat, x.id) ? ` ${OPCIONAL}` : ''}${x.nivel !== undefined ? ` <small>${esc(NIVEL(x.nivel))}</small>` : ''}${x.rareza ? ` <small>${esc(x.rareza)}</small>` : ''}${x.vd !== undefined ? ` <small>VD ${esc(x.vd)} · ${esc(x.tipo)}</small>` : ''}</li>`).join('')}</ul>`
@@ -1593,8 +1867,52 @@
             error('No pude abrir esta parte del compendio. Revisa tu conexión e inténtalo de nuevo.');
         }
         ultimaVista = vista;
+        enlaceBusqueda();
+        if (restaurarPosicion()) return;
         if (cat === 'buscar') return;
         if (!(conMarca && irAncla(marca))) window.scrollTo(0, 0);
+    }
+    /* -------------------------------------------------------------- volver al mismo lugar
+       Al salir de una página se guarda su posición (y los filtros de las listas) en la sesión del
+       navegador. Al volver de una ficha a su lista (migas, «Volver a…» o el botón Atrás), la lista
+       se abre con la misma búsqueda, los mismos filtros y en la misma posición. Si la ficha se abrió
+       desde la búsqueda global, muestra además «Volver a los resultados». */
+    const leerSesion = (k, def) => { try { return JSON.parse(sessionStorage.getItem(k)) ?? def; } catch { return def; } };
+    const guardarSesion = (k, v) => { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* modo privado */ } };
+    const posiciones = leerSesion('wd-posiciones', {});
+    const filtrosGuardados = leerSesion('wd-filtros', {});
+    Object.assign(filtroConj, filtrosGuardados.conjuros || {});
+    Object.assign(filtroObj, filtrosGuardados.objetos || {});
+    Object.assign(filtroCat, filtrosGuardados.catalogo || {});
+    const vistaDe = (h) => (h || '#/').split('/').slice(0, 3).join('/');
+    // Categoría de la que cuelga una dirección: «#/p/razas/x» y «#/razas/x» → razas.
+    const catDe = (h) => { const p = (h || '#/').split('/'); return p[1] === 'p' ? p[2] : p[1]; };
+    const esLista = (h) => { const p = (h || '#/').split('/'); return (CAT[p[1]] && !p[2]) || p[1] === 'buscar' || p[1] === 'biblioteca'; };
+    let hashAnterior = '';
+    window.addEventListener('hashchange', (ev) => {
+        const viejo = new URL(ev.oldURL).hash || '#/';
+        hashAnterior = viejo;
+        posiciones[viejo] = Math.round(window.scrollY);
+        guardarSesion('wd-posiciones', posiciones);
+        guardarSesion('wd-filtros', { conjuros: filtroConj, objetos: filtroObj, catalogo: filtroCat });
+        const bus = leerSesion('wd-desde-busqueda', null);
+        if (viejo.startsWith('#/buscar/') && !esLista(location.hash)) guardarSesion('wd-desde-busqueda', { busqueda: viejo, destino: vistaDe(location.hash) });
+        else if (bus && vistaDe(location.hash) !== bus.destino && location.hash !== bus.busqueda) guardarSesion('wd-desde-busqueda', null);
+    });
+    // Tras pintar la vista: ¿se vuelve de una ficha a su lista? Entonces, a la posición de antes.
+    function restaurarPosicion() {
+        const h = location.hash || '#/';
+        if (!esLista(h) || !hashAnterior || esLista(hashAnterior) || posiciones[h] == null) return false;
+        if (!h.startsWith('#/buscar/') && !h.startsWith('#/biblioteca') && catDe(hashAnterior) !== catDe(h)) return false;
+        window.scrollTo(0, posiciones[h]);
+        return true;
+    }
+    function enlaceBusqueda() {
+        const bus = leerSesion('wd-desde-busqueda', null);
+        const ruta = $vista.querySelector('.wd-ruta');
+        if (!bus || !ruta || vistaDe(location.hash) !== bus.destino) return;
+        const q = decodeURIComponent(bus.busqueda.split('/').slice(2).join('/'));
+        ruta.insertAdjacentHTML('beforeend', `<a class="wd-desde-busqueda" href="${esc(bus.busqueda)}"><span aria-hidden="true">‹</span> Volver a los resultados de «${esc(q)}»</a>`);
     }
     window.addEventListener('hashchange', router);
 
