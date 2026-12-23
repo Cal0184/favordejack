@@ -351,6 +351,11 @@ def clases():
         else:
             req = {'alguna': {CAR_EN[o['ability_score']['index']]: o['minimum_score']
                               for o in mc['prerequisite_options']['from']['options']}}
+        req['competencias'] = lista_competencias(x['index'] for x in mc.get('proficiencies', []))
+        req['elige'] = [eleccion_competencias(pc) for pc in mc.get('proficiency_choices', [])]
+        if c['index'] == 'bard':  # «una habilidad cualquiera»
+            req['elige'] = [{'tipo': 'habilidad', 'elige': 1, 'de': [h[0] for h in HABILIDADES]}] + \
+                [e for e in req['elige'] if e['tipo'] != 'habilidad']
         rasgos = rasgos_por_nivel(ce)
         tabla = {}
         for n in range(1, 21):
