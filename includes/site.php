@@ -23,6 +23,7 @@ function favor_nav_items(): array
         'archivos' => ['Archivos', 'archivosdelgremio/', 'folder'],
         'inventario' => ['Inventario', 'inventario/', 'bag'],
         'armeria' => ['Armas y Armaduras', 'armeria/', 'swords'],
+        'wikidot' => ['Wikidot', 'wikidot/', 'book'],
         'misiones' => ['Misiones', 'tablon/', 'board'],
         'dados' => ['Dados', 'rolldice/', 'die'],
         'mapa' => ['Mapa y tiendas', 'mapa/', 'map'],
@@ -62,6 +63,7 @@ function favor_page_context(): array
         'archivosdelgremio/importar-ficha.php' => ['archivos', $files, 'gremio'],
         'inventario/index.php' => ['inventario', $hub, 'bosque'],
         'armeria/index.php' => ['armeria', $hub, 'gremio'],
+        'wikidot/index.php' => ['wikidot', $hub, 'gremio'],
         'rolldice/index.php' => ['dados', $hub, 'gremio'],
         'tablon/index.php' => ['misiones', $hub, 'gremio'],
         'mapa/index.php' => ['mapa', $hub, 'gremio'],
@@ -139,7 +141,33 @@ function favor_head(string $title = '', string $description = ''): void
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=EB+Garamond:wght@400;600&display=swap">
 <link rel="stylesheet" href="<?= favor_h(favor_static('assets/favor-ui.css')) ?>">
 <script src="<?= favor_h(favor_static('assets/favor-ui.js')) ?>" defer></script>
+<?= favor_consulta_tags() ?>
 <?php
+}
+
+/**
+ * Consulta rápida de la Wikidot en todas las páginas: fichas emergentes de conjuros,
+ * objetos, estados y monstruos, y el buscador Ctrl + K (wikidot/assets/consulta.js).
+ * Si la Wikidot no está en el servidor no se añade nada. Las direcciones de los datos
+ * llevan la fecha de cada archivo, igual que wd_datos_url(), para que el navegador
+ * reutilice lo que ya bajó en la Wikidot.
+ */
+function favor_consulta_tags(): string
+{
+    $raiz = dirname(__DIR__) . '/wikidot';
+    if (!is_file($raiz . '/assets/consulta.js') || !is_file($raiz . '/data/indice.json')) {
+        return '';
+    }
+    $versiones = [];
+    foreach (['indice', 'conjuros', 'objetos', 'monstruos', 'reglas', 'clases', 'razas', 'trasfondos', 'dotes'] as $nombre) {
+        $archivo = $raiz . '/data/' . $nombre . '.json';
+        if (is_file($archivo)) {
+            $versiones[$nombre] = (int)filemtime($archivo);
+        }
+    }
+    $cfg = (string)json_encode(['base' => favor_base_path(), 'v' => $versiones], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    return '<link rel="stylesheet" href="' . favor_h(favor_static('wikidot/assets/consulta.css')) . "\">\n"
+        . '<script src="' . favor_h(favor_static('wikidot/assets/consulta.js')) . '" data-consulta="' . favor_h($cfg) . "\" defer></script>\n";
 }
 
 function favor_nav_icon(string $name): string
@@ -151,6 +179,7 @@ function favor_nav_icon(string $name): string
         'bag' => '<path d="M8 8V6a4 4 0 0 1 8 0v2"/><path d="M5 8h14l1.5 13h-17z"/>',
         'die' => '<path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
         'map' => '<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+        'book' => '<path d="M12 6c-2-2-5-2.5-9-2v14c4-.5 7 0 9 2 2-2 5-2.5 9-2V4c-4-.5-7 0-9 2Z"/><path d="M12 6v14"/>',
         'scales' => '<path d="M12 3v18M7 21h10M5 7h14"/><path d="m5 7-3 6h6zM19 7l-3 6h6z"/>',
         'hourglass' => '<path d="M6 3h12M6 21h12M7 3c0 5 3 7 5 9-2 2-5 4-5 9M17 3c0 5-3 7-5 9 2 2 5 4 5 9"/>',
         'board' => '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M7 8h5v6H7zM14 9h4v8h-4z"/>',

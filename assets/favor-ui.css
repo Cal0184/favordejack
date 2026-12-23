@@ -82,6 +82,9 @@
 .favor-sheet-close{width:100%;margin-top:8px}
 @keyframes favor-sheet-in{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 
+@media (max-width:1499px){
+    .favor-menu a{padding:0 7px;font-size:14px}
+}
 @media (max-width:1099px){
     .favor-menu{display:none}
     .favor-account{margin-left:auto}

@@ -29,3 +29,4 @@ tiendas/emporio/data/huellas-pares.json
 tiendas/emporio/data/pedidos.json
 tiendas/emporio/data/duplicados.json
 tiendas/emporio/data/retirados/
+wikidot/privado/

@@ -1,0 +1,358 @@
+"""Diccionarios del constructor del Wikidot (inglés → español, nombres oficiales cuando existen)."""
+import re
+
+CLASES = {
+    'Barbarian': 'Bárbaro', 'Bard': 'Bardo', 'Cleric': 'Clérigo', 'Druid': 'Druida', 'Fighter': 'Guerrero',
+    'Monk': 'Monje', 'Paladin': 'Paladín', 'Ranger': 'Explorador', 'Rogue': 'Pícaro', 'Sorcerer': 'Hechicero',
+    'Warlock': 'Brujo', 'Wizard': 'Mago',
+}
+# Clases que la wiki tiene pero el SRD no (solo índice).
+CLASES_FUERA = {'Artificer': 'Artífice', 'Blood': 'Cazador de sangre'}
+
+ESCUELAS = {
+    'Abjuration': 'Abjuración', 'Conjuration': 'Conjuración', 'Divination': 'Adivinación',
+    'Enchantment': 'Encantamiento', 'Evocation': 'Evocación', 'Illusion': 'Ilusión',
+    'Necromancy': 'Nigromancia', 'Transmutation': 'Transmutación',
+}
+
+RAREZAS = {
+    'Common': 'Común', 'Uncommon': 'Poco común', 'Rare': 'Raro', 'Very Rare': 'Muy raro',
+    'Legendary': 'Legendario', 'Artifact': 'Artefacto', 'Varies': 'Variable',
+}
+
+TIPOS_OBJETO = {
+    'Wondrous Items': 'Objeto maravilloso', 'Potion': 'Poción', 'Ring': 'Anillo', 'Weapon': 'Arma',
+    'Armor': 'Armadura', 'Wand': 'Varita', 'Staff': 'Bastón', 'Scroll': 'Pergamino', 'Rod': 'Cetro',
+    'Ammunition': 'Munición',
+}
+
+# Objetos mágicos «familia» (p. ej. Lengua de fuego): nombre en español y variante de la que se toma el texto.
+OBJETOS_PADRE = {
+    'Adamantine Armor': ('Armadura adamantina', 'Adamantine Plate Armor'),
+    'Ammunition, +1, +2, or +3': ('Munición +1, +2 o +3', 'Arrow +1'),
+    'Armor, +1, +2, or +3': ('Armadura +1, +2 o +3', 'Plate Armor +1'),
+    'Armor of Resistance': ('Armadura de resistencia', 'Chain Mail Armor of Resistance'),
+    'Bag of Tricks': ('Bolsa de trucos', 'Bag of Tricks (Grey)'),
+    'Belt of Giant Strength': ('Cinturón de fuerza de gigante', 'Belt of Hill Giant Strength'),
+    'Berserker Axe': ('Hacha berserker', 'Berserker Battleaxe'),
+    'Dancing Sword': ('Espada danzarina', 'Dancing Longsword'),
+    'Defender': ('Defensora', 'Defender Longsword'),
+    'Dragon Slayer': ('Matadragones', 'Dragon Slayer Longsword'),
+    'Elemental Gem': ('Gema elemental', 'Elemental Gem of Air'),
+    'Feather Token': ('Ficha de pluma', 'Feather Token Anchor'),
+    'Figurine of Wondrous Power': ('Estatuilla de poder maravilloso', 'Figurine of Wondrous Power Bronze Griffon'),
+    'Flame Tongue': ('Lengua de fuego', 'Flame Tongue Longsword'),
+    'Frost Brand': ('Hierro de escarcha', 'Frost Brand Longsword'),
+    'Giant Slayer': ('Matagigantes', 'Giant Slayer Greatsword'),
+    'Glamoured Studded Leather Armor': ('Cuero tachonado encantado', 'Glamoured Studded Leather'),
+    'Holy Avenger': ('Vengadora sagrada', 'Holy Avenger Longsword'),
+    'Horn of Valhalla': ('Cuerno del Valhalla', 'Bronze Horn of Valhalla'),
+    'Ioun Stone': ('Piedra Ioun', 'Ioun Stone of Absorption'),
+    'Luck Blade': ('Filo de la fortuna', 'Luck Blade Longsword'),
+    'Mithral Armor': ('Armadura de mithral', 'Mithral Plate Armor'),
+    'Nine Lives Stealer': ('Ladrona de nueve vidas', 'Nine Lives Stealer Longsword'),
+    'Potion of Giant Strength': ('Poción de fuerza de gigante', 'Potion of Hill Giant Strength'),
+    'Potion of Resistance': ('Poción de resistencia', 'Potion of Fire Resistance'),
+    'Ring of Elemental Command': ('Anillo de comandar elementales', 'Ring of Air Elemental Command'),
+    'Ring of Resistance': ('Anillo de resistencia', 'Ring of Fire Resistance'),
+    'Spell Scroll': ('Pergamino de conjuro', 'Spell Scroll 1st Level'),
+    'Sword of Life Stealing': ('Espada ladrona de vida', 'Longsword of Life Stealing'),
+    'Sword of Sharpness': ('Espada de hoja afilada', 'Longsword of Sharpness'),
+    'Sword of Wounding': ('Espada hiriente', 'Longsword of Wounding'),
+    'Vicious Weapon': ('Arma feroz', 'Vicious Longsword'),
+    'Vorpal Sword': ('Espada vorpal', 'Vorpal Longsword'),
+    'Wand of the War Mage, +1, +2, or +3': ('Varita del mago de guerra +1, +2 o +3', 'Wand of the War Mage +1'),
+    'Weapon, +1, +2, or +3': ('Arma +1, +2 o +3', 'Longsword +1'),
+}
+
+SUBCLASES_SRD = {
+    'Barbarian': 'Senda del Berserker', 'Bard': 'Colegio del Conocimiento', 'Cleric': 'Dominio de la Vida',
+    'Druid': 'Círculo de la Tierra', 'Fighter': 'Campeón', 'Monk': 'Camino de la Mano Abierta',
+    'Paladin': 'Juramento de Devoción', 'Ranger': 'Cazador', 'Rogue': 'Ladrón',
+    'Sorcerer': 'Linaje Dracónico', 'Warlock': 'El Infernal', 'Wizard': 'Escuela de Evocación',
+}
+
+# Raza → (nombre, subrazas del SRD)
+RAZAS = {
+    'Dwarf': ('Enano', ['Hill Dwarf']), 'Elf': ('Elfo', ['High Elf']), 'Halfling': ('Mediano', ['Lightfoot Halfling']),
+    'Human': ('Humano', []), 'Dragonborn': ('Dracónido', []), 'Gnome': ('Gnomo', ['Rock Gnome']),
+    'Half-Elf': ('Semielfo', []), 'Half-Orc': ('Semiorco', []), 'Tiefling': ('Tiefling', []),
+}
+
+# Capítulo de reglas (clave inglesa del SRD) → grupo en el que se muestra.
+_R = {
+    'Personaje': ['01. Beyond 1st Level', '02. Races', '03. Classes', '04. Personality and Background', 'Alignment',
+                  'Languages', 'Inspiration', 'Backgrounds', '06. Customization Options', 'Multiclassing', 'Feats'],
+    'Características': ['07. Using Ability Scores', 'Ability Scores and Modifiers', 'Advantage and Disadvantage',
+                        'Proficiency Bonus', 'Ability Checks', 'Using Each Ability', 'Saving Throws'],
+    'Equipo': ['05. Equipment', 'Armor', 'Weapons', 'Adventuring Gear', 'Tools', 'Mounts and Vehicles', 'Trade Goods',
+               'Expenses', 'Selling Treasure'],
+    'Aventura': ['08. Adventuring', 'Time', 'Movement', 'The Environment', 'Resting', 'Between Adventures'],
+    'Combate': ['09. Combat', 'The Order of Combat', 'Movement and Position', 'Actions in Combat', 'Making an Attack',
+                'Cover', 'Damage and Healing', 'Mounted Combat', 'Underwater Combat'],
+    'Magia': ['10. Spellcasting', 'What Is a Spell?', 'Casting a Spell', 'Concentration', 'Spell Descriptions',
+              'Bard Spells', 'Cleric Spells', 'Druid Spells', 'Paladin Spells', 'Ranger Spells', 'Sorcerer Spells',
+              'Warlock Spells', 'Wizard Spells'],
+    'Condiciones': ['Appendix PH-A: Conditions', 'Blinded', 'Charmed', 'Deafened', 'Exhaustion', 'Frightened', 'Grappled',
+                    'Incapacitated', 'Invisible', 'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained',
+                    'Stunned', 'Unconscious'],
+    'Sentidos y movimiento': ['Blindsight', 'Darkvision', 'Tremorsense', 'Truesight', 'Burrow', 'Climb', 'Fly', 'Swim'],
+    'Para el DM': ['11. DM Tools', 'Diseases', 'Madness', 'Objects', 'Poisons', 'Traps', 'Magic Items',
+                   'Magic Items A-Z', 'Monsters', 'A. Appendices', 'Appendix PH-B: Fantasy-Historical Pantheons',
+                   'Appendix PH-C: The Planes of Existence', 'Appendix MM-A: Miscellaneous Creatures',
+                   'Appendix MM-B: Nonplayer Characters'],
+}
+REGLAS_GRUPOS = {k: g for g, ks in _R.items() for k in ks}
+
+# --------------------------------------------------------------------------- nombres del índice
+
+INDICE = {
+    # Linajes
+    'Aarakocra': 'Aarakocra', 'Aasimar': 'Aasimar', 'Bugbear': 'Osgo', 'Centaur': 'Centauro',
+    'Changeling': 'Cambiante', 'Deep Gnome': 'Gnomo de las profundidades', 'Dragonborn': 'Dracónido',
+    'Duergar': 'Duergar', 'Dwarf': 'Enano', 'Eladrin': 'Eladrín', 'Elf': 'Elfo', 'Fairy': 'Hada',
+    'Firbolg': 'Firbolg', 'Genasi (Air)': 'Genasi (aire)', 'Genasi (Earth)': 'Genasi (tierra)',
+    'Genasi (Fire)': 'Genasi (fuego)', 'Genasi (Water)': 'Genasi (agua)', 'Githyanki': 'Githyanki',
+    'Githzerai': 'Githzerai', 'Gnome': 'Gnomo', 'Goblin': 'Trasgo', 'Goliath': 'Goliat', 'Grung': 'Grung',
+    'Half-Elf': 'Semielfo', 'Half-Orc': 'Semiorco', 'Halfling': 'Mediano', 'Harengon': 'Harengon',
+    'Hobgoblin': 'Hobgoblin', 'Human': 'Humano', 'Kenku': 'Kenku', 'Kobold': 'Kobold', 'Lizardfolk': 'Hombre lagarto',
+    'Locathah': 'Locathah', 'Minotaur': 'Minotauro', 'Orc': 'Orco', 'Owlin': 'Búhoide', 'Satyr': 'Sátiro',
+    'Sea Elf': 'Elfo marino', 'Shadar-Kai': 'Shadar-kai', 'Shifter': 'Cambiaformas', 'Tabaxi': 'Tabaxi',
+    'Tiefling': 'Tiefling', 'Tortle': 'Tortle', 'Triton': 'Tritón', 'Verdan': 'Verdan', 'Yuan-Ti': 'Yuan-ti',
+    'Common': 'Comunes', 'Exotic': 'Exóticos', 'Monstrous': 'Monstruosos', 'Setting Specific': 'De ambientación',
+    'Custom': 'Personalizado', 'Eberron': 'Eberron', 'Ravenloft': 'Ravenloft', 'Theros': 'Theros',
+    # Trasfondos
+    'Acolyte': 'Acólito', 'Anthropologist': 'Antropólogo', 'Archaeologist': 'Arqueólogo', 'Athlete': 'Atleta',
+    'Charlatan': 'Charlatán', 'City Watch': 'Guardia de la ciudad', 'Clan Crafter': 'Artesano del clan',
+    'Cloistered Scholar': 'Erudito enclaustrado', 'Courtier': 'Cortesano', 'Criminal': 'Criminal',
+    'Entertainer': 'Artista', 'Faceless': 'Sin rostro', 'Faction Agent': 'Agente de facción',
+    'Far Traveler': 'Viajero lejano', 'Feylost': 'Perdido en las hadas', 'Fisher': 'Pescador',
+    'Folk Hero': 'Héroe del pueblo', 'Giant Foundling': 'Expósito de gigantes', 'Gladiator': 'Gladiador',
+    'Guild Artisan': 'Artesano gremial', 'Guild Merchant': 'Mercader gremial', 'Haunted One': 'Atormentado',
+    'Hermit': 'Ermitaño', 'House Agent': 'Agente de casa', 'Inheritor': 'Heredero',
+    'Investigator (SCAG)': 'Investigador (SCAG)', 'Investigator (VRGR)': 'Investigador (VRGR)', 'Knight': 'Caballero',
+    'Knight of the Order': 'Caballero de la orden', 'Marine': 'Infante de marina',
+    'Mercenary Veteran': 'Mercenario veterano', 'Noble': 'Noble', 'Outlander': 'Forastero', 'Pirate': 'Pirata',
+    'Rewarded': 'Recompensado', 'Ruined': 'Arruinado', 'Rune Carver': 'Tallador de runas', 'Sage': 'Sabio',
+    'Sailor': 'Marinero', 'Shipwright': 'Carpintero naval', 'Smuggler': 'Contrabandista', 'Soldier': 'Soldado',
+    'Spy': 'Espía', 'Urban Bounty Hunter': 'Cazarrecompensas urbano', 'Urchin': 'Huérfano',
+    'Uthgardt Tribe Member': 'Miembro de tribu uthgardt', 'Waterdhavian Noble': 'Noble de Aguas Profundas',
+    'Witchlight Hand': 'Mano de Luz de Bruja', 'Black Fist Double Agent': 'Agente doble del Puño Negro',
+    'Dragon Casualty': 'Víctima de dragones', 'Iron Route Bandit': 'Bandido de la Ruta de Hierro',
+    'Phlan Insurgent': 'Insurgente de Phlan', 'Stojanow Prisoner': 'Prisionero de Stojanow',
+    'Ticklebelly Nomad': 'Nómada de Ticklebelly', 'Caravan Specialist': 'Especialista en caravanas',
+    'Earthspur Miner': 'Minero de Earthspur', 'Harborfolk': 'Gente del puerto',
+    'Mulmaster Aristocrat': 'Aristócrata de Mulmaster', 'Phlan Refugee': 'Refugiado de Phlan',
+    'Cormanthor Refugee': 'Refugiado de Cormanthor', 'Gate Urchin': 'Huérfano de la puerta',
+    'Hillsfar Merchant': 'Mercader de Hillsfar', 'Hillsfar Smuggler': 'Contrabandista de Hillsfar',
+    'Secret Identity': 'Identidad secreta', 'Shade Fanatic': 'Fanático de las sombras', 'Trade Sheriff': 'Alguacil comercial',
+    'Ashari': 'Ashari', "Celebrity Adventurer's Scion": 'Vástago de aventurero famoso', 'Failed Merchant': 'Mercader fracasado',
+    'Gambler': 'Apostador', 'Plaintiff': 'Demandante', 'Rival Intern': 'Becario rival', 'Dissenter': 'Disidente',
+    'Initiate': 'Iniciado', 'Vizier': 'Visir', 'Knight of Solamnia': 'Caballero de Solamnia',
+    'Mage of High Sorcery': 'Mago de la Alta Hechicería', 'Inquisitor': 'Inquisidor', 'Gate Warden': 'Guardián de portales',
+    'Planar Philosopher': 'Filósofo planar', 'Azorius Functionary': 'Funcionario azorius',
+    'Boros Legionnaire': 'Legionario boros', 'Dimir Operative': 'Agente dimir', 'Golgari Agent': 'Agente golgari',
+    'Gruul Anarch': 'Anarquista gruul', 'Izzet Engineer': 'Ingeniero izzet', 'Orzhov Representative': 'Representante orzhov',
+    'Rakdos Cultist': 'Cultista rakdos', 'Selesnya Initiate': 'Iniciado selesnya', 'Simic Scientist': 'Científico simic',
+    'Lorehold Student': 'Estudiante de Lorehold', 'Prismari Student': 'Estudiante de Prismari',
+    'Quandrix Student': 'Estudiante de Quandrix', 'Silverquill Student': 'Estudiante de Silverquill',
+    'Witherbloom Student': 'Estudiante de Witherbloom', 'Grinner': 'Sonriente', 'Volstrucker Agent': 'Agente volstrucker',
+    'Astral Drifter': 'Vagabundo astral', 'Wildspacer': 'Navegante del espacio salvaje',
+    'Wildemount': 'Wildemount', 'Sword Coast (D&D Beyond)': 'Costa de la Espada (D&D Beyond)',
+    'This is Your Life': 'Esta es tu vida',
+    # Grupos
+    'Published': 'Publicadas', 'Unearthed Arcana': 'Unearthed Arcana', 'Unearthed Arcana(a)': 'Unearthed Arcana',
+    'Homebrew': 'Homebrew', 'Quick Links': 'Enlaces rápidos', 'Plane Shift': 'Plane Shift', 'Planescape': 'Planescape',
+    'Strixhaven': 'Strixhaven', 'Dragonlance': 'Dragonlance', 'Amonkhet': 'Amonkhet', 'Kaladesh': 'Kaladesh',
+    'Ravnica': 'Rávnica', 'Innistrad': 'Innistrad', 'Spelljammer': 'Spelljammer', 'Acquisitions inc.': 'Acquisitions Inc.',
+    'AL: Curse of Strahd': 'AL: La maldición de Strahd', 'AL: Mulmaster': 'AL: Mulmaster', 'AL: Hillsfar': 'AL: Hillsfar',
+    'Heroic Chronicle': 'Crónica heroica', 'Optional Features': 'Rasgos opcionales', 'Sidekicks': 'Compañeros',
+    'Miscellaneous': 'Varios', 'Homebrew Subclasses': 'Subclases homebrew',
+    'Archived Unearthed Arcana': 'Unearthed Arcana archivado', 'Mystic': 'Místico', 'Rune Scribe': 'Escriba rúnico',
+    'Feats': 'Dotes', 'Backgrounds': 'Trasfondos', 'Artificer': 'Artífice', 'Barbarian': 'Bárbaro', 'Bard': 'Bardo',
+    'Cleric': 'Clérigo', 'Druid': 'Druida', 'Fighter': 'Guerrero', 'Monk': 'Monje', 'Paladin': 'Paladín',
+    'Ranger': 'Explorador', 'Rogue': 'Pícaro', 'Sorcerer': 'Hechicero', 'Warlock': 'Brujo', 'Wizard': 'Mago',
+    # Objetos
+    'Adventuring Gear': 'Equipo de aventurero', 'Armor and Shields': 'Armaduras y escudos', 'Trinkets': 'Baratijas',
+    'Weapons': 'Armas', 'Firearms': 'Armas de fuego', 'Explosives': 'Explosivos', 'Wondrous Items': 'Objetos maravillosos',
+    'Currency': 'Monedas', 'Poisons': 'Venenos', 'Tools': 'Herramientas', 'Siege Equipment': 'Equipo de asedio',
+    # Varios
+    'Expert': 'Experto', 'Spellcaster': 'Lanzador de conjuros', 'Warrior': 'Guerrero',
+    'Infusions': 'Infusiones', 'Blood Curse': 'Maldiciones de sangre', 'Mutagens': 'Mutágenos',
+    'Battle Maneuvers': 'Maniobras de combate', 'Disciplines': 'Disciplinas elementales',
+    'Eldritch Invocations': 'Invocaciones sobrenaturales',
+    # Subclases: artífice
+    'Alchemist': 'Alquimista', 'Armorer': 'Armero', 'Artillerist': 'Artillero', 'Battle Smith': 'Herrero de batalla',
+    'Forge Adept': 'Adepto de la forja', 'Mastermaker': 'Maestro artesano', 'Maverick': 'Inconformista',
+    'Archivist': 'Archivista',
+    # Bárbaro
+    'Path of the Ancestral Guardian': 'Senda del Guardián Ancestral', 'Path of the Battlerager': 'Senda del Furioso de Batalla',
+    'Path of the Beast': 'Senda de la Bestia', 'Path of the Berserker': 'Senda del Berserker',
+    'Path of the Giant': 'Senda del Gigante', 'Path of the Storm Herald': 'Senda del Heraldo de la Tormenta',
+    'Path of the Totem Warrior': 'Senda del Guerrero Totémico', 'Path of Wild Magic': 'Senda de la Magia Salvaje',
+    'Path of the Zealot': 'Senda del Fanático', 'Path of the Juggernaut': 'Senda del Coloso',
+    'Path of the Juggernaut Reborn': 'Senda del Coloso (renacida)', 'Path of the Depths': 'Senda de las Profundidades',
+    'Path of the Wild Soul': 'Senda del Alma Salvaje',
+    # Bardo
+    'College of Creation': 'Colegio de la Creación', 'College of Eloquence': 'Colegio de la Elocuencia',
+    'College of Glamour': 'Colegio del Glamour', 'College of Lore': 'Colegio del Conocimiento',
+    'College of Spirits': 'Colegio de los Espíritus', 'College of Swords': 'Colegio de las Espadas',
+    'College of Valor': 'Colegio del Valor', 'College of Whispers': 'Colegio de los Susurros',
+    'College of the Dirge Singer': 'Colegio del Cantor Fúnebre', 'College of the Maestro': 'Colegio del Maestro',
+    'College of Tragedy': 'Colegio de la Tragedia', 'College of Satire': 'Colegio de la Sátira',
+    # Cazador de sangre
+    'Order of the Ghostslayer': 'Orden del Matafantasmas', 'Order of the Lycan': 'Orden del Licántropo',
+    'Order of the Mutant': 'Orden del Mutante', 'Order of the Profane Soul': 'Orden del Alma Profana',
+    # Clérigo
+    'Arcana Domain': 'Dominio Arcano', 'Death Domain': 'Dominio de la Muerte', 'Forge Domain': 'Dominio de la Forja',
+    'Grave Domain': 'Dominio de la Tumba', 'Knowledge Domain': 'Dominio del Conocimiento', 'Life Domain': 'Dominio de la Vida',
+    'Light Domain': 'Dominio de la Luz', 'Nature Domain': 'Dominio de la Naturaleza', 'Order Domain': 'Dominio del Orden',
+    'Peace Domain': 'Dominio de la Paz', 'Tempest Domain': 'Dominio de la Tempestad', 'Trickery Domain': 'Dominio del Engaño',
+    'Twilight Domain': 'Dominio del Crepúsculo', 'War Domain': 'Dominio de la Guerra', 'Ambition Domain': 'Dominio de la Ambición',
+    'Solidarity Domain': 'Dominio de la Solidaridad', 'Strength Domain': 'Dominio de la Fuerza', 'Zeal Domain': 'Dominio del Celo',
+    'Fate Domain': 'Dominio del Destino', 'Beauty Domain': 'Dominio de la Belleza', 'Blood Domain': 'Dominio de la Sangre',
+    'Blood Domain Reborn': 'Dominio de la Sangre (renacido)', 'Mind Domain': 'Dominio de la Mente', 'Moon Domain': 'Dominio de la Luna',
+    'City Domain': 'Dominio de la Ciudad', 'Protection Domain': 'Dominio de la Protección', 'Unity Domain': 'Dominio de la Unidad',
+    # Druida
+    'Circle of Dreams': 'Círculo de los Sueños', 'Circle of the Land': 'Círculo de la Tierra', 'Circle of the Moon': 'Círculo de la Luna',
+    'Circle of the Shepherd': 'Círculo del Pastor', 'Circle of Spores': 'Círculo de las Esporas', 'Circle of Stars': 'Círculo de las Estrellas',
+    'Circle of Wildfire': 'Círculo del Fuego Salvaje', 'Circle of the Primeval': 'Círculo de lo Primigenio',
+    'Circle of the Blighted': 'Círculo de los Marchitos', 'Circle of the Forged': 'Círculo de lo Forjado',
+    'Circle of Twilight': 'Círculo del Crepúsculo',
+    # Guerrero
+    'Arcane Archer': 'Arquero Arcano', 'Banneret': 'Abanderado', 'Battle Master': 'Maestro de Batalla', 'Cavalier': 'Caballero',
+    'Champion': 'Campeón', 'Echo Knight': 'Caballero del Eco', 'Eldritch Knight': 'Caballero Arcano',
+    'Psi Warrior': 'Guerrero Psiónico', 'Rune Knight': 'Caballero Rúnico', 'Samurai': 'Samurái', 'Gunslinger': 'Pistolero',
+    'Renegade': 'Renegado', 'Arcane Archer Revised': 'Arquero Arcano (revisado)', 'Brute': 'Bruto', 'Knight': 'Caballero',
+    'Monster Hunter': 'Cazador de Monstruos', 'Psi Knight': 'Caballero Psiónico', 'Psychic Warrior': 'Guerrero Psíquico',
+    'Scout': 'Explorador', 'Sharpshooter': 'Tirador de élite',
+    # Monje
+    'Way of Mercy': 'Camino de la Misericordia', 'Way of the Ascendant Dragon': 'Camino del Dragón Ascendente',
+    'Way of the Astral Self': 'Camino del Yo Astral', 'Way of the Drunken Master': 'Camino del Maestro Borracho',
+    'Way of the Four Elements': 'Camino de los Cuatro Elementos', 'Way of the Kensei': 'Camino del Kensei',
+    'Way of the Long Death': 'Camino de la Larga Muerte', 'Way of the Open Hand': 'Camino de la Mano Abierta',
+    'Way of Shadow': 'Camino de la Sombra', 'Way of the Sun Soul': 'Camino del Alma Solar',
+    'Way of the Cobalt Soul': 'Camino del Alma de Cobalto', 'Way of the Living Weapon': 'Camino del Arma Viviente',
+    'Way of the Soul Knife': 'Camino del Cuchillo del Alma', 'Way of Tranquility': 'Camino de la Tranquilidad',
+    # Paladín
+    'Oath of the Ancients': 'Juramento de los Antiguos', 'Oath of Conquest': 'Juramento de Conquista',
+    'Oath of the Crown': 'Juramento de la Corona', 'Oath of Devotion': 'Juramento de Devoción', 'Oath of Glory': 'Juramento de Gloria',
+    'Oath of Redemption': 'Juramento de Redención', 'Oath of Vengeance': 'Juramento de Venganza',
+    'Oath of the Watchers': 'Juramento de los Vigilantes', 'Oathbreaker': 'Rompejuramentos',
+    'Oath of the Open Sea': 'Juramento del Mar Abierto', 'Oath of Heroism': 'Juramento de Heroísmo',
+    'Oath of Treachery': 'Juramento de Traición',
+    # Explorador
+    'Beast Master Conclave': 'Señor de las Bestias', 'Drakewarden': 'Guardián de Dracos', 'Fey Wanderer': 'Errante Feérico',
+    'Gloom Stalker Conclave': 'Acechador de la Penumbra', 'Horizon Walker Conclave': 'Caminante del Horizonte',
+    'Hunter Conclave': 'Cazador', 'Monster Slayer Conclave': 'Asesino de Monstruos', 'Swarmkeeper': 'Guardián del Enjambre',
+    'Revised Ranger': 'Explorador revisado', 'Beast Master': 'Señor de las Bestias', 'Hunter': 'Cazador',
+    'Deep Stalker': 'Acechador de las Profundidades', 'Ambuscade Ranger': 'Explorador de emboscada', 'Guardian': 'Guardián',
+    'Seeker': 'Buscador', 'Stalker': 'Acechador', 'Ranger No Spells': 'Explorador sin conjuros',
+    'Primeval Guardian Conclave': 'Guardián Primigenio',
+    # Pícaro
+    'Arcane Trickster': 'Embaucador Arcano', 'Assassin': 'Asesino', 'Inquisitive': 'Inquisitivo', 'Mastermind': 'Cerebro',
+    'Phantom': 'Fantasma', 'Soulknife': 'Cuchillo del Alma', 'Swashbuckler': 'Espadachín', 'Thief': 'Ladrón',
+    'Wild Card': 'Comodín', 'Revived': 'Resucitado', 'Soulknife (2019)': 'Cuchillo del Alma (2019)',
+    'Soulknife (2020)': 'Cuchillo del Alma (2020)',
+    # Hechicero
+    'Aberrant Mind': 'Mente Aberrante', 'Clockwork Soul': 'Alma Mecánica', 'Draconic Bloodline': 'Linaje Dracónico',
+    'Divine Soul': 'Alma Divina', 'Lunar Sorcery': 'Hechicería Lunar', 'Shadow Magic': 'Magia de las Sombras',
+    'Storm Sorcery': 'Hechicería de la Tormenta', 'Wild Magic': 'Magia Salvaje', 'Pyromancy': 'Piromancia',
+    'Runechild': 'Hijo de las Runas', 'Runechild Reborn': 'Hijo de las Runas (renacido)', 'Favored Soul': 'Alma Favorecida',
+    'Favored Soul Revisited': 'Alma Favorecida (revisada)', 'Giant Soul': 'Alma de Gigante', 'Lunar Magic': 'Magia Lunar',
+    'Phoenix Sorcery': 'Hechicería del Fénix', 'Psionic Soul': 'Alma Psiónica', 'Sea Sorcery': 'Hechicería del Mar',
+    'Shadow': 'Sombra', 'Stone Sorcery': 'Hechicería de Piedra',
+    # Brujo
+    'Archfey': 'El Archihada', 'Celestial': 'El Celestial', 'Fathomless': 'El Insondable', 'Fiend': 'El Infernal',
+    'The Genie': 'El Genio', 'Genie': 'El Genio', 'Great Old One': 'El Primigenio', 'Hexblade': 'El Filo Maldito',
+    'Undead': 'El No Muerto', 'Undying': 'El Imperecedero', 'Kraken': 'El Kraken',
+    'Ghost in the Machine': 'Fantasma en la Máquina', 'Lurker in the Deep': 'Acechador de las Profundidades',
+    'Noble Genie': 'Genio Noble', 'Raven Queen': 'La Reina Cuervo', 'Undying Light': 'Luz Imperecedera',
+    # Mago
+    'School of Abjuration': 'Escuela de Abjuración', 'School of Bladesinging': 'Canto de la Hoja',
+    'School of Chronurgy': 'Escuela de Cronurgia', 'School of Conjuration': 'Escuela de Conjuración',
+    'School of Divination': 'Escuela de Adivinación', 'School of Enchantment': 'Escuela de Encantamiento',
+    'School of Evocation': 'Escuela de Evocación', 'School of Graviturgy': 'Escuela de Graviturgia',
+    'School of Illusion': 'Escuela de Ilusión', 'School of Necromancy': 'Escuela de Nigromancia',
+    'Order of Scribes': 'Orden de los Escribas', 'School of Transmutation': 'Escuela de Transmutación',
+    'School of War Magic': 'Magia de Guerra', 'Blood Magic': 'Magia de Sangre', 'School of Invention': 'Escuela de Invención',
+    'School of Lore Mastery': 'Maestría del Saber', 'School of Onomancy': 'Escuela de Onomancia',
+    'Psionics': 'Psiónica', 'School of Technomancy': 'Escuela de Tecnomancia', 'School of Theurgy': 'Escuela de Teurgia',
+    'Mage of Lorehold': 'Mago de Lorehold', 'Mage of Prismari': 'Mago de Prismari', 'Mage of Quandrix': 'Mago de Quandrix',
+    'Mage of Silverquill': 'Mago de Silverquill', 'Mage of Witherbloom': 'Mago de Witherbloom',
+    # Místico (UA)
+    'Avatar': 'Avatar', 'Awakened': 'Despertado', 'The Immortal': 'El Inmortal', 'Nomad': 'Nómada',
+    'Soul Knife': 'Cuchillo del Alma', 'Wu Jen': 'Wu Jen',
+    # Dotes
+    'Aberrant Dragonmark': 'Marca de dragón aberrante', 'Actor': 'Actor', 'Alert': 'Alerta',
+    'Artificer Initiate': 'Iniciado artífice', 'Cartomancer': 'Cartomante', 'Charger': 'Embestidor', 'Chef': 'Chef',
+    'Crossbow Expert': 'Experto en ballestas', 'Crusher': 'Aplastador', 'Defensive Duelist': 'Duelista defensivo',
+    'Dual Wielder': 'Combate con dos armas', 'Dungeon Delver': 'Explorador de mazmorras', 'Durable': 'Duro',
+    'Eldritch Adept': 'Adepto sobrenatural', 'Elemental Adept': 'Adepto elemental',
+    'Ember of the Fire Giant': 'Ascua del gigante de fuego', 'Fey Touched': 'Tocado por las hadas',
+    'Fighting Initiate': 'Iniciado en el combate', 'Fury of the Frost Giant': 'Furia del gigante de escarcha',
+    'Gift of the Chromatic Dragon': 'Don del dragón cromático', 'Gift of the Gem Dragon': 'Don del dragón gema',
+    'Gift of the Metallic Dragon': 'Don del dragón metálico', 'Grappler': 'Apresador',
+    'Great Weapon Master': 'Maestro en armas pesadas', 'Guile of the Cloud Giant': 'Astucia del gigante de las nubes',
+    'Gunner': 'Artillero', 'Healer': 'Sanador', 'Heavily Armored': 'Armadura pesada',
+    'Heavy Armor Master': 'Maestro en armaduras pesadas', 'Inspiring Leader': 'Líder inspirador', 'Keen Mind': 'Mente aguda',
+    'Keenness of the Stone Giant': 'Agudeza del gigante de piedra', 'Lightly Armored': 'Armadura ligera',
+    'Linguist': 'Lingüista', 'Lucky': 'Afortunado', 'Mage Slayer': 'Asesino de magos', 'Magic Initiate': 'Iniciado en la magia',
+    'Martial Adept': 'Adepto marcial', 'Medium Armor Master': 'Maestro en armaduras medias',
+    'Metamagic Adept': 'Adepto metamágico', 'Mobile': 'Móvil', 'Moderately Armored': 'Armadura intermedia',
+    'Mounted Combatant': 'Combatiente montado', 'Observant': 'Observador', 'Piercer': 'Perforador', 'Poisoner': 'Envenenador',
+    'Polearm Master': 'Maestro en armas de asta', 'Resilient': 'Resiliente', 'Ritual Caster': 'Lanzador de rituales',
+    'Rune Shaper': 'Moldeador de runas', 'Savage Attacker': 'Atacante salvaje', 'Sentinel': 'Centinela',
+    'Shadow Touched': 'Tocado por las sombras', 'Shield Master': 'Maestro en escudos', 'Skill Expert': 'Experto en habilidades',
+    'Skilled': 'Habilidoso', 'Skulker': 'Merodeador', 'Slasher': 'Tajador', 'Soul of the Storm Giant': 'Alma del gigante de las tormentas',
+    'Spell Sniper': 'Francotirador de conjuros', 'Strike of the Giants': 'Golpe de los gigantes', 'Tavern Brawler': 'Camorrista',
+    'Telekinetic': 'Telequinético', 'Telepathic': 'Telépata', 'Tough': 'Robusto', 'Vigor of the Hill Giant': 'Vigor del gigante de las colinas',
+    'War Caster': 'Lanzador de guerra', 'Weapon Master': 'Maestro de armas', 'Agent of Order': 'Agente del orden',
+    'Baleful Scion': 'Vástago funesto', 'Cohort of Chaos': 'Cohorte del caos', 'Outlands Envoy': 'Enviado de las Tierras Exteriores',
+    'Planar Wanderer': 'Vagabundo planar', 'Righteous Heritor': 'Heredero justo', 'Scion of the Outer Planes': 'Vástago de los Planos Exteriores',
+    'Strixhaven Initiate': 'Iniciado de Strixhaven', 'Strixhaven Mascot': 'Mascota de Strixhaven',
+    'Adept of the Black Robes': 'Adepto de las Túnicas Negras', 'Adept of the Red Robes': 'Adepto de las Túnicas Rojas',
+    'Adept of the White Robes': 'Adepto de las Túnicas Blancas', 'Divinely Favored': 'Favorecido por los dioses',
+    'Initiate of High Sorcery': 'Iniciado de la Alta Hechicería', 'Knight of the Crown': 'Caballero de la Corona',
+    'Knight of the Rose': 'Caballero de la Rosa', 'Knight of the Sword': 'Caballero de la Espada',
+    'Squire of Solamnia': 'Escudero de Solamnia', 'Servo Crafting': 'Fabricar servos', 'Quicksmithing': 'Forja rápida',
+    'Cruel': 'Cruel', 'Flash Recall': 'Recuerdo fugaz', 'Mystic Conflux': 'Confluencia mística',
+    'Remarkable Recovery': 'Recuperación notable', 'Spelldriver': 'Impulsor de conjuros',
+    'Thrown Arms Master': 'Maestro en armas arrojadizas', 'Vital Sacrifice': 'Sacrificio vital',
+    'Bountiful Luck': 'Suerte abundante', 'Dragon Fear': 'Miedo dracónico', 'Dragon Hide': 'Piel de dragón',
+    'Dwarven Fortitude': 'Fortaleza enana', 'Drow High Magic': 'Alta magia drow', 'Elven Accuracy': 'Precisión élfica',
+    'Fade Away': 'Desvanecerse', 'Fey Teleportation': 'Teletransporte feérico', 'Flames of Phlegethos': 'Llamas de Flegetos',
+    'Infernal Constitution': 'Constitución infernal', 'Orcish Fury': 'Furia orca', 'Prodigy': 'Prodigio',
+    'Revenant Blade': 'Hoja del renacido', 'Second Chance': 'Segunda oportunidad', 'Squat Nimbleness': 'Agilidad achaparrada',
+    'Svirfneblin Magic': 'Magia svirfneblin', 'Wood Elf Magic': 'Magia de elfo de los bosques', 'Barbed Hide': 'Piel espinosa',
+    'Critter Friend': 'Amigo de las alimañas', 'Dragon Wings': 'Alas de dragón', "Everybody's Friend": 'Amigo de todos',
+    'Grudge Bearer': 'Rencoroso', 'Human Determination': 'Determinación humana', 'Orcish Aggression': 'Agresividad orca',
+    'Wonder Maker': 'Creador de maravillas', 'Vampiric Exultation': 'Exaltación vampírica', 'Acrobat': 'Acróbata',
+    'Animal Handler': 'Domador', 'Arcanist': 'Arcanista', 'Blade Mastery': 'Maestría con hojas', 'Brawny': 'Fornido',
+    'Burglar': 'Ladrón de casas', 'Diplomat': 'Diplomático', 'Divine Communications': 'Comunicación divina',
+    'Dragonmark': 'Marca de dragón', 'Elemental Touched': 'Tocado por los elementos', 'Empathic': 'Empático',
+    'Fell Handed': 'Mano funesta', 'Flail Mastery': 'Maestría con mangual', 'Gourmand': 'Gourmet',
+    'Greater Dragonmark': 'Marca de dragón mayor', 'Historian': 'Historiador', 'Investigator': 'Investigador',
+    'Master of Disguise': 'Maestro del disfraz', 'Medic': 'Médico', 'Menacing': 'Amenazador',
+    'Metabolic Control': 'Control metabólico', 'Naturalist': 'Naturalista', 'Outsized Might': 'Poder descomunal',
+    'Perceptive': 'Perceptivo', 'Performer': 'Intérprete', 'Practiced Expert': 'Experto curtido',
+    'Quick-Fingered': 'Dedos rápidos', 'Rune Carver Adept': 'Adepto tallador de runas',
+    'Rune Carver Apprentice': 'Aprendiz tallador de runas', 'Scion of Elemental Air': 'Vástago del aire elemental',
+    'Scion of Elemental Earth': 'Vástago de la tierra elemental', 'Scion of Elemental Fire': 'Vástago del fuego elemental',
+    'Scion of Elemental Water': 'Vástago del agua elemental', 'Shield Training': 'Entrenamiento con escudo',
+    'Silver-Tongued': 'Pico de oro', 'Spear Mastery': 'Maestría con lanza', 'Stealthy': 'Sigiloso',
+    'Survivalist': 'Superviviente', 'Tandem Tactician': 'Táctico en tándem', 'Theologian': 'Teólogo',
+    'Tower of Iron Will': 'Torre de voluntad férrea', 'Tracker': 'Rastreador', 'Wild Talent': 'Talento salvaje',
+}
+
+
+def traducir_nombre_indice(texto):
+    """Traduce un nombre del índice; respeta sufijos como «(Revised)»."""
+    if not texto:
+        return ''
+    if texto in INDICE:
+        return INDICE[texto]
+    m = re.match(r'^(.*?)\s*\((Revised)\)$', texto)
+    if m and m.group(1) in INDICE:
+        return INDICE[m.group(1)] + ' (revisada)'
+    return texto

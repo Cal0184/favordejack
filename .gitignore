@@ -89,3 +89,8 @@ tiendas/emporio/data/huellas.json
 # --- Carteles del Memorial: los pone el DM en el servidor (no se suben en paquetes) ---
 archivosdelgremio/memorial/*.png
 !archivosdelgremio/memorial/mesa.png
+
+# --- Wikidot: biblioteca privada del DM (textos de sus libros; nunca en Git) ---
+wikidot/privado/*
+!wikidot/privado/.htaccess
+__pycache__/
