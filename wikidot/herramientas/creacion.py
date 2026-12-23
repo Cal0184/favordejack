@@ -308,6 +308,30 @@ def rasgos_por_nivel(clase_es):
     return out
 
 
+# Rasgos de la subclase del SRD: niveles (reglas 2014) en el orden en que el Wikidot los trae,
+# más los que faltan en la traducción (solo nombre).
+SUB_NIVELES = {'barbaro': [3, 6, 10, 14], 'bardo': [3, 6, 14], 'brujo': [1, 1, 6, 10, 14], 'clerigo': [1, 2, 6, 8, 17],
+               'druida': [2, 3, 10, 14], 'explorador': [3, 7, 11, 15], 'guerrero': [3, 7, 10, 15, 18],
+               'hechicero': [1, 14, 18], 'mago': [2, 2, 6, 10, 14], 'monje': [3, 6, 11], 'paladin': [3, 3],
+               'picaro': [3, 3, 9, 13, 17]}
+SUB_FALTAN = {'bardo': [(3, 'Competencias adicionales')], 'druida': [(2, 'Truco adicional')],
+              'hechicero': [(6, 'Afinidad elemental')], 'monje': [(17, 'Palma temblorosa')],
+              'paladin': [(7, 'Aura de devoción'), (15, 'Pureza de espíritu'), (20, 'Nimbo sagrado')]}
+# Regla de la casa (2026-12-22): el dado de Artes marciales del monje sigue la tabla de 2024.
+MONJE_ARTES_2024 = [(17, '1d12'), (11, '1d10'), (5, '1d8'), (1, '1d6')]
+
+
+def rasgos_subclase(cid, ce, tabla):
+    en_tabla = {r.get('id') for f in tabla.values() for r in f['rasgos']}
+    sub = [r for r in ce['rasgos'] if r['id'] not in en_tabla]
+    niveles = SUB_NIVELES[cid]
+    if len(sub) != len(niveles):
+        avisos.append(f'{cid}: {len(sub)} rasgos de subclase y {len(niveles)} niveles')
+    out = [{'n': r['n'], 'nivel': n, 'id': r['id'], 'html': r['html']} for r, n in zip(sub, niveles)]
+    out += [{'n': n, 'nivel': lv} for lv, n in SUB_FALTAN.get(cid, [])]
+    return sorted(out, key=lambda r: r['nivel'])
+
+
 # ------------------------------------------------------------------ clases
 def clases():
     es = {c['id']: c for c in datos('clases')['srd']}
@@ -357,6 +381,9 @@ def clases():
                 if sc.get('spells_known'):
                     fila['conocidos'] = sc['spells_known']
             tabla[n] = fila
+        if cid == 'monje':
+            for n, fila in tabla.items():
+                fila.setdefault('clase', {})['martial_arts'] = next(d for desde, d in MONJE_ARTES_2024 if n >= desde)
         sub_nivel, sub_n = SUBCLASE[cid]
         caster = (c.get('spellcasting') or {}).get('spellcasting_ability', {}).get('index')
         item = {
@@ -370,7 +397,7 @@ def clases():
                 'elecciones': [eleccion(o) for o in c['starting_equipment_options']],
                 'oro': {'dados': ORO[cid][0], 'por': ORO[cid][1]},
             },
-            'subclase': {'nivel': sub_nivel, 'n': sub_n, 'srd': ce.get('subclase_srd')},
+            'subclase': {'nivel': sub_nivel, 'n': sub_n, 'srd': ce.get('subclase_srd'), 'rasgos': rasgos_subclase(cid, ce, tabla)},
             'multiclase': req,
             'niveles': tabla,
         }

@@ -13,7 +13,7 @@ declare(strict_types=1);
  * bloqueada) y se rehace solo cuando cambia alguna ficha o el permiso de lectura.
  */
 
-const CRD_BIBLIOTECA_VERSION = 3;
+const CRD_BIBLIOTECA_VERSION = 4;
 const CRD_CAR = ['strength' => 'fue', 'dexterity' => 'des', 'constitution' => 'con',
     'intelligence' => 'int', 'wisdom' => 'sab', 'charisma' => 'car'];
 const CRD_HAB = ['acrobatics' => 'acrobacias', 'animal handling' => 'animales', 'arcana' => 'arcanos',
@@ -237,7 +237,7 @@ function crd_raza(array $e): array
     }
     unset($v);
     return ['id' => $e['id'], 'n' => (string)$e['n'], 'en' => (string)($e['en'] ?? ''), 'libro' => (string)($e['libro'] ?? ''),
-        'ua' => str_ends_with((string)$e['id'], '-ua') || str_contains((string)$e['id'], '-ua-'), 'versiones' => $versiones];
+        'grupo' => rtrim((string)($e['grupo'] ?? ''), ' .'), 'ua' => str_ends_with((string)$e['id'], '-ua') || str_contains((string)$e['id'], '-ua-'), 'versiones' => $versiones];
 }
 
 function crd_revisar_raza(array $v): array
@@ -263,7 +263,7 @@ function crd_trasfondo(array $e): array
     $n = trim(preg_replace('/^(?:Antecedentes?|Trasfondo)\s*:\s*/iu', '', (string)$e['n']), " \"'");
     $en = trim(preg_replace('/^Background\s*:\s*/i', '', (string)($e['en'] ?? '')));
     if (mb_strlen($n) > 40 && $en !== '') $n = $en; // traducción automática que se fue en explicaciones
-    $d = ['id' => $e['id'], 'n' => $n, 'en' => $en, 'libro' => (string)($e['libro'] ?? '')];
+    $d = ['id' => $e['id'], 'n' => $n, 'en' => $en, 'libro' => (string)($e['libro'] ?? ''), 'grupo' => mb_strlen((string)($e['grupo'] ?? '')) <= 40 ? rtrim((string)($e['grupo'] ?? ''), ' .') : ''];
     $falta = [];
     $hab = $campo($o, 'Skill Proficiencies');
     if ($hab !== null) {
@@ -354,7 +354,22 @@ function crd_subclase(array $e): ?array
     $pref = strtok($id, '-');
     if (!isset(CRD_CLASES[$pref]) || !str_contains($id, '-') || $id === 'blood-hunter') return null; // «bard», «blood-hunter»: la clase
     return ['id' => $id, 'clase' => CRD_CLASES[$pref], 'n' => preg_replace('/^[^:]+:\s*/u', '', (string)$e['n']),
-        'libro' => (string)($e['libro'] ?? ''), 'ua' => (bool)preg_match('/-ua(-|$)/', $id)];
+        'libro' => (string)($e['libro'] ?? ''), 'ua' => (bool)preg_match('/-ua(-|$)/', $id),
+        'rasgos' => crd_rasgos_subclase((string)($e['original'] ?? ''), (string)($e['traduccion'] ?? ''))];
+}
+
+/** Rasgos de una subclase por nivel: títulos «### » y el nivel que nombra su primera frase. */
+function crd_rasgos_subclase(string $original, string $traduccion): array
+{
+    $en = array_values(array_filter(crd_secciones($original), static fn(array $x): bool => $x['nivel'] === 3));
+    $es = array_values(array_filter(crd_secciones($traduccion), static fn(array $x): bool => $x['nivel'] === 3));
+    $out = [];
+    foreach ($en as $i => $x) {
+        $nivel = preg_match('/\b(\d{1,2})(?:st|nd|rd|th) level/i', mb_substr($x['cuerpo'], 0, 400), $m) ? (int)$m[1] : null;
+        $n = count($es) === count($en) ? rtrim($es[$i]['titulo'], ' .') : $x['titulo'];
+        $out[] = ['n' => $n !== '' ? $n : $x['titulo'], 'nivel' => $nivel];
+    }
+    return $out;
 }
 
 /** La primera tabla Markdown cuyo encabezado empieza por «Level»/«Nivel»: filas de celdas. */
@@ -486,7 +501,7 @@ function crd_biblioteca(bool $admin): array
             foreach (glob(WD_PRIVADO . '/' . $cat . '/*.json') ?: [] as $archivo) {
                 $e = json_decode((string)file_get_contents($archivo), true);
                 if (!is_array($e) || ($e['cat'] ?? '') !== $cat || basename($archivo) !== ($e['id'] ?? '') . '.json') continue;
-                if (!wd_id_valido((string)$e['id'])) continue;
+                if (!wd_id_valido((string)$e['id']) || $e['id'] === 'lineage') continue; // «lineage»: la página índice de razas
                 $r = $fn($e);
                 if ($r === null) continue;
                 $r['compartida'] = wd_visible($e, $acceso);
