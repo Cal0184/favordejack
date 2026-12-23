@@ -783,7 +783,7 @@
                 const grupos = new Map();
                 todas.forEach((p) => { const g = p[0].grupo || 'Publicadas'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(p); });
                 inv.insertAdjacentHTML('beforeend', `<div class="wd-mas-opciones wd-invocaciones" id="todas-las-invocaciones"><h4>Todas las invocaciones <small>${todas.length}</small></h4>
-                    <p class="wd-nota">Toca una para leerla. Las de Unearthed Arcana requieren el permiso del DM.</p>
+                    <p class="wd-nota">Toca una para leerla.</p>
                     ${[...grupos].map(([g, xs]) => `<h5 class="wd-inv-grupo">${esc(g)}</h5><div class="wd-inv-lista">${xs.map(([en, es]) => `<details class="wd-inv"><summary><strong>${esc(limpioNombre(es.h))}</strong> <small lang="en">${esc(en.h)}</small>${g !== 'Publicadas' ? ' <span class="wd-tag">UA</span>' : ''}</summary><div class="wd-texto">${formato(es.cuerpo)}</div></details>`).join('')}</div>`).join('')}
                     <p><a href="#/p/clases/warlock-eldritch-invocations">Abrir la ficha completa de las invocaciones ›</a></p></div>`);
             }
@@ -793,7 +793,7 @@
         if (!opc.length) return;
         const ult = [...cuerpo.querySelectorAll(':scope > .wd-rasgo')].pop();
         const html = `<h2 class="wd-subt" id="rasgos-opcionales">Rasgos opcionales</h2>
-            <p class="wd-nota">Rasgos de clase opcionales de otros libros (Biblioteca del gremio). Se usan solo si el DM lo permite.</p>
+            <p class="wd-nota">Rasgos de clase opcionales de otros libros.</p>
             ${opc.map(([en, es]) => `<section class="wd-rasgo wd-rasgo-opc" id="opc-${esc(ancla(limpioNombre(en.h)))}"><h3>${esc(limpioNombre(es.h))} ${OPCIONAL}</h3>
                 <p class="wd-en" lang="en">${esc(limpioNombre(en.h))}</p><div class="wd-texto">${formato(es.cuerpo)}</div></section>`).join('')}`;
         if (ult) ult.insertAdjacentHTML('afterend', html); else return;
