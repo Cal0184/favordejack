@@ -130,15 +130,92 @@ de `anclarTitulos()`, así que no cambia ninguna ancla. `consulta.js` tiene su p
 al final del texto de la clase (dos `h2`: el tipo de subclase y la del SRD). Dentro del rasgo con el
 que se elige (Tradición arcana, Juramento sagrado…) queda la explicación del tipo de subclase y
 «Elige una subclase»: **todas las subclases como tarjetas iguales** (`elegirSubclase()`), la del SRD
-una más al comienzo de su grupo (su gemela de la wiki, p. ej. Ladrón = Thief, no se repite). Cada una
+una más, en el lugar de su gemela de la wiki (p. ej. Ladrón = Thief, no se repite ni va primera). Cada una
 se lee en su propia página: la del SRD en `#/clases/<id>/sub/srd` (`vistaSubclaseSrd`), las de la
 biblioteca en `#/p/clases/<id>`. Al pie de ambas, `pieSubclase()`: «‹ Volver a <clase>» (a
 `#/clases/<id>/otras-subclases`) y las demás subclases para saltar entre ellas. Las anclas de la
 subclase del SRD (`h-ladron`, `r-…` de sus rasgos) abren esa página, así que los enlaces del
 buscador siguen funcionando. Si los datos no encajan, la ficha queda como antes.
 
-**Varios** muestra las fichas de la biblioteca de esa categoría ordenadas por tema (`TEMAS_VARIOS`);
-ya no aparecen en las pestañas de «Biblioteca del gremio». Sin sesión se ve el índice de la wiki.
+**Lo que el SRD no trae** (`completarClase(c)`, diciembre 2026). La línea «Subclase del SRD» ya no
+se muestra y el título de esa subclase no queda suelto al final de la clase; «Tu Beneficio del
+Pacto» (pactos con el Infernal) se lee en la página del Infernal. «Estilo de combate» muestra solo
+las opciones de la propia clase. Con sesión, se lee la ficha de la clase en la biblioteca (`warlock`,
+`fighter`…; texto original y traducido van en el mismo orden, se emparejan por sus títulos en
+inglés) y se añaden: «Más opciones» en Estilo de combate, Metamagia y Beneficio del Pacto (las que
+no están en `SRD_OPCIONES`), «Todas las invocaciones» (ficha `warlock-eldritch-invocations`) y
+«Rasgos opcionales» (títulos «(Optional)», anclas `opc-…`, también en el índice lateral). Las notas
+de Foundry («Nota de Foundry…», «Puedes arrastrar…») llevan todas el estilo `.wd-foundry`
+(`notasFoundry()`), y los «\n» escritos como texto en el SRD se convierten en saltos de línea en
+`seguro()`. **Regla de la casa:** el monje usa el dado de Artes Marciales de 2024 (1d6/1d8/1d10/1d12
+en los niveles 1/5/11/17; `monjeComo2024()`).
+
+**Clases fuera del SRD** (Artífice, Cazador de sangre, Místico) van en `#/clases` con las demás, en
+orden alfabético; su página `#/clases/<ficha>` (`vistaClaseFuera`) muestra la ficha de la biblioteca
+(`artificer`, `blood-hunter`, `mystic`) y sus subclases como tarjetas. Sin sesión, la tarjeta abre
+la wiki. **El Místico va bajo llave** (`LLAVES` en el JS, `WD_BAJO_LLAVE` en `gremio-lib.php`): sus
+fichas (`mystic`, `mystic-…`) no salen en la lista ni se leen sin permiso, aunque estén compartidas.
+El jugador pulsa «Pedir permiso al DM» (acción `pedir-llave`); el DM ve las solicitudes al pie de la
+página del Místico y las permite, rechaza o quita (`llave-resolver`). Se guardan en
+`privado/_llaves.json` (dato vivo).
+
+**Nada sale de Bonfyr para leer** (diciembre 2026). Todo nombre con ficha abre `#/p/<cat>/<id>`
+(`fichaLocal()`, también si la ficha está en otra categoría); sin sesión, esa página pide iniciar
+sesión (`avisoSesion()`, vuelve a la misma dirección) y, si no está compartida o está bajo llave, lo
+explica (`fichaNoLegible()`). Las entradas del índice sin ficha se muestran como texto, sin enlace.
+El enlace «Página de origen» a la wiki solo lo ve el DM. Cada categoría muestra al final «Más en la
+Biblioteca del gremio» con todas sus fichas que la página no enlaza (`seccionBiblioteca()`; las
+gemelas del SRD, mismo nombre en inglés, no se repiten) y cada página del SRD enlaza su gemela de la
+biblioteca (`enlaceGemela()`). En `formato()`, los enlaces `[texto](wiki)` van a la ficha de Bonfyr
+(o quedan como texto) y los enlaces vacíos `[](…)` no se muestran.
+
+**Ronda del 23-12-2026** (pedido de Cal en 16 puntos):
+- **Clases de la biblioteca con la plantilla común** (`clasePlantilla()`): Artífice, Cazador de sangre,
+  Místico y Escriba rúnico (`clasesBiblioteca()`, la única clase de la biblioteca sin entrada en el
+  índice) se leen como las del SRD: tabla con los rasgos enlazados (`#/clases/<id>/r-<rasgo>`), índice
+  lateral, «Rasgos de clase» y «Elige una subclase» dentro del rasgo que la elige (`RASGO_SUBCLASE`).
+  Los rasgos se reconocen por la tabla del texto original (inglés). Las fichas de rasgo («Infusiones»,
+  «Maldiciones de sangre», «Mutágenos», talentos y disciplinas psiónicas) van en su rasgo
+  (`FICHA_DE_RASGO`); las subclases de la biblioteca sin índice (UA), en su clase (`subclasesExtra()`).
+  Clases ya no tiene lista «Más en la Biblioteca del gremio».
+- **Místico**: el candado se ve siempre (también el DM y quien tiene permiso: `lineaLlave()`,
+  `llaveDeFicha()`). El rechazo del DM se guarda en `_llaves.json` (`rechazadas`) y el jugador lo ve.
+- **Razas, Trasfondos y Dotes**: un catálogo único alfabético con filtro (`catalogo()`), sin bloques por
+  procedencia; la ficha gemela de una entrada oficial se abre desde esa entrada. Nombres visibles
+  revisados en `NOMBRE_FICHA` y sin «Antecedentes:» (`sinPrefijo()`), sin cambiar ids.
+- **Migas**: una ficha cuelga de su categoría (`migasDeFicha()`), no de «Biblioteca · …». Al volver de
+  una ficha a su lista se recuperan filtro y posición (`sessionStorage`: `wd-posiciones`, `wd-filtros`);
+  desde la búsqueda global aparece «Volver a los resultados» (`wd-desde-busqueda`).
+- **Páginas índice** (Objetos maravillosos, Venenos, Equipo de asedio): cada fila enlaza la ficha del
+  objeto (`enlazarHijas()`, por el texto original).
+- Sin «SRD» en textos de la interfaz (descripciones, cuentas de la portada, filtros, búsqueda); la
+  atribución del bestiario sigue en su pie.
+
+**Ronda del 24-12-2026** (Cal, puntos 17–20):
+- **Lectura pública**: el compendio completo se lee sin iniciar sesión. `index.php` carga
+  `wikidot-bonfyr.js` para todos (`boot.sesion` dice si hay cuenta; `csrf` solo con sesión) y
+  `gremio-api.php` atiende `lista` y `leer` sin cuenta como usuario 0: solo fichas compartidas, nunca
+  las notas del DM ni las fichas bajo llave. Todo lo demás (pedir llave, editar, compartir) sigue
+  pidiendo sesión y CSRF. El Místico sigue bajo llave: un visitante ve el candado y «inicia sesión».
+- **Sin «Biblioteca del gremio»** como sección: no hay pestaña ni enlaces «Ver las N fichas…».
+  `#/biblioteca` queda solo para el DM (lista de gestión); a los demás los lleva al índice.
+- **Conjuros y Objetos mágicos**: una sola tabla con los oficiales y los de las fichas
+  (`fichasDeLista()`); nivel, escuela, ritual, concentración, tiempo, alcance, componentes y clases, o
+  tipo, rareza y sintonía, salen de `wd_meta()` en `gremio-lib.php` (leídos de la primera línea del
+  texto original y de la traducción). Las páginas que reúnen otras (listas por clase o por libro) van
+  plegadas al final (`listaFichas()`).
+- **Equipamiento** (`#/equipo`, `EQUIPO`): las diez secciones de equipo normal; sus fichas hijas
+  (venenos, asedio) cuelgan de ellas en las migas.
+- **Razas y linajes** (`vistaRazas()`): tarjetas por naturaleza y ambientación (`GRUPOS_RAZA`), con
+  filtro por nombre y por grupo. **Página única por raza** (`vistaRaza()`, `#/razas/<id>`; las fichas
+  `#/p/razas/<id>` llevan ahí): descripción general, rasgos raciales (los oficiales en español si
+  existen), «Subrazas y linajes» y «Otras versiones» como desplegables con ancla (`#/razas/<id>/s-…`),
+  y «Variantes adicionales» (`VARIANTES_RAZA`: Eladrín, Duergar, las versiones UA…). Los cuatro
+  genasi forman `#/razas/genasi`. Resumen y número de subrazas de cada tarjeta: `wd_meta()`.
+- **Búsqueda** (`#/buscar/<texto>`): resultados agrupados por categoría (Conjuros, Clases, Subclases,
+  Razas, Equipamiento…) con filtros, sin repetir gemelas, en español o inglés.
+
+**Varios** muestra las fichas de esa categoría ordenadas por tema (`TEMAS_VARIOS`).
 
 ### HTML de cada tipo de vista (simplificado)
 

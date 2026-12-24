@@ -24,11 +24,13 @@ try {
     $user = null;
 }
 $isAdmin = ($user['role'] ?? '') === 'admin';
-$lector = is_array($user) && is_file(__DIR__.'/assets/wikidot-bonfyr.js') && is_file(__DIR__.'/gremio-api.php') && is_file(__DIR__.'/gremio-lib.php');
+// Las fichas compartidas se leen sin iniciar sesión (Cal, 24-12-2026); el Místico y lo «solo DM» siguen
+// cerrados en el servidor (gremio-api.php).
+$lector = is_file(__DIR__.'/assets/wikidot-bonfyr.js') && is_file(__DIR__.'/gremio-api.php') && is_file(__DIR__.'/gremio-lib.php');
 header('Cache-Control: private, no-store');
 // Un solo guion para todos (con o sin sesión): así cada mejora se ve igual para todos.
 $script = is_file(__DIR__.'/assets/wikidot-bonfyr.js') ? 'assets/wikidot-bonfyr.js' : 'assets/wikidot.js';
-$csrf = ($lector || $isAdmin) ? favor_csrf() : '';
+$csrf = is_array($user) ? favor_csrf() : '';
 favor_session_close();
 
 // Los .json no se sirven directo (Nginx los bloquea): pasan por api.php con ?v= para la caché.
@@ -43,6 +45,7 @@ $boot = [
     'api' => $lector ? 'gremio-api.php' : 'api.php',
     'lector' => $lector,
     'admin' => $isAdmin,
+    'sesion' => is_array($user),
     'csrf' => $csrf,
 ];
 ?>
