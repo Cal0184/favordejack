@@ -46,9 +46,17 @@ try {
     if ($metodo !== 'POST') wd_responder(false, ['error' => 'Método no permitido.'], 405);
     $data = json_decode((string)file_get_contents('php://input'), true);
     if (!is_array($data)) throw new RuntimeException('Pedido no válido.');
-    favor_verify_csrf((string)($data['csrf'] ?? ''));
     $accion = (string)($data['action'] ?? '');
-    $user = favor_require_login();
+    // Leer (lista y fichas compartidas) no necesita sesión: sin cuenta, uid 0 → nada bajo llave ni
+    // «solo DM». Todo lo demás (pedir permiso, guardar, compartir…) exige sesión y CSRF.
+    $user = null;
+    try { $user = favor_current_user(); } catch (Throwable) { $user = null; }
+    if (!is_array($user) && in_array($accion, ['lista', 'leer'], true)) {
+        $user = ['id' => 0, 'role' => 'visitante'];
+    } else {
+        favor_verify_csrf((string)($data['csrf'] ?? ''));
+        $user = favor_require_login();
+    }
     $esAdmin = ($user['role'] ?? '') === 'admin';
     $uid = (int)($user['id'] ?? 0);
     if (!$esAdmin && !in_array($accion, ['lista', 'leer', 'llave', 'pedir-llave'], true)) {

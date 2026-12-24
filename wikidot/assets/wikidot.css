@@ -753,3 +753,34 @@
 
 /* ---------------------------------------------------------------- volver a la búsqueda */
 .wd-desde-busqueda{display:inline-block;margin-top:var(--wd-e1);font-size:16px;font-style:italic;color:var(--wd-vino)}
+
+/* Razas y linajes (24-12-2026): tarjetas por naturaleza y ambientación, y página única por raza */
+.wd-vista .wd-chips{margin:var(--wd-e3) 0 var(--wd-e2)}
+.wd-razas-grupo{margin-top:var(--wd-e5)}
+.wd-razas-grupo .wd-subt small{font-size:.6em;color:var(--wd-borde-ctrl);font-weight:600}
+.wd-razas{list-style:none;margin:var(--wd-e3) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:var(--wd-e3)}
+.wd-vista a.wd-raza{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--wd-e3);align-items:start;height:100%;padding:14px 16px;border:1px solid var(--wd-borde);border-radius:var(--wd-radio);
+    background:var(--wd-hoja);color:var(--wd-tinta);text-decoration:none;box-shadow:0 1px 0 rgba(44,32,27,.06);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.wd-vista a.wd-raza:hover,.wd-vista a.wd-raza:focus-visible{transform:translateY(-2px);border-color:var(--wd-vino);box-shadow:0 6px 14px rgba(44,32,27,.12)}
+.wd-raza-sello{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:2px solid var(--wd-vino);box-shadow:inset 0 0 0 3px var(--wd-hoja),inset 0 0 0 4px var(--wd-borde);
+    background:var(--wd-tinte);color:var(--wd-vino);font:700 25px/1 var(--wd-etiqueta);transition:transform .25s ease}
+.wd-vista a.wd-raza:hover .wd-raza-sello{transform:rotate(-8deg) scale(1.04)}
+.wd-raza-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wd-raza-n{font:700 21px/1.15 var(--wd-texto);color:var(--wd-vino)}
+.wd-raza-en{font-style:italic;font-size:15px;color:#6b5547}
+.wd-raza-d{margin-top:4px;font-size:15.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wd-raza-subs{margin-top:6px;font:600 12.5px/1.2 var(--wd-etiqueta);letter-spacing:.04em;color:var(--wd-vino-osc)}
+.wd-raza-txt .wd-tag{align-self:flex-start;margin-top:4px}
+.wd-razas-mini{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.wd-raza-pag .wd-cuerpo>.wd-rasgo>.wd-subt{margin-top:0}
+details.wd-desp{margin:var(--wd-e2) 0;border:1px solid var(--wd-borde);border-radius:var(--wd-radio);background:var(--wd-hoja)}
+details.wd-desp>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;padding:10px 14px;cursor:pointer;list-style:none;font:700 19px/1.25 var(--wd-texto);color:var(--wd-vino)}
+details.wd-desp>summary::-webkit-details-marker{display:none}
+details.wd-desp>summary::before{content:"";flex:none;width:14px;height:14px;align-self:center;background:var(--wd-flecha) center/contain no-repeat;transform:rotate(-90deg);transition:transform .2s ease}
+details.wd-desp[open]>summary::before{transform:none}
+details.wd-desp>summary small{font:400 italic 15px/1.2 var(--wd-texto);color:#6b5547}
+details.wd-desp>.wd-texto{padding:0 16px 12px;border-top:1px solid var(--wd-borde)}
+details.wd-desp.wd-resalte{border-color:var(--wd-vino)}
+@media (prefers-reduced-motion:reduce){.wd-vista a.wd-raza,.wd-raza-sello,details.wd-desp>summary::before{transition:none}.wd-vista a.wd-raza:hover{transform:none}}
+@media (max-width:760px){.wd-razas{gap:var(--wd-e2)}.wd-vista a.wd-raza{padding:12px}.wd-raza-sello{width:46px;height:46px;font-size:21px}.wd-vista .wd-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:10px}.wd-vista .wd-chips button{flex:none}}
+.wd-subt.wd-subt-sec{font-size:clamp(26px,2.6vw,32px)}

@@ -191,8 +191,31 @@ biblioteca (`enlaceGemela()`). En `formato()`, los enlaces `[texto](wiki)` van a
 - Sin «SRD» en textos de la interfaz (descripciones, cuentas de la portada, filtros, búsqueda); la
   atribución del bestiario sigue en su pie.
 
-**Varios** muestra las fichas de la biblioteca de esa categoría ordenadas por tema (`TEMAS_VARIOS`);
-ya no aparecen en las pestañas de «Biblioteca del gremio». Sin sesión se ve el índice de la wiki.
+**Ronda del 24-12-2026** (Cal, puntos 17–20):
+- **Lectura pública**: el compendio completo se lee sin iniciar sesión. `index.php` carga
+  `wikidot-bonfyr.js` para todos (`boot.sesion` dice si hay cuenta; `csrf` solo con sesión) y
+  `gremio-api.php` atiende `lista` y `leer` sin cuenta como usuario 0: solo fichas compartidas, nunca
+  las notas del DM ni las fichas bajo llave. Todo lo demás (pedir llave, editar, compartir) sigue
+  pidiendo sesión y CSRF. El Místico sigue bajo llave: un visitante ve el candado y «inicia sesión».
+- **Sin «Biblioteca del gremio»** como sección: no hay pestaña ni enlaces «Ver las N fichas…».
+  `#/biblioteca` queda solo para el DM (lista de gestión); a los demás los lleva al índice.
+- **Conjuros y Objetos mágicos**: una sola tabla con los oficiales y los de las fichas
+  (`fichasDeLista()`); nivel, escuela, ritual, concentración, tiempo, alcance, componentes y clases, o
+  tipo, rareza y sintonía, salen de `wd_meta()` en `gremio-lib.php` (leídos de la primera línea del
+  texto original y de la traducción). Las páginas que reúnen otras (listas por clase o por libro) van
+  plegadas al final (`listaFichas()`).
+- **Equipamiento** (`#/equipo`, `EQUIPO`): las diez secciones de equipo normal; sus fichas hijas
+  (venenos, asedio) cuelgan de ellas en las migas.
+- **Razas y linajes** (`vistaRazas()`): tarjetas por naturaleza y ambientación (`GRUPOS_RAZA`), con
+  filtro por nombre y por grupo. **Página única por raza** (`vistaRaza()`, `#/razas/<id>`; las fichas
+  `#/p/razas/<id>` llevan ahí): descripción general, rasgos raciales (los oficiales en español si
+  existen), «Subrazas y linajes» y «Otras versiones» como desplegables con ancla (`#/razas/<id>/s-…`),
+  y «Variantes adicionales» (`VARIANTES_RAZA`: Eladrín, Duergar, las versiones UA…). Los cuatro
+  genasi forman `#/razas/genasi`. Resumen y número de subrazas de cada tarjeta: `wd_meta()`.
+- **Búsqueda** (`#/buscar/<texto>`): resultados agrupados por categoría (Conjuros, Clases, Subclases,
+  Razas, Equipamiento…) con filtros, sin repetir gemelas, en español o inglés.
+
+**Varios** muestra las fichas de esa categoría ordenadas por tema (`TEMAS_VARIOS`).
 
 ### HTML de cada tipo de vista (simplificado)
 

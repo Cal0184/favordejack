@@ -176,6 +176,78 @@ function wd_borrar(string $cat, string $id): void
 }
 
 /** Lista liviana (sin los textos) de todas las entradas privadas. */
+/**
+ * Datos de lista de un conjuro o un objeto, leídos de las primeras líneas de su texto original
+ * («*3rd-level evocation (ritual)*», «*Wondrous item, rare (requires attunement)*») y de la
+ * traducción (tiempo, alcance, duración). Así las fichas entran en las tablas de Conjuros y de
+ * Objetos mágicos con sus filtros. Si no se reconoce, no devuelve nada (la ficha va a «Listas»).
+ */
+function wd_meta(array $e): array
+{
+    $cat = (string)($e['cat'] ?? '');
+    $o = (string)($e['original'] ?? '');
+    $t = (string)($e['traduccion'] ?? '');
+    $cabeza = implode("\n", array_slice(preg_split('/\R/', $o) ?: [], 0, 8));
+    if ($cat === 'conjuros') {
+        $esc = ['abjuration' => 'Abjuración', 'conjuration' => 'Conjuración', 'divination' => 'Adivinación', 'enchantment' => 'Encantamiento',
+            'evocation' => 'Evocación', 'illusion' => 'Ilusión', 'necromancy' => 'Nigromancia', 'transmutation' => 'Transmutación'];
+        if (preg_match('/^\*\s*(\d)(?:st|nd|rd|th)-level\s+([a-z]+)(.*?)\*\s*$/mi', $cabeza, $m)) { $nivel = (int)$m[1]; $e1 = strtolower($m[2]); $resto = $m[3]; }
+        elseif (preg_match('/^\*\s*([a-z]+)\s+cantrip(.*?)\*\s*$/mi', $cabeza, $m)) { $nivel = 0; $e1 = strtolower($m[1]); $resto = $m[2]; }
+        else return [];
+        if (!isset($esc[$e1])) return [];
+        $campo = static function (string $etq) use ($t): string {
+            return preg_match('/\*\*' . $etq . ':?\*\*:?\s*(.+)$/miu', $t, $m) ? trim(rtrim(trim($m[1]), '.')) : '';
+        };
+        $clases = [];
+        $mapa = ['artificer' => 'Artífice', 'bard' => 'Bardo', 'cleric' => 'Clérigo', 'druid' => 'Druida', 'paladin' => 'Paladín', 'ranger' => 'Explorador',
+            'sorcerer' => 'Hechicero', 'warlock' => 'Brujo', 'wizard' => 'Mago'];
+        if (preg_match('/Spell Lists\.?\**\.?\s*(.+)$/mi', $o, $m)) {
+            foreach (preg_split('/\s*,\s*/', strtolower(preg_replace('/\[([^\]]*)\]\([^)]*\)/', '$1', $m[1]))) as $c) {
+                $c = trim(preg_replace('/\s*\(.*$/', '', $c), " .*");
+                if (isset($mapa[$c])) $clases[] = $mapa[$c];
+            }
+        }
+        return ['meta' => [
+            'nivel' => $nivel, 'escuela' => $esc[$e1], 'ritual' => stripos($resto, 'ritual') !== false,
+            'conc' => (bool)preg_match('/\*\*Duration:?\*\*:?\s*Concentration/i', $o),
+            'tiempo' => $campo('Tiempo de lanzamiento'), 'alcance' => $campo('Alcance'), 'duracion' => $campo('Duración'),
+            'comp' => $campo('Componentes'), 'clases' => array_values(array_unique($clases)),
+        ]];
+    }
+    if ($cat === 'razas') {
+        // Tarjeta de la raza: la primera frase de su descripción y cuántas subrazas trae («### …»).
+        $resumen = '';
+        foreach (preg_split('/\R/', $t) ?: [] as $linea) {
+            $l = trim($linea);
+            if ($l === '' || $l[0] === '#' || $l[0] === '|' || $l[0] === '-' || stripos($l, 'Fuente:') === 0 || stripos($l, 'Source:') === 0) continue;
+            $l = trim(preg_replace(['/\[([^\]]*)\]\([^)]*\)/', '/[*_]+/'], ['$1', ''], $l));
+            if (mb_strlen($l) < 25 || preg_match('/^(Fuente|Source)\s*:/i', $l)) continue;
+            $resumen = preg_match('/^(.{40,}?[.!?])(\s|$)/u', $l, $m) ? $m[1] : $l;
+            if (mb_strlen($resumen) > 170) $resumen = rtrim(mb_substr($resumen, 0, 165), " ,;:") . '…';
+            break;
+        }
+        return ['meta' => ['resumen' => $resumen, 'subrazas' => preg_match_all('/^###\s+\S/m', $t)]];
+    }
+    if ($cat === 'objetos') {
+        $tipos = ['wondrous item' => 'Objeto maravilloso', 'weapon' => 'Arma', 'armor' => 'Armadura', 'shield' => 'Armadura', 'ring' => 'Anillo',
+            'potion' => 'Poción', 'scroll' => 'Pergamino', 'staff' => 'Bastón', 'wand' => 'Varita', 'rod' => 'Cetro', 'ammunition' => 'Munición'];
+        $tipo = ''; $l = '';
+        // La línea de tipo suele ir en cursiva («*Ring, rare*»); en algunas fichas va sin ella.
+        foreach (preg_split('/\R/', $cabeza) ?: [] as $linea) {
+            $c = strtolower(trim($linea, " *_\t"));
+            if (!preg_match('/^[a-z ]+(\(|,)/', $c)) continue;
+            foreach ($tipos as $k => $v) if (str_starts_with($c, $k)) { $tipo = $v; $l = $c; break 2; }
+        }
+        if ($tipo === '') return [];
+        $rarezas = ['very rare' => 'Muy raro', 'uncommon' => 'Poco común', 'common' => 'Común', 'rare' => 'Raro', 'legendary' => 'Legendario',
+            'artifact' => 'Artefacto', 'varies' => 'Variable', 'unique' => 'Único'];
+        $rareza = '';
+        foreach ($rarezas as $k => $v) if (str_contains($l, $k)) { $rareza = $v; break; }
+        return ['meta' => ['tipo' => $tipo, 'rareza' => $rareza ?: 'Variable', 'sintonia' => str_contains($l, 'attunement')]];
+    }
+    return [];
+}
+
 function wd_lista(bool $admin = true, int $uid = 0): array
 {
     $out = [];
@@ -195,7 +267,7 @@ function wd_lista(bool $admin = true, int $uid = 0): array
                 'traducida' => trim((string)($e['traduccion'] ?? '')) !== '', 'actualizado' => (string)($e['actualizado'] ?? ''),
                 'compartida' => $visible,
                 'importada' => $admin && wd_importada($e),
-            ];
+            ] + wd_meta($e);
         }
     }
     usort($out, static fn(array $a, array $b): int => strcmp($a['cat'], $b['cat']) ?: strnatcasecmp($a['n'], $b['n']));
