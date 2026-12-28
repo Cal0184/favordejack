@@ -104,27 +104,39 @@
       "titulo": "Gremios y facciones",
       "entradas": [
         {
+          "id": "orden-guantelete",
           "nombre": "Orden del Guantelete",
+          "simbolo": "assets/gremios/orden-guantelete.webp",
           "icono": "swords",
           "texto": "Gremio oficial, sobre todo de paladines. Conocida por su poder militar, su riqueza y su defensa de la justicia."
         },
         {
+          "id": "alianza-lores",
           "nombre": "Alianza de los Lores",
+          "simbolo": "assets/gremios/alianza-lores.webp",
           "icono": "guild",
           "texto": "Gremio oficial político y militar que preserva el orden, la seguridad y la estabilidad. Waterdeep es el miembro más fuerte de esta coalición de ciudades de la Costa."
         },
         {
+          "id": "enclave-esmeralda",
           "nombre": "Enclave Esmeralda",
+          "simbolo": "assets/gremios/enclave-esmeralda.webp",
           "icono": "potion",
           "texto": "Gremio oficial que protege la naturaleza, cuida su equilibrio y combate lo que lo amenaza."
         },
         {
+          "id": "guardia-eclipse",
           "nombre": "Guardia del Eclipse",
+          "simbolo": "assets/gremios/guardia-eclipse.webp",
+          "distrito": "norte",
           "icono": "swords",
           "texto": "Gremio oficial prestigioso y selectivo, especializado en cazar grandes monstruos y criaturas peligrosas."
         },
         {
+          "id": "per-favore",
           "nombre": "Per-Favore",
+          "simbolo": "assets/gremios/per-favore.webp",
+          "distrito": "sur",
           "icono": "guild",
           "texto": "Gremio oficial de reciente creación, de aventureros muy distintos entre sí que destacan por su ferocidad ante las grandes amenazas."
         },
