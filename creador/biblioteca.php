@@ -292,8 +292,7 @@ function crd_trasfondo(array $e): array
     foreach (['herramientas' => 'Competencias? con herramientas', 'equipo' => 'Equipo', 'idiomas_texto' => 'Idiomas'] as $k => $etq) {
         if (preg_match('/^\*\*' . $etq . ':?\*\*:?\s*(.+)$/miu', $tr, $m)) {
             // Quita el valor y el peso que la ficha emergente de la wiki dejó en el texto.
-            $v = preg_replace(['/\s*\((?:valor|value)\s*:[^)]*\)/iu', '/\s*Valor\s*:\s*[^.]*\.\s*Peso\s*:\s*[^.]*\.?/iu'], '', $m[1]);
-            $d[$k] = trim((string)preg_replace('/\s+([,.])/u', '$1', (string)$v));
+            $d[$k] = crd_sin_valor_peso($m[1]);
         }
     }
     if (preg_match('/^##\s*Feature:\s*(.+)$/mi', $o, $m)) $d['rasgo_en'] = trim($m[1]);
@@ -304,6 +303,21 @@ function crd_trasfondo(array $e): array
     }
     $d['revisar'] = $falta;
     return $d;
+}
+
+/** Quita el valor y el peso que la ficha emergente de la wiki dejó en el texto traducido. */
+function crd_sin_valor_peso(string $v): string
+{
+    $mon = '(?:\s*\(individualmente\))?(?:\s*(?:po|pp|pc|pe|ppt|gp|sp|cp)\b|\s*(?:monedas?|piezas?|céntimos?|sellos?)\s+de\s+(?:oro|plata|cobre|electro|platino))?';
+    $v = preg_replace([
+        '/\s*\((?:valor|value)\s*:[^)]*\)/iu',
+        '/[,.]?\s*valor\s*:\s*[\d.,\/]+' . $mon . '\.?(?:\s*,?\s*peso\s*:\s*[\d.,\/\-–]*\s*(?:libras?|lb)?\.?)?/iu',
+        '/[,.]?\s*peso\s*:\s*[\d.,\/\-–]+\s*(?:libras?|lb)?\.?/iu',
+        '/[,.]?\s*\d+\s*libras?\.?/iu',
+        '/\s*\d+\s*(?:pp|pc|po)\s*\((?:con un peso|el peso)[^)]*\)/iu',
+    ], '', $v);
+    $v = preg_replace(['/(\p{Ll}|\d|\))(\p{Lu})/u', '/\s+([,.])/u', '/([,.])[,.]+/u'], ['$1. $2', '$1', '$1'], (string)$v);
+    return trim((string)$v, " ,");
 }
 
 /** Clases que no están en el SRD y cuya página completa trae la biblioteca. */
