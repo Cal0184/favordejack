@@ -24,7 +24,6 @@
 [data-favor-theme="pocion"]{--favor-bg:#100b14;--favor-bg-2:#1d1424;--favor-accent:#c9aaf0;--favor-accent-2:#e4d2ff;--favor-line:rgba(139,105,193,.6)}
 [data-favor-theme="varita"]{--favor-bg:#070b07;--favor-bg-2:#0f1a11;--favor-accent:#86ee92;--favor-accent-2:#c4ffa0;--favor-line:rgba(116,239,133,.42)}
 [data-favor-theme="emporio"]{--favor-bg:#0d0907;--favor-bg-2:#1c130c;--favor-accent:#e6c27a;--favor-accent-2:#f6d999;--favor-line:rgba(201,161,80,.55)}
-[data-favor-theme="bazar"]{--favor-bg:#140d09;--favor-bg-2:#24170f;--favor-accent:#d8b66c;--favor-accent-2:#f0d593;--favor-line:rgba(155,48,54,.6)}
 
 /* ---------- Saltar al contenido (teclado) ---------- */
 .favor-skip{position:absolute;left:-9999px;top:6px;z-index:10050;padding:10px 14px;border-radius:8px;background:var(--favor-accent);color:var(--favor-on-accent)!important;font:700 15px/1.2 var(--favor-font);text-decoration:none!important}

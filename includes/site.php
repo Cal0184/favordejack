@@ -82,7 +82,6 @@ function favor_page_context(): array
         'tiendas/lapocionpicante/index.php' => ['mapa', $map, 'pocion'],
         'tiendas/lavaritaeconomica/index.php' => ['mapa', $map, 'varita'],
         'tiendas/gremio/index.php' => ['mapa', $map, 'gremio'],
-        'tiendas/bazar/index.php' => ['mapa', $map, 'bazar'],
         'tiendas/emporio/index.php' => ['mapa', $map, 'emporio'],
         'tiendas/emporio/admin.php' => ['mapa', $emporio, 'emporio'],
         'tiendas/emporio/pedidos.php' => ['mapa', $emporio, 'emporio'],

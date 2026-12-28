@@ -6,6 +6,8 @@ favor_session_start();
 $user = $GLOBALS['__favor_auth_widget_user'] ?? null;
 $compra = favor_tienda_client($user, FAVOR_BAZAR_SHOP);
 favor_session_close();
+// La barra común vuelve al mapa (como Caza de Pieles, esta página no está en la lista de includes/site.php).
+$GLOBALS['favor_back'] = ['mapa/', 'al mapa'];
 
 $productos = favor_bazar_productos();
 $categorias = [
