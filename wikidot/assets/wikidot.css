@@ -173,10 +173,10 @@
 .wd-seccion p{margin:var(--wd-e2) 0 0;font-size:19.5px;font-style:italic;color:var(--wd-tinta)}
 
 /* ---------------------------------------------------------------- portada: índice */
-.wd-entradas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;margin:0;padding:0;list-style:none}
+.wd-entradas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,auto);grid-auto-flow:column;margin:0;padding:0;list-style:none}
 .wd-entradas li{position:relative;display:flex}
-.wd-entradas li:nth-child(n+4){border-left:1px solid var(--wd-borde-ctrl)}
-.wd-entradas li:not(:nth-child(3n))::after{content:"";position:absolute;left:var(--wd-e5);right:var(--wd-e5);bottom:0;border-bottom:1.5px dotted var(--wd-borde-ctrl);pointer-events:none}
+.wd-entradas li:nth-child(n+5){border-left:1px solid var(--wd-borde-ctrl)}
+.wd-entradas li:not(:nth-child(4n)):not(:last-child)::after{content:"";position:absolute;left:var(--wd-e5);right:var(--wd-e5);bottom:0;border-bottom:1.5px dotted var(--wd-borde-ctrl);pointer-events:none}
 .wd-vista a.wd-entrada{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--wd-e4);padding:var(--wd-e5);color:var(--wd-tinta);text-decoration:none}
 .wd-entrada-ico{width:clamp(64px,6.6vw,84px);height:clamp(64px,6.6vw,84px);color:var(--wd-vino)}
 .wd-entrada-n{display:block;font:700 clamp(25px,2.3vw,31px)/1.08 var(--wd-texto);color:var(--wd-vino);text-underline-offset:.14em}
@@ -587,7 +587,7 @@
     /* Índice de la portada: una columna, emblema, nombre, cuenta y flecha. */
     .wd-entradas{grid-template-columns:minmax(0,1fr)}
     .wd-entradas li:nth-child(2n){border-left:0}
-    .wd-entradas li::after,.wd-entradas li:not(:nth-child(3n))::after{left:var(--wd-e1);right:var(--wd-e1)}
+    .wd-entradas li::after,.wd-entradas li:not(:nth-child(4n)):not(:last-child)::after{left:var(--wd-e1);right:var(--wd-e1)}
     .wd-vista a.wd-entrada{grid-template-columns:50px minmax(0,1fr) auto;gap:var(--wd-e4);min-height:76px;padding:var(--wd-e3) var(--wd-e1)}
     .wd-entrada-ico{width:50px;height:50px}
     .wd-entrada-n{font-size:25px}
@@ -784,3 +784,21 @@ details.wd-desp.wd-resalte{border-color:var(--wd-vino)}
 @media (prefers-reduced-motion:reduce){.wd-vista a.wd-raza,.wd-raza-sello,details.wd-desp>summary::before{transition:none}.wd-vista a.wd-raza:hover{transform:none}}
 @media (max-width:760px){.wd-razas{gap:var(--wd-e2)}.wd-vista a.wd-raza{padding:12px}.wd-raza-sello{width:46px;height:46px;font-size:21px}.wd-vista .wd-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:10px}.wd-vista .wd-chips button{flex:none}}
 .wd-subt.wd-subt-sec{font-size:clamp(26px,2.6vw,32px)}
+.wd-entrada-txt{min-width:0}.wd-entrada-n{overflow-wrap:break-word;hyphens:auto}
+
+/* Clases: el Místico, al fondo de una página que se oscurece al bajar (28-12-2026) */
+.wd-abismo{position:relative;margin-top:var(--wd-e6)}
+.wd-abismo-pozo{height:340vh}
+.wd-sombra{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 60%,#120807 0%,#050303 70%);opacity:0;pointer-events:none}
+.wd-abismo-final{--wd-aparece:0;position:relative;z-index:41;display:flex;flex-direction:column;align-items:center;gap:var(--wd-e4);padding:var(--wd-e6) 0 30vh;text-align:center;color:#e9d6b8;opacity:var(--wd-aparece)}
+.wd-cara{width:min(260px,62vw);height:auto;color:#e9d6b8;filter:drop-shadow(0 0 18px rgba(179,38,30,.55));transform:scale(calc(.85 + var(--wd-aparece) * .15))}
+.wd-abismo-txt{margin:0;font:700 clamp(26px,4vw,42px)/1.15 var(--wd-etiqueta);letter-spacing:.06em;color:#e9d6b8;text-shadow:0 0 14px rgba(179,38,30,.7)}
+.wd-abismo-final .wd-cartas{width:min(360px,100%);grid-template-columns:1fr}
+.wd-abismo-final .wd-carta{background:#1b0f0d;border-color:#7a2a22;color:#e9d6b8}
+.wd-abismo-final .wd-carta strong{color:#f0d9b5}
+.wd-abismo-final .wd-carta small{color:#c9a98a}
+html.wd-en-abismo .wd-ruta,html.wd-en-abismo #wd-tabs{visibility:hidden}
+.wd-vista .wd-abismo-final a.wd-carta{background:#1b0f0d;border:1px solid #7a2a22;border-radius:var(--wd-radio);color:#e9d6b8}
+.wd-vista .wd-abismo-final a.wd-carta.wd-carta-llave strong{color:#f0d9b5}
+.wd-vista .wd-abismo-final a.wd-carta small{color:#c9a98a}
+.wd-vista .wd-abismo-final a.wd-carta:hover strong{color:#fff}

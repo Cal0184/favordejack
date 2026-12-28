@@ -153,7 +153,7 @@
             if (d) {
                 const r = tirar(d.dataset.tirada || '');
                 const pie = tarjeta.querySelector('.fdj-tirada');
-                if (r && pie) pie.innerHTML = `🎲 <strong>${esc(d.dataset.tirada)}</strong> → ${esc(r.detalle)} = <b>${r.total}</b>`;
+                if (r && pie) pie.innerHTML = `<strong>${esc(d.dataset.tirada)}</strong> → ${esc(r.detalle)} = <b>${r.total}</b>`;
                 return;
             }
             if (e.target.closest('.fdj-cerrar')) ocultar();
@@ -724,7 +724,7 @@
             if (d) {
                 const r = tirar(d.dataset.tirada || '');
                 const pie = ficha.querySelector('.fdj-tirada');
-                if (r && pie) pie.innerHTML = `🎲 <strong>${esc(d.dataset.tirada)}</strong> → ${esc(r.detalle)} = <b>${r.total}</b>`;
+                if (r && pie) pie.innerHTML = `<strong>${esc(d.dataset.tirada)}</strong> → ${esc(r.detalle)} = <b>${r.total}</b>`;
                 return;
             }
             const a = e.target.closest('a[href]');

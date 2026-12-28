@@ -339,8 +339,7 @@
         const llave = d.fuera.some((c) => bajoLlave(c)) ? await estadoLlave() : null;
         const cartas = [...d.srd.map((c) => ({ c, n: c.n, subs: c.otras.filter((x) => !NO_SUBCLASE.has(x.id) && x.grupo !== 'Enlaces rápidos').length + subclasesExtra(c).length + (c.otras.some((x) => norm(x.n) === norm(c.subclase_srd)) ? 0 : 1) })),
             ...d.fuera.concat(clasesBiblioteca(d)).map((c) => ({ c, n: c.n, subs: subclasesFuera(c).length, fuera: true }))].sort((a, b) => orden.compare(a.n, b.n));
-        $vista.innerHTML = `${migas([['Clases']])}${cabecera(CAT.clases)}
-            <div class="wd-cartas wd-cartas-clase">${cartas.map(({ c, n, subs, fuera }) => {
+        const carta = ({ c, n, subs, fuera }) => {
                 c.otras.forEach((x) => refIndice.set(`clases/${x.id}`, x));
                 const conLlave = fuera && bajoLlave(c);
                 const cerrada = conLlave && !boot.admin && !(llave && llave.abierta);
@@ -348,8 +347,52 @@
                 const pie = cerrada ? 'Bajo llave · pide permiso al DM' : `${conLlave ? (boot.admin ? 'Bajo llave · ' : 'Bajo llave · tienes permiso · ') : ''}${subs ? `${subs} subclases` : 'Clase de prestigio'}`;
                 return `<a class="wd-carta${conLlave ? ' wd-carta-llave' : ''}" href="${href}">
                 <span class="wd-carta-txt"><strong>${esc(n)}${conLlave ? CANDADO : ''}</strong><small>${pie}</small></span></a>`;
-            }).join('')}</div>${extrasPrivadas('clases')}`;
+        };
+        // Las clases bajo llave (Místico) no salen con las demás: quedan muy al fondo de la página,
+        // que se oscurece al bajar hasta que aparece la cara (Cal, 28-12-2026).
+        const ocultas = cartas.filter((x) => x.fuera && bajoLlave(x.c));
+        $vista.innerHTML = `${migas([['Clases']])}${cabecera(CAT.clases)}
+            <div class="wd-cartas wd-cartas-clase">${cartas.filter((x) => !ocultas.includes(x)).map(carta).join('')}</div>${extrasPrivadas('clases')}
+            ${ocultas.length ? `<section class="wd-abismo" aria-label="Al fondo">
+                <div class="wd-abismo-pozo" aria-hidden="true"></div>
+                <div class="wd-abismo-final">${CARA}<p class="wd-abismo-txt">No sabes a dónde te metes</p>
+                    <div class="wd-cartas wd-cartas-clase">${ocultas.map(carta).join('')}</div></div>
+            </section><div class="wd-sombra" aria-hidden="true"></div>` : ''}`;
+        if (ocultas.length) prepararAbismo();
     }
+    // Cara enojada del fondo de Clases: grabado en tinta clara sobre la oscuridad.
+    const CARA = `<svg class="wd-cara" viewBox="0 0 200 220" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M100 12C58 12 30 46 30 92c0 30 10 58 26 78 12 16 28 34 44 38 16-4 32-22 44-38 16-20 26-48 26-78 0-46-28-80-70-80Z" stroke-width="3"/>
+        <path d="M44 40 22 6l34 22M156 40l22-34-34 22" stroke-width="3"/>
+        <path d="M46 78c16-2 34 4 46 20M154 78c-16-2-34 4-46 20" stroke-width="7"/>
+        <path d="M56 104c10-8 24-8 34 4-10 6-24 6-34-4ZM144 104c-10-8-24-8-34 4 10 6 24 6 34-4Z" fill="#b3261e" stroke-width="2.5"/>
+        <path d="M100 98v34l-10 10M100 132l10 10" stroke-width="2.5"/>
+        <path d="M62 170c12-14 26-20 38-20s26 6 38 20c-12-4-26-6-38-6s-26 2-38 6Z" stroke-width="3"/>
+        <path d="M74 162l6 8 6-10 7 10 7-11 7 11 7-10 6 10 6-8" stroke-width="2"/>
+        <path d="M40 120c4 16 10 28 18 38M160 120c-4 16-10 28-18 38M70 30c10-6 20-8 30-8s20 2 30 8M58 50l10 6M142 50l-10 6M84 62l4 6M116 62l-4 6" stroke-width="1.2"/>
+        <path d="M36 96l8 4M34 108l8 3M164 96l-8 4M166 108l-8 3M80 188l4 6M100 194v8M120 188l-4 6" stroke-width="1"/></g></svg>`;
+    let abismo = null; // quita el oscurecimiento al salir de Clases
+    function prepararAbismo() {
+        const sec = $vista.querySelector('.wd-abismo');
+        const sombra = $vista.querySelector('.wd-sombra');
+        const final = $vista.querySelector('.wd-abismo-final');
+        if (!sec || !sombra || !final) return;
+        let cuadro = 0;
+        const pintar = () => {
+            cuadro = 0;
+            const r = sec.getBoundingClientRect();
+            const p = Math.min(1, Math.max(0, (innerHeight - r.top) / (r.height || 1)));
+            sombra.style.opacity = String(Math.min(0.96, p * 1.15));
+            final.style.setProperty('--wd-aparece', String(Math.min(1, Math.max(0, (p - 0.55) / 0.3))));
+            document.documentElement.classList.toggle('wd-en-abismo', p > 0.5);
+        };
+        const mover = () => { if (!cuadro) cuadro = requestAnimationFrame(pintar); };
+        addEventListener('scroll', mover, { passive: true });
+        addEventListener('resize', mover);
+        pintar();
+        abismo = () => { removeEventListener('scroll', mover); removeEventListener('resize', mover); document.documentElement.classList.remove('wd-en-abismo'); };
+    }
+
 
     /* -------------------------------------------------------------- clases fuera del SRD
        Artífice, Cazador de sangre y Místico: su texto está en la Biblioteca del gremio (fichas
@@ -974,18 +1017,18 @@
        variantes que tienen ficha aparte. La lista agrupa las razas por naturaleza y ambientación
        (Cal, 24-12-2026). Las claves son el id de la ficha sin «lineage-». */
     const GRUPOS_RAZA = [
-        ['comunes', '🧑', 'Razas comunes', ['human', 'elf', 'dwarf', 'halfling']],
-        ['exoticas', '🐉', 'Razas exóticas', ['dragonborn', 'aarakocra', 'tabaxi', 'genasi', 'gnome', 'half-elf', 'half-orc', 'tiefling', 'aasimar', 'deep-gnome',
+        ['comunes', '', 'Razas comunes', ['human', 'elf', 'dwarf', 'halfling']],
+        ['exoticas', '', 'Razas exóticas', ['dragonborn', 'aarakocra', 'tabaxi', 'genasi', 'gnome', 'half-elf', 'half-orc', 'tiefling', 'aasimar', 'deep-gnome',
             'duergar', 'eladrin', 'sea-elf', 'shadar-kai', 'fairy', 'firbolg', 'githyanki', 'githzerai', 'goliath', 'harengon', 'kenku', 'owlin', 'tortle', 'triton',
             'locathah', 'verdan']],
-        ['monstruosas', '👹', 'Razas monstruosas', ['goblin', 'kobold', 'bugbear', 'yuan-ti', 'hobgoblin', 'orc', 'lizardfolk', 'minotaur', 'centaur', 'grung']],
-        ['eberron', '⚙️', 'Eberron', ['warforged', 'changeling', 'kalashtar', 'shifter']],
-        ['theros', '🏛️', 'Theros', ['leonin', 'satyr']],
-        ['ravnica', '🌆', 'Rávnica', ['loxodon', 'simic-hybrid', 'vedalken', 'viashino-ua']],
-        ['spelljammer', '🌌', 'Spelljammer', ['elf-astral', 'giff', 'plasmoid', 'autognome', 'hadozee', 'thri-kreen']],
-        ['ravenloft', '🦇', 'Ravenloft', ['dhampir', 'hexblood', 'reborn']],
-        ['otras', '✨', 'Otras ambientaciones', []],
-        ['reglas', '📜', 'Reglas de linajes', ['lineage', 'custom']],
+        ['monstruosas', '', 'Razas monstruosas', ['goblin', 'kobold', 'bugbear', 'yuan-ti', 'hobgoblin', 'orc', 'lizardfolk', 'minotaur', 'centaur', 'grung']],
+        ['eberron', '', 'Eberron', ['warforged', 'changeling', 'kalashtar', 'shifter']],
+        ['theros', '', 'Theros', ['leonin', 'satyr']],
+        ['ravnica', '', 'Rávnica', ['loxodon', 'simic-hybrid', 'vedalken', 'viashino-ua']],
+        ['spelljammer', '', 'Spelljammer', ['elf-astral', 'giff', 'plasmoid', 'autognome', 'hadozee', 'thri-kreen']],
+        ['ravenloft', '', 'Ravenloft', ['dhampir', 'hexblood', 'reborn']],
+        ['otras', '', 'Otras ambientaciones', []],
+        ['reglas', '', 'Reglas de linajes', ['lineage', 'custom']],
     ];
     // Raza oficial en español → su ficha completa.
     const SRD_RAZA = { enano: 'dwarf', elfo: 'elf', mediano: 'halfling', humano: 'human', draconido: 'dragonborn', gnomo: 'gnome', semielfo: 'half-elf', semiorco: 'half-orc', tiefling: 'tiefling' };
@@ -1037,7 +1080,7 @@
         $vista.innerHTML = `${migas([[c.n]])}${cabecera(c)}
             <div class="wd-barra wd-barra-cat"><div class="wd-filtros">${campoNombre('wd-cq', filtroCat.razas || '', 'Filtrar razas por nombre', 'Nombre en español o en inglés…')}</div>
                 <p class="wd-conteo" id="wd-cn" aria-live="polite"></p></div>
-            <div class="wd-chips" role="group" aria-label="Ambientación">${[['', '', 'Todas']].concat(grupos).map(([g, emo, n]) => `<button type="button" class="wd-chip" data-g="${g}">${emo ? `<span aria-hidden="true">${emo}</span> ` : ''}${esc(n)}</button>`).join('')}</div>
+            <div class="wd-chips" role="group" aria-label="Ambientación">${[['', '', 'Todas']].concat(grupos).map(([g, emo, n]) => `<button type="button" class="wd-chip" data-g="${g}">${esc(n)}</button>`).join('')}</div>
             <div id="wd-razas"></div>${extrasPrivadas('razas')}`;
         const q = document.getElementById('wd-cq');
         const pintar = () => {
@@ -1049,7 +1092,7 @@
             document.getElementById('wd-cn').textContent = `${xs.length} de ${items.length}`;
             document.getElementById('wd-razas').innerHTML = xs.length ? grupos.map(([gr, emo, n]) => {
                 const ys = xs.filter((x) => x.grupo === gr);
-                return ys.length ? `<section class="wd-razas-grupo" aria-labelledby="rz-${gr}"><h2 class="wd-subt" id="rz-${gr}"><span aria-hidden="true">${emo}</span> ${esc(n)} <small>${ys.length}</small></h2>
+                return ys.length ? `<section class="wd-razas-grupo" aria-labelledby="rz-${gr}"><h2 class="wd-subt" id="rz-${gr}">${esc(n)} <small>${ys.length}</small></h2>
                     <ul class="wd-razas">${ys.map((x) => `<li><a class="wd-raza" href="${esc(x.href)}">${sello(x.n)}<span class="wd-raza-txt">
                         <span class="wd-raza-n">${esc(x.n)}</span>${x.en && norm(x.en) !== norm(x.n) ? `<span class="wd-raza-en" lang="en">${esc(x.en)}</span>` : ''}
                         ${x.resumen ? `<span class="wd-raza-d">${esc(x.resumen)}</span>` : ''}${cuentaRaza(x)}${boot.admin && x.soloDm ? '<span class="wd-tag">Solo DM</span>' : ''}</span></a></li>`).join('')}</ul></section>` : '';
@@ -2115,6 +2158,7 @@
         if (conMarca && vista === ultimaVista && irAncla(marca)) return;
         $wd.dataset.modo = modoDe(cat);
         if (espia) { espia.parar(); espia = null; }
+        if (abismo) { abismo(); abismo = null; }
         try {
             await cargarPrivadas();
             if (cat === 'p') await vistaPrivada(id, marca, partes[4] === 'editar');
