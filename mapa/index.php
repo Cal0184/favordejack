@@ -362,8 +362,15 @@ function guideIcon(string $icon): string {
                         <?php foreach ((array)($section['entradas'] ?? []) as $entry): if (!is_array($entry) || empty($entry['nombre'])) continue; ?>
                         <li>
                             <details class="ward">
-                                <summary><span class="ward-icon"><?= guideIcon((string)($entry['icono'] ?? '')) ?></span><strong><?= h((string)$entry['nombre']) ?></strong></summary>
+                                <?php
+                                // Emblema de un gremio (opcional): «simbolo» = ruta relativa a mapa/, solo si el archivo existe.
+                                $simbolo = (string)($entry['simbolo'] ?? '');
+                                $simboloOk = $simbolo !== '' && preg_match('~^assets/[a-z0-9/_-]+\.(webp|png|jpg)$~', $simbolo) && is_file(__DIR__ . '/' . $simbolo);
+                                $sedeId = (string)($entry['distrito'] ?? '');
+                                ?>
+                                <summary><?php if ($simboloOk): ?><span class="ward-icon guild-seal"><img src="<?= h($simbolo) ?>?v=<?= (int)filemtime(__DIR__ . '/' . $simbolo) ?>" alt="" width="36" height="36" loading="lazy" decoding="async"></span><?php else: ?><span class="ward-icon"><?= guideIcon((string)($entry['icono'] ?? '')) ?></span><?php endif; ?><strong><?= h((string)$entry['nombre']) ?></strong></summary>
                                 <?php if (!empty($entry['texto'])): ?><p><?= h((string)$entry['texto']) ?></p><?php endif; ?>
+                                <?php if ($sedeId !== '' && isset($wardNames[$sedeId])): ?><p class="guild-ward">Distrito: <button type="button" class="map-chip" data-fly-ward="<?= h($sedeId) ?>"><svg class="ico" aria-hidden="true"><use href="#ico-target"/></svg> <?= h($wardNames[$sedeId]) ?></button></p><?php endif; ?>
                                 <?php if (!empty($entry['lista']) && is_array($entry['lista'])): ?>
                                 <ul class="ward-places">
                                     <?php foreach ($entry['lista'] as $item): ?><li><?= h((string)$item) ?></li><?php endforeach; ?>
