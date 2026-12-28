@@ -147,5 +147,26 @@
         "image": "../media/shops/cazadepieles/mathius-260.webp"
       }
     ]
+  },
+  {
+    "id": "bazar",
+    "name": "El Bazar de Scrachy",
+    "category": "Suministros · Paquetes de expedición",
+    "description": "Scrachy vende cuerdas, antorchas, raciones, ropa, focos y los paquetes de expedición de siempre. Se prepara la lista y se paga todo de una vez.",
+    "url": "tiendas/bazar/",
+    "x": 58.5,
+    "y": 62.0,
+    "ubicacionPendiente": true,
+    "_nota": "Ubicación aún sin aprobar: el sello solo lo ve el DM (en la x/y de aquí) hasta que lo coloque con «Ubicar tiendas y lugares en el plano». Mientras tanto se entra desde la lista de tiendas. El nombre se toma de includes/bazar-nombre.php.",
+    "enabled": true,
+    "marker": "B",
+    "theme": "bazaar",
+    "icon": "pack",
+    "sellers": [
+      {
+        "name": "Scrachy",
+        "image": "../media/shops/bazar/scrachy-260.webp"
+      }
+    ]
   }
 ]

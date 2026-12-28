@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/estado.php';
+require_once __DIR__ . '/bazar-nombre.php';
 
 /*
  * Descuentos de las tiendas, definidos por el DM.
@@ -103,7 +104,8 @@ function favor_discount_shop_list(): array
         $image = (string)($shop['sellers'][0]['image'] ?? '');
         $out[(string)$shop['id']] = [
             'id' => (string)$shop['id'],
-            'name' => (string)($shop['name'] ?? $shop['id']),
+            // El nombre de El Bazar de Scrachy vive en includes/bazar-nombre.php.
+            'name' => (string)$shop['id'] === FAVOR_BAZAR_MAPA ? FAVOR_BAZAR_NOMBRE : (string)($shop['name'] ?? $shop['id']),
             'url' => (string)($shop['url'] ?? ''),
             // Las rutas del mapa son relativas a mapa/.
             'image' => str_starts_with($image, '../') ? substr($image, 3) : ($image !== '' ? 'mapa/' . $image : ''),

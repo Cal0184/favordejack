@@ -34,7 +34,7 @@ final class Navegador
     }
     public function __destruct() { @unlink($this->jar); }
     /** @return array{0:int,1:string,2:string} [código, cuerpo, content-type] */
-    public function pedir(string $ruta, ?array $post = null, array $cabeceras = []): array
+    public function pedir(string $ruta, ?array $post = null, array $cabeceras = [], ?string $crudo = null): array
     {
         $ch = curl_init($this->base . '/' . ltrim($ruta, '/'));
         curl_setopt_array($ch, [
@@ -46,9 +46,9 @@ final class Navegador
             CURLOPT_USERAGENT => 'bonfyr-humo/1.0',
             CURLOPT_HTTPHEADER => $cabeceras,
         ]);
-        if ($post !== null) {
+        if ($post !== null || $crudo !== null) {
             curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($post));
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $crudo ?? http_build_query((array)$post));
         }
         $cuerpo = curl_exec($ch);
         $codigo = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
@@ -76,9 +76,9 @@ function pagina(Navegador $n, string $ruta, int $esperado = 200): string
 }
 
 /** Una API JSON con ok=true. */
-function api(Navegador $n, string $ruta, ?array $post = null, array $cab = []): array
+function api(Navegador $n, string $ruta, ?array $post = null, array $cab = [], ?string $crudo = null): array
 {
-    [$c, $b] = $n->pedir($ruta, $post, $cab);
+    [$c, $b] = $n->pedir($ruta, $post, $cab, $crudo);
     $j = json_decode($b, true);
     $ok = $c === 200 && is_array($j) && ($j['ok'] ?? null) === true;
     prueba("api $ruta" . ($post !== null ? ' (POST ' . ($post['action'] ?? '') . ')' : ''), $ok, "código $c: " . mb_substr(trim(strip_tags($b)), 0, 160));
@@ -98,7 +98,7 @@ $publicas = [
     'bancadigital/', 'archivosdelgremio/', 'archivosdelgremio/relaciones.php',
     'inventario/', 'tablon/', 'regulaciones/', 'regulaciones/parches.php', 'cronicas/', 'mapa/', 'rolldice/', 'armeria/',
     'tiendas/lavaritaeconomica/', 'tiendas/lapocionpicante/', 'tiendas/ladamadelasllamas/', 'tiendas/balas-y-sangre/',
-    'tiendas/emporio/', 'tiendas/gremio/', 'tiendas/cazadepieles/',
+    'tiendas/emporio/', 'tiendas/gremio/', 'tiendas/cazadepieles/', 'tiendas/bazar/',
 ];
 
 $anon = new Navegador($base);
@@ -112,6 +112,14 @@ api($anon, 'inventario/api.php?action=bootstrap');
 api($anon, 'armeria/api.php?action=catalogo');
 $caza = api($anon, 'tiendas/cazadepieles/api.php?action=estado');
 prueba('Caza de Pieles muestra sus carteles (sin secretos del DM)', !empty($caza['carteles']) && !isset($caza['pendientes']) && !isset($caza['carteles'][0]['secreto']));
+$bazar = api($anon, 'tiendas/bazar/api.php?action=catalogo');
+$explorador = null;
+foreach (($bazar['productos'] ?? []) as $pr) if (($pr['id'] ?? '') === 'bzr-pack-explorer') $explorador = $pr;
+prueba('El Bazar de Scrachy: catálogo con más de 100 mercancías', count($bazar['productos'] ?? []) > 100);
+prueba('El Bazar de Scrachy: el paquete de explorador cuesta 10 po y trae 10 antorchas', ($explorador['copper'] ?? 0) === 1000
+    && in_array(['Antorcha', 10], array_map(static fn($c) => [$c['nombre'] ?? '', $c['cantidad'] ?? 0], (array)($explorador['contenido'] ?? [])), true));
+[$c] = $anon->pedir('tiendas/bazar/api.php?action=comprar', null, ['Content-Type: application/json'], '{}');
+prueba('El Bazar de Scrachy: sin sesión no se compra (401)', $c === 401, "código $c");
 
 echo "\n3. Páginas de admin sin sesión: no deben abrirse\n";
 foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'admin/migraciones.php', 'admin/identidad.php', 'admin/fusion.php', 'tiendas/descuentos.php', 'timetoplay/'] as $p) {
@@ -190,6 +198,35 @@ if ($mision) {
     api($jug, $cazaApi, ['action' => 'salir', 'mision' => $mision, 'character' => $propio], ['X-CSRF-Token: ' . $csrf]);
 }
 
+// El Bazar de Scrachy: todo o nada, sin cobro doble y con el precio del servidor.
+pagina($jug, 'tiendas/bazar/');
+$bazarApi = 'tiendas/bazar/api.php?action=comprar';
+$bazarPedido = static fn(array $extra = []): string => (string)json_encode($extra + ['character' => $propio, 'items' => [['item' => 'bzr-candle', 'qty' => 3]], 'token' => 'humo-' . bin2hex(random_bytes(8)), 'esperado' => 3]);
+$saldo = static function (Navegador $n, string $id): ?int {
+    [, $b] = $n->pedir('tiendas/bazar/api.php?action=compradores');
+    foreach ((array)(json_decode($b, true)['compradores'] ?? []) as $x) if (($x['id'] ?? '') === $id) return (int)$x['copper'];
+    return null;
+};
+$json = ['Content-Type: application/json'];
+[$c] = $jug->pedir($bazarApi, null, array_merge($json, ['X-CSRF-Token: token-falso']), $bazarPedido());
+prueba('Bazar: sin CSRF válido se rechaza (403)', $c === 403, "código $c");
+[$c, $b] = $jug->pedir($bazarApi, null, array_merge($json, ['X-CSRF-Token: ' . $csrf]), $bazarPedido(['character' => $ajeno]));
+prueba('Bazar: no paga con un personaje ajeno', $c === 400 && str_contains($b, '"ok":false'), "código $c");
+foreach ([0, -1, 1.5, '2', 51] as $mala) {
+    [$c] = $jug->pedir($bazarApi, null, array_merge($json, ['X-CSRF-Token: ' . $csrf]), $bazarPedido(['items' => [['item' => 'bzr-candle', 'qty' => $mala]]]));
+    prueba('Bazar: cantidad ' . var_export($mala, true) . ' rechazada', $c === 400, "código $c");
+}
+[$c, $b] = $jug->pedir($bazarApi, null, array_merge($json, ['X-CSRF-Token: ' . $csrf]), $bazarPedido(['esperado' => 2]));
+prueba('Bazar: si el total cambió pide confirmar otra vez (409) sin cobrar', $c === 409 && str_contains($b, '"code":"precio"'), "código $c");
+$antes = $saldo($jug, $propio);
+$pedido = $bazarPedido();
+$compra = api($jug, $bazarApi, null, array_merge($json, ['X-CSRF-Token: ' . $csrf]), $pedido);
+prueba('Bazar: 3 velas cuestan 3 pc', ($compra['recibo']['total'] ?? null) === 3 && $antes !== null && $saldo($jug, $propio) === $antes - 3);
+$otra = api($jug, $bazarApi, null, array_merge($json, ['X-CSRF-Token: ' . $csrf]), $pedido);
+prueba('Bazar: reenviar la misma compra no cobra otra vez', !empty($otra['repetida']) && $saldo($jug, $propio) === $antes - 3);
+$recibo = (string)($compra['recibo']['id'] ?? '');
+if ($recibo !== '') api($jug, 'tiendas/bazar/api.php?action=recibo&id=' . $recibo);
+
 echo "\n5. DM (admin)\n";
 $dm = new Navegador($base);
 prueba('inicia sesión', entrar($dm, 'dm', $clave));
@@ -200,6 +237,13 @@ prueba('Migraciones muestra la versión del esquema', $c === 200 && str_contains
 $h = json_decode($b, true);
 prueba('verificar.php descarga huellas válidas', $c === 200 && !empty($h['archivos']['index.php']), "código $c");
 prueba('las huellas no incluyen datos vivos', is_array($h) && !isset($h['archivos']['config.local.php']) && !isset($h['archivos']['regulaciones/data/regulations.json']));
+if ($recibo !== '') {
+    // El DM anula la compra de velas del bazar: se devuelven los 3 pc.
+    [, $b] = $dm->pedir('admin/');
+    $csrfDm = preg_match('/name="csrf" value="([^"]+)"/', $b, $m) ? html_entity_decode($m[1]) : '';
+    [$c] = $dm->pedir('admin/', ['csrf' => $csrfDm, 'action' => 'undo', 'kind' => 'tienda', 'id' => $recibo]);
+    prueba('Bazar: el DM anula la compra y se devuelve el dinero', in_array($c, [200, 302, 303], true) && $saldo($jug, $propio) === $antes, "código $c");
+}
 
 echo "\nResultado: $pasadas correctas, $fallos con fallo.\n";
 exit($fallos ? 1 : 0);

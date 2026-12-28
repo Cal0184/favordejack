@@ -39,6 +39,7 @@ if (!is_array($input)) out(['ok' => false, 'error' => 'Datos no válidos.'], 400
 
 try {
     $shop = (string)($input['shop'] ?? '');
+    if (!empty(FAVOR_TIENDAS[$shop]['api'])) out(['ok' => false, 'error' => 'Esta tienda cobra desde su propio mostrador.'], 400);
     // Carrito: «items» = [{item, qty}, …] se cobra todo junto; si no, una sola pieza.
     $lines = is_array($input['items'] ?? null) ? array_slice($input['items'], 0, 40) : [['item' => (string)($input['item'] ?? ''), 'qty' => (int)($input['qty'] ?? 1)]];
     $record = favor_tienda_buy_lines($user, $shop, $lines, (string)($input['character'] ?? ''), !empty($input['discount']));

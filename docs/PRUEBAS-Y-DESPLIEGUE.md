@@ -20,6 +20,7 @@ php -S 127.0.0.1:8080                          # abrir http://127.0.0.1:8080
 
 ```bash
 php herramientas/pruebas/humo.php http://127.0.0.1:8080              # local: 57 comprobaciones
+php herramientas/pruebas/bazar.php http://127.0.0.1:8080             # El Bazar de Scrachy: compras de verdad en la base de pruebas
 bash herramientas/pruebas/migraciones.sh http://127.0.0.1:8080       # fase 1: ver abajo
 bash herramientas/pruebas/identidad.sh http://127.0.0.1:8080         # fase 2: identidad solo lee
 bash herramientas/pruebas/personaje.sh http://127.0.0.1:8080         # fase 3: ID del servidor, permisos, alias

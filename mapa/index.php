@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/auth-widget.php';
 require_once __DIR__ . '/lib.php';
+require_once dirname(__DIR__) . '/includes/bazar-nombre.php';
 favor_session_start();
 favor_session_close();
 
@@ -37,6 +38,13 @@ foreach ($shops as $i => $shop) {
     $shops[$i]['ys'] = $simple['y'] ?? $shop['y'];
     $pos = $positions[(string)($shop['id'] ?? '')] ?? null;
     if ($pos) { $shops[$i]['x'] = $pos['x']; $shops[$i]['y'] = $pos['y']; }
+    // «ubicacionPendiente»: sin sello para los jugadores hasta que el DM la coloque en el plano (editor).
+    $shops[$i]['pendiente'] = !empty($shop['ubicacionPendiente']) && !$pos;
+    // El nombre de El Bazar de Scrachy vive en includes/bazar-nombre.php.
+    if ((string)($shop['id'] ?? '') === FAVOR_BAZAR_MAPA) {
+        $shops[$i]['name'] = FAVOR_BAZAR_NOMBRE;
+        if (isset($shops[$i]['sellers'][0]) && is_array($shops[$i]['sellers'][0])) $shops[$i]['sellers'][0]['name'] = FAVOR_BAZAR_MERCADER;
+    }
 }
 $isAdmin = (($GLOBALS['__favor_auth_widget_user'] ?? null)['role'] ?? '') === 'admin';
 $csrf = $isAdmin ? favor_csrf_if_session() : '';
@@ -67,18 +75,19 @@ function markerClass(array $shop): string {
     if ($x >= 69) $classes[] = 'open-left';
     if ($y <= 18) $classes[] = 'open-down';
     if (!empty($shop['theme'])) $classes[] = 'theme-' . preg_replace('/[^a-z0-9_-]/i', '', (string)$shop['theme']);
+    if (!empty($shop['pendiente'])) $classes[] = 'is-pending';
     return implode(' ', $classes);
 }
 
 /**
  * Icono medieval de cada comercio. Se puede fijar con «icon» en tiendas.json
- * (swords, tome, anvil, potion, wand, pelt, guild); si no, sale del tema de la tienda.
+ * (swords, tome, anvil, potion, wand, pelt, pack, guild); si no, sale del tema de la tienda.
  */
 function shopIcon(array $shop): string {
-    $icons = ['swords', 'tome', 'anvil', 'potion', 'wand', 'pelt', 'guild'];
+    $icons = ['swords', 'tome', 'anvil', 'potion', 'wand', 'pelt', 'pack', 'guild'];
     $icon = (string)($shop['icon'] ?? '');
     if (in_array($icon, $icons, true)) return $icon;
-    $byTheme = ['blood' => 'swords', 'emporium' => 'tome', 'forge' => 'anvil', 'potion' => 'potion', 'blackmarket' => 'wand', 'hunt' => 'pelt'];
+    $byTheme = ['blood' => 'swords', 'emporium' => 'tome', 'forge' => 'anvil', 'potion' => 'potion', 'blackmarket' => 'wand', 'hunt' => 'pelt', 'bazaar' => 'pack'];
     return $byTheme[(string)($shop['theme'] ?? '')] ?? 'guild';
 }
 
@@ -192,6 +201,7 @@ function guideIcon(string $icon): string {
     <symbol id="ico-potion" viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v5.2L6 15.4A3.8 3.8 0 0 0 9.3 21h5.4a3.8 3.8 0 0 0 3.3-5.6l-4.5-7.2V3M7.6 14h8.8"/></symbol>
     <symbol id="ico-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M13.5 7.5l3 3M18 2.5v3M16.5 4h3M20.5 8v2.4M19.3 9.2h2.4M11 3.5v2M10 4.5h2"/></symbol>
     <symbol id="ico-pelt" viewBox="0 0 24 24"><path d="M8 3.5c1.3 1.2 2.6 1.6 4 1.6s2.7-.4 4-1.6c.4 1.7 1.4 2.8 3 3.2-1 1.6-1.4 3.2-1 4.9.5 2.1-.2 4.6-2 5.9l-1 3.5-3-1.6-3 1.6-1-3.5c-1.8-1.3-2.5-3.8-2-5.9.4-1.7 0-3.3-1-4.9 1.6-.4 2.6-1.5 3-3.2z"/><path d="M12 8.5v7M9.6 11.5l2.4 1.4 2.4-1.4"/></symbol>
+    <symbol id="ico-pack" viewBox="0 0 24 24"><path d="M9 5.5V4.8A1.8 1.8 0 0 1 10.8 3h2.4A1.8 1.8 0 0 1 15 4.8v.7"/><path d="M6.5 9.5A4 4 0 0 1 10.5 5.5h3a4 4 0 0 1 4 4V19a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2z"/><path d="M9 21v-5.5h6V21M9 12h6M12 12v1.6"/></symbol>
     <symbol id="ico-guild" viewBox="0 0 24 24"><path d="M12 3l7.5 2.6v5.6c0 4.6-3.2 8-7.5 9.8-4.3-1.8-7.5-5.2-7.5-9.8V5.6zM12 7.5v9M8.5 11h7"/></symbol>
     <symbol id="ico-compass" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="38" stroke-dasharray="1.2 3.2"/><path d="M50 6L56 44 50 50 44 44zM50 94L44 56 50 50 56 56z" fill="currentColor" fill-opacity=".85"/><path d="M6 50L44 44 50 50 44 56zM94 50L56 56 50 50 56 44z" fill="currentColor" fill-opacity=".45"/><path d="M50 50L62 38M50 50L38 62M50 50L62 62M50 50L38 38" stroke-width="2.2"/></symbol>
     <symbol id="ico-gate" viewBox="0 0 24 24"><path d="M3 21V8l3-3 3 3V5l3-2 3 2v3l3-3 3 3v13M3 21h18M9 21v-6a3 3 0 0 1 6 0v6M3 11h6M15 11h6"/></symbol>
@@ -247,16 +257,22 @@ function guideIcon(string $icon): string {
                     $ward = shopWard($shop, $wardNames);
                     $searchText = implode(' ', [(string)$shop['name'], (string)($shop['category'] ?? ''), (string)($shop['description'] ?? ''), implode(' ', $names), $ward]);
                     ?>
-                    <li class="dir-item theme-<?= h((string)($shop['theme'] ?? 'default')) ?>" data-search="<?= h($searchText) ?>">
+                    <?php $sinSello = !empty($shop['pendiente']) && !$isAdmin; ?>
+                    <li class="dir-item theme-<?= h((string)($shop['theme'] ?? 'default')) ?><?= !empty($shop['pendiente']) ? ' is-pending' : '' ?>" data-search="<?= h($searchText) ?>">
+                        <?php if ($sinSello): ?>
+                        <a class="directory-shop" href="<?= h(shopUrl((string)$shop['url'])) ?>"<?= $names ? ' title="' . h(implode(' · ', $names)) . '"' : '' ?>>
+                        <?php else: ?>
                         <button class="directory-shop" type="button" data-focus-shop="<?= h((string)$shop['id']) ?>"<?= $names ? ' title="' . h(implode(' · ', $names)) . '"' : '' ?>>
+                        <?php endif; ?>
                             <span class="dir-icon"><?= iconSvg($shop) ?></span>
                             <span class="dir-copy">
                                 <strong><?= h((string)$shop['name']) ?></strong>
                                 <small><?= h((string)$shop['category']) ?></small>
                                 <?php if ($names): ?><em><?= h(implode(' · ', $names)) ?></em><?php endif; ?>
-                                <?php if ($ward !== ''): ?><i class="dir-ward"><?= h($ward) ?></i><?php endif; ?>
+                                <?php if (!empty($shop['pendiente'])): ?><i class="dir-ward dir-pending"><?= $isAdmin ? 'Sin ubicar: colócala con «Ubicar tiendas»' : 'Ubicación en el plano por decidir' ?></i>
+                                <?php elseif ($ward !== ''): ?><i class="dir-ward"><?= h($ward) ?></i><?php endif; ?>
                             </span>
-                        </button>
+                        <?php if ($sinSello): ?></a><?php else: ?></button><?php endif; ?>
                         <a class="dir-enter" href="<?= h(shopUrl((string)$shop['url'])) ?>" aria-label="<?= h('Entrar a ' . (string)$shop['name']) ?>">Entrar <span aria-hidden="true">→</span></a>
                     </li>
                     <?php endforeach; ?>
@@ -423,6 +439,7 @@ function guideIcon(string $icon): string {
                     <img class="city-map" id="mapImage" src="assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?>" srcset="assets/waterdeep-plano-1600.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-1600.webp') ?> 1600w, assets/waterdeep-plano-2400.webp<?= favor_v(__DIR__ . '/assets/waterdeep-plano-2400.webp') ?> 2400w" sizes="(max-width: 820px) 200vw, 1600px" width="2400" height="3594" alt="Mapa de Waterdeep" draggable="false" data-simple-src="assets/mapa-waterdeep.webp<?= favor_v(__DIR__ . '/assets/mapa-waterdeep.webp') ?>">
 
                     <?php foreach ($shops as $shop): ?>
+                    <?php if (!empty($shop['pendiente']) && !$isAdmin) continue; // sin ubicación aprobada: solo en la lista ?>
                     <?php $sellers = is_array($shop['sellers'] ?? null) ? $shop['sellers'] : []; ?>
                     <a
                         class="<?= h(markerClass($shop)) ?>"

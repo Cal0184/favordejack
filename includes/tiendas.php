@@ -15,6 +15,9 @@ require_once __DIR__ . '/discord.php';
  * del Inventario y, si usó el descuento de la tienda, lo recupera.
  */
 
+// Nombre de El Bazar de Scrachy: se cambia solo en includes/bazar-nombre.php.
+require_once __DIR__ . '/bazar-nombre.php';
+
 const FAVOR_TIENDAS = [
     'balas-y-sangre' => ['dir' => 'balas-y-sangre', 'name' => 'Balas y Sangre'],
     // «armeria»: además de su productos.json vende las armas, armaduras y escudos de Armas y Armaduras.
@@ -23,6 +26,9 @@ const FAVOR_TIENDAS = [
     'varita-economica' => ['dir' => 'lavaritaeconomica', 'name' => 'La Varita Económica'],
     // Mathius «el Curtidor»: además del mostrador, carteles de caza y compra de pieles (includes/caza.php).
     'caza-de-pieles' => ['dir' => 'cazadepieles', 'name' => 'Caza de Pieles'],
+    // Suministros de aventura (equipo de 5e 2014): paquetes que entregan su contenido, peso y recibo (includes/bazar.php).
+    // El bazar cobra desde su propia API (tiendas/bazar/api.php: token, candado y precio esperado), no desde tiendas/comprar.php.
+    'bazar' => ['dir' => 'bazar', 'name' => FAVOR_BAZAR_NOMBRE, 'api' => 'tiendas/bazar/api.php'],
 ];
 const FAVOR_COMPRAS_FILE = __DIR__ . '/../tiendas/compras.json';
 /** Fotos de productos que sube el admin desde la ficha: media/tiendas/<carpeta>/<id>.webp (dato vivo, va en el respaldo). */
@@ -364,20 +370,13 @@ function favor_tienda_item_inventario(string $shop, string $itemId, array $produ
 }
 
 /**
- * Compra una o varias piezas (carrito) con un personaje, en UNA sola
- * transacción: o se cobra todo y todo entra al Inventario, o no se cobra nada.
- * $lines: [['item' => id, 'qty' => n], …]. Precios y nombres salen del
- * servidor. El descuento (si se pide) rebaja una unidad de la pieza más cara.
- * Con una sola línea el registro es igual que el de siempre; con varias,
- * «item» resume el carrito y «items» trae el detalle.
+ * Valida las líneas de un carrito contra el catálogo del servidor: junta las
+ * repetidas (máximo 50 por pieza y 30 piezas distintas) y devuelve
+ * [['id', 'product', 'name', 'qty', 'unit'], …]. Lanza si algo no se vende.
  */
-function favor_tienda_buy_lines(array $user, string $shop, array $lines, string $characterId, bool $useDiscount): array
+function favor_tienda_lineas(string $shop, array $lines): array
 {
-    $shopInfo = FAVOR_TIENDAS[$shop] ?? null;
-    if (!$shopInfo) throw new RuntimeException('Tienda desconocida.');
-    $character = favor_discount_buyer($user, $characterId);
     $catalog = favor_tienda_products($shop);
-
     // Junta líneas repetidas y valida cada pieza.
     $want = [];
     foreach ($lines as $line) {
@@ -398,30 +397,112 @@ function favor_tienda_buy_lines(array $user, string $shop, array $lines, string 
         if ($unit === null) throw new RuntimeException($name . ' no tiene precio: pregúntale al DM.');
         $rows[] = ['id' => (string)$itemId, 'product' => $product, 'name' => $name, 'qty' => $qty, 'unit' => $unit];
     }
+    return $rows;
+}
+
+/**
+ * Total en cobre de unas líneas ya validadas. Con descuento, rebaja una sola
+ * unidad de la pieza más cara. Devuelve ['copper', 'off', 'percent', 'top'].
+ */
+function favor_tienda_total(string $shop, array $rows, bool $useDiscount): array
+{
+    $copper = array_sum(array_map(static fn(array $r): int => $r['unit'] * $r['qty'], $rows));
+    if (!$useDiscount || !$rows) return ['copper' => $copper, 'off' => 0, 'percent' => 0, 'top' => null];
+    $top = $rows[0];
+    foreach ($rows as $r) if ($r['unit'] > $top['unit']) $top = $r;
+    $settings = favor_discount_settings(favor_discounts_load(), $shop);
+    $off = (int)round($top['unit'] * $settings['percent'] / 100);
+    return ['copper' => $copper - $off, 'off' => $off, 'percent' => $settings['percent'], 'top' => $top];
+}
+
+/**
+ * Lo que entra al Inventario por unas líneas. Un producto con «contenido»
+ * (paquete) entrega sus componentes y no el paquete; uno con «entrega» (lotes,
+ * p. ej. «Flechas (20)» → 20 × Flecha) entrega esa pieza. Lo de esas dos
+ * clases se junta por nombre (10 + 10 antorchas = una fila de 20). El resto,
+ * como siempre: una fila por producto.
+ */
+function favor_tienda_entregas(string $shop, array $rows): array
+{
+    $root = dirname(__DIR__);
+    $items = [];
+    $merge = [];
+    $add = static function (array $item, bool $junta) use (&$items, &$merge): void {
+        if (!$junta) { $items[] = $item; return; }
+        $key = mb_strtolower($item['name'] . '|' . $item['category'], 'UTF-8');
+        if (isset($merge[$key])) { $items[$merge[$key]]['qty'] += $item['qty']; return; }
+        $merge[$key] = count($items);
+        $items[] = $item;
+    };
+    $imagen = static function (string $shop, string $id, string $fallback) use ($root): string {
+        $foto = favor_tienda_foto($shop, $id);
+        if ($foto !== null) return $foto;
+        return $fallback !== '' && !str_contains($fallback, '..') && is_file("$root/$fallback") ? $fallback : '';
+    };
+    foreach ($rows as $r) {
+        $p = $r['product'];
+        if (is_array($p['contenido'] ?? null)) {
+            foreach ($p['contenido'] as $c) {
+                if (!is_array($c) || empty($c['nombre']) || (int)($c['cantidad'] ?? 0) < 1) continue;
+                $add([
+                    'name' => (string)$c['nombre'],
+                    'category' => (string)($c['inventoryCategory'] ?? 'Utilidad'),
+                    'qty' => (int)$c['cantidad'] * $r['qty'],
+                    'description' => (string)($c['descripcion'] ?? ''),
+                    'image' => $imagen(empty($c['tienda']) ? $shop : (string)$c['tienda'], (string)($c['id'] ?? ''), (string)($c['imagen'] ?? '')),
+                ], true);
+            }
+        } elseif (is_array($p['entrega'] ?? null) && !empty($p['entrega']['nombre'])) {
+            $base = favor_tienda_item_inventario($shop, $r['id'], $p, $r['qty']);
+            $add([
+                'name' => (string)$p['entrega']['nombre'],
+                'qty' => max(1, (int)($p['entrega']['cantidad'] ?? 1)) * $r['qty'],
+                'description' => (string)($p['entrega']['descripcion'] ?? $base['description']),
+            ] + $base, true);
+        } else {
+            $add(favor_tienda_item_inventario($shop, $r['id'], $p, $r['qty']), false);
+        }
+    }
+    return $items;
+}
+
+/**
+ * Compra una o varias piezas (carrito) con un personaje, en UNA sola
+ * transacción: o se cobra todo y todo entra al Inventario, o no se cobra nada.
+ * $lines: [['item' => id, 'qty' => n], …]. Precios y nombres salen del
+ * servidor. El descuento (si se pide) rebaja una unidad de la pieza más cara.
+ * Con una sola línea el registro es igual que el de siempre; con varias,
+ * «item» resume el carrito y «items» trae el detalle. $extra se guarda tal cual
+ * en el registro (p. ej. el «token» y el «recibo» de El Bazar de Scrachy).
+ */
+function favor_tienda_buy_lines(array $user, string $shop, array $lines, string $characterId, bool $useDiscount, array $extra = []): array
+{
+    $shopInfo = FAVOR_TIENDAS[$shop] ?? null;
+    if (!$shopInfo) throw new RuntimeException('Tienda desconocida.');
+    $character = favor_discount_buyer($user, $characterId);
+    $rows = favor_tienda_lineas($shop, $lines);
 
     $by = (string)($user['displayName'] ?? $user['username']);
     $id = 'c' . date('ymd') . '-' . bin2hex(random_bytes(3));
-    $copper = array_sum(array_map(static fn(array $r): int => $r['unit'] * $r['qty'], $rows));
     $summary = implode(', ', array_map(static fn(array $r): string => ($r['qty'] > 1 ? $r['qty'] . ' × ' : '') . $r['name'], $rows));
     $single = count($rows) === 1;
+    $total = favor_tienda_total($shop, $rows, $useDiscount);
+    $copper = $total['copper'];
 
     $discount = null;
     if ($useDiscount) {
         // El descuento rebaja una sola unidad (la más cara) y se gasta para siempre (hasta que el DM lo devuelva).
-        $top = $rows[0];
-        foreach ($rows as $r) if ($r['unit'] > $top['unit']) $top = $r;
-        $settings = favor_discount_settings(favor_discounts_load(), $shop);
-        $off = (int)round($top['unit'] * $settings['percent'] / 100);
+        $top = $total['top'];
+        $off = $total['off'];
         favor_discount_use($shop, $character, ['item' => $top['name'], 'price' => (string)$top['product']['price'], 'paid' => favor_discount_coins($top['unit'] - $off), 'order' => $id], (string)$user['username']);
-        $discount = ['percent' => $settings['percent'], 'copper' => $off] + ($single ? [] : ['item' => $top['name']]);
-        $copper -= $off;
+        $discount = ['percent' => $total['percent'], 'copper' => $off] + ($single ? [] : ['item' => $top['name']]);
     }
 
     try {
         $charge = favor_purchase_charge(
             $character['id'],
             $copper,
-            array_map(static fn(array $r): array => favor_tienda_item_inventario($shop, $r['id'], $r['product'], $r['qty']), $rows),
+            favor_tienda_entregas($shop, $rows),
             'Compra en ' . $shopInfo['name'] . ': ' . mb_substr($summary, 0, 200, 'UTF-8'),
             $by,
             'Comprado en ' . $shopInfo['name'] . ' el ' . date('d-m-Y') . '.'
@@ -449,7 +530,8 @@ function favor_tienda_buy_lines(array $user, string $shop, array $lines, string 
         'state' => 'hecha',
         'charge' => $charge,
     ] + ($single ? [] : ['items' => array_map(static fn(array $r): array => ['id' => $r['id'], 'name' => $r['name'], 'qty' => $r['qty'], 'copper' => $r['unit'] * $r['qty']], $rows)])
-      + ($discount ? ['discount' => $discount] : []);
+      + ($discount ? ['discount' => $discount] : [])
+      + $extra;
     try {
         favor_compras_update(static function (array $list) use ($record): array {
             $list[] = $record;
