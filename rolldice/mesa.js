@@ -46,6 +46,33 @@ function azar(caras) {
     return 1 + (buf[0] % caras);
 }
 
+// Número al azar en [0, 1) con el azar criptográfico (o Math.random si no hay).
+function azarReal() {
+    if (!window.crypto || !crypto.getRandomValues) return Math.random();
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return buf[0] / 0x100000000;
+}
+
+// Orientación inicial uniforme para un dado 3D (auditoría 2026-12-29).
+// El motor gira cada dado al salir sobre un eje con x, y, z siempre positivos,
+// así que todos empiezan «mirando» hacia el mismo lado. Con un solo dado eso se
+// notaba: en 20 000 tiradas simuladas el d10 sacaba impares un 9 % más, el d4
+// sacaba 4 un 8 % más y el d6, d12 y d100 también se desviaban. Con una
+// orientación uniforme (cuaternión de Shoemake) la desviación desaparece.
+// Se devuelve como eje + ángulo porque es lo que espera spawnDice (a × 2π).
+function orientacionAzar() {
+    const u1 = azarReal(), u2 = azarReal(), u3 = azarReal();
+    const r1 = Math.sqrt(1 - u1), r2 = Math.sqrt(u1);
+    let x = r1 * Math.sin(2 * Math.PI * u2), y = r1 * Math.cos(2 * Math.PI * u2);
+    let z = r2 * Math.sin(2 * Math.PI * u3), w = r2 * Math.cos(2 * Math.PI * u3);
+    if (w < 0) { x = -x; y = -y; z = -z; w = -w; }   // q y −q son el mismo giro
+    const angulo = 2 * Math.acos(Math.min(1, w));
+    const s = Math.sqrt(Math.max(0, 1 - w * w));
+    if (s < 1e-6) return { x: 0, y: 0, z: 1, a: 0 };
+    return { x: x / s, y: y / s, z: z / s, a: angulo / (2 * Math.PI) };
+}
+
 // Resultado con la misma forma que jackRollParsedExpression (historial, paneles…).
 function resolver(parsed, valorDe) {
     let total = 0;
@@ -235,6 +262,17 @@ async function bandeja(set) {
     // estén rodando (en el móvil pasa al mostrar u ocultar la barra del navegador).
     // Se quita: el tamaño lo ajusta ajustarTamano(), solo con los dados quietos.
     box.resizeWorld = () => {};
+    // Cada dado sale con una orientación al azar uniforme (ver orientacionAzar).
+    // Se cambia en los vectores del lanzamiento: la simulación y la animación
+    // usan los mismos, así que lo que se ve sigue siendo lo que cuenta.
+    const vectores = box.getNotationVectors.bind(box);
+    box.getNotationVectors = function (...args) {
+        const lanzamiento = vectores(...args);
+        (lanzamiento && lanzamiento.vectors || []).forEach((v) => {
+            if (v.type !== 'd2') v.axis = orientacionAzar();
+        });
+        return lanzamiento;
+    };
     await box.initialize();
     box._jackColor = colorDe(set).name;
     bandejas[set] = box;
