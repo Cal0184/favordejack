@@ -558,7 +558,7 @@
                         <a class="folio-action" href="estadisticas/#comparador=${encodeURIComponent(c.id)}">⚖ Comparar</a>
                     </div>
                     <details class="folio-stats" data-character="${esc(c.id)}">
-                        <summary>✶ Estadísticas del gremio</summary>
+                        <summary>Estadísticas del gremio</summary>
                         <div class="folio-stats-body"><p class="folio-stats-wait">Abre para calcular su posición en el gremio.</p></div>
                     </details>
                     ${c.updated ? `<p class="folio-footer">Última anotación: ${esc(c.updated)}</p>` : ''}
@@ -634,7 +634,7 @@
             const {frases, ranking} = M.frasesPersonaje(p, ctx);
             const tabla = ranking.length ? `<table class="folio-stats-rank"><thead><tr><th>Atributo</th><th>Valor</th><th>Puesto</th><th>Percentil</th><th>Frente a la media</th></tr></thead><tbody>${ranking.map(r => `<tr><th scope="row">${esc(r.a.n)}</th><td>${r.v}</td><td>${r.puesto} de ${r.de}</td><td>${r.percentil == null ? '—' : Math.round(r.percentil)}</td><td>${r.dif == null ? '—' : (r.dif >= 0 ? '+' : '') + M.fmt(r.dif, 1)}</td></tr>`).join('')}</tbody></table>` : '';
             body.innerHTML = (frases.length ? `<ul class="folio-stats-frases">${frases.map(f => `<li class="${esc(f.tipo)}">${esc(f.texto)}</li>`).join('')}</ul>` : '<p class="folio-stats-wait">Aún no hay datos suficientes para compararlo con el gremio.</p>')
-                + tabla + `<p class="folio-stats-more"><a href="estadisticas/#comparador=${encodeURIComponent(id)}">Compararlo con otros →</a> · <a href="estadisticas/">Todas las estadísticas</a></p>`;
+                + tabla + `<p class="folio-stats-more"><a href="estadisticas/#comparador=${encodeURIComponent(id)}">Compararlo con otros</a> · <a href="estadisticas/">Todas las estadísticas</a></p>`;
             box.dataset.listo = '1';
         } catch (e) {
             body.innerHTML = '<p class="folio-stats-wait">No se pudieron calcular las estadísticas. Inténtalo de nuevo en un momento.</p>';

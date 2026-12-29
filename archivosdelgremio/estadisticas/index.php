@@ -27,21 +27,32 @@ function est_v(string $file): string
     return $file . '?v=' . (is_file($p) ? filemtime($p) : '1');
 }
 $secciones = [
-    'panorama' => ['Panorama', '❦'],
-    'demografia' => ['Demografía', '⚘'],
-    'atributos' => ['Atributos', '✊'],
-    'combate' => ['Combate y magia', '⚔'],
-    'habilidades' => ['Habilidades', '🎓'],
-    'economia' => ['Economía', '💰'],
-    'inventario' => ['Inventario', '🗝'],
-    'misiones' => ['Misiones', '📜'],
-    'relaciones' => ['Relaciones', '⌁'],
-    'jugadores' => ['Jugadores', '☗'],
-    'historia' => ['Historia', '⌛'],
-    'comparador' => ['Comparador', '⚖'],
-    'salon' => ['Salón de la Fama', '🏆'],
-    'curiosidades' => ['Curiosidades', '✶'],
+    'panorama' => 'Panorama',
+    'demografia' => 'Demografía',
+    'atributos' => 'Atributos',
+    'combate' => 'Combate y magia',
+    'habilidades' => 'Habilidades',
+    'economia' => 'Economía',
+    'inventario' => 'Inventario',
+    'misiones' => 'Misiones',
+    'relaciones' => 'Relaciones',
+    'jugadores' => 'Jugadores',
+    'historia' => 'Historia',
+    'comparador' => 'Comparador',
+    'salon' => 'Salón de la Fama',
+    'curiosidades' => 'Curiosidades',
 ];
+/** Iconos de trazo (mismo dibujo que iconos.js) para el marcado del servidor. */
+function est_ico(string $d): string
+{
+    return '<svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $d . '</svg>';
+}
+$icoFloron = est_ico('<path d="M12 4.2c-2.8 2.7-2.8 5.6 0 7.8 2.8-2.2 2.8-5.1 0-7.8z"/><path d="M12 12c-2.6-1.4-5.6-.8-8 2.2 2.6 1.4 5.6.8 8-2.2zM12 12c2.6-1.4 5.6-.8 8 2.2-2.6 1.4-5.6.8-8-2.2z"/><path d="M12 12v7.8M9.6 19.8h4.8"/>');
+$icoLupa = est_ico('<circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 21 21"/>');
+$icoCerrar = est_ico('<path d="M6 6l12 12M18 6 6 18"/>');
+$icoIzq = est_ico('<path d="M15 5l-7 7 7 7"/>');
+$icoDer = est_ico('<path d="M9 5l7 7-7 7"/>');
+$icoMapa = est_ico('<path d="M3 6.2 9 4l6 2.2L21 4v13.8L15 20l-6-2.2L3 20z"/><path d="M9 4v13.8M15 6.2V20"/>');
 ?>
 <!doctype html>
 <html lang="es">
@@ -64,12 +75,12 @@ $secciones = [
 <header class="guild-header est-header">
     <div class="header-beam">
         <div class="guild-brand">
-            <span class="brand-ornament" aria-hidden="true">❦</span>
+            <span class="brand-ornament est-floron" aria-hidden="true"><?= $icoFloron ?></span>
             <div>
                 <p>Biblioteca y Archivo Mayor</p>
                 <h1>Estadísticas del Gremio</h1>
             </div>
-            <span class="brand-ornament mirror" aria-hidden="true">❦</span>
+            <span class="brand-ornament mirror est-floron" aria-hidden="true"><?= $icoFloron ?></span>
         </div>
     </div>
     <nav class="book-tabs" aria-label="Secciones de los archivos">
@@ -87,24 +98,31 @@ $secciones = [
 
 <main class="est-shell" id="contenido">
     <nav class="est-indice" aria-label="Secciones de las estadísticas">
-        <ul role="tablist">
-            <?php foreach ($secciones as $k => [$t, $i]): ?>
-                <li role="presentation"><a role="tab" href="#<?= $k ?>" data-sec="<?= $k ?>" id="tab-<?= $k ?>" aria-controls="sec-<?= $k ?>"><span aria-hidden="true"><?= $i ?></span><?= favor_h($t) ?></a></li>
+        <!-- Si las pestañas no caben, solo esta barra se desliza; las flechas aparecen entonces. -->
+        <button type="button" class="est-indice-flecha izq" id="indIzq" aria-label="Ver las secciones anteriores" aria-controls="indLista" hidden><?= $icoIzq ?></button>
+        <ul role="tablist" id="indLista">
+            <?php foreach ($secciones as $k => $t): ?>
+                <li role="presentation"><a role="tab" href="#<?= $k ?>" data-sec="<?= $k ?>" id="tab-<?= $k ?>" aria-controls="sec-<?= $k ?>"><?= favor_h($t) ?></a></li>
             <?php endforeach; ?>
         </ul>
+        <button type="button" class="est-indice-flecha der" id="indDer" aria-label="Ver las secciones siguientes" aria-controls="indLista" hidden><?= $icoDer ?></button>
     </nav>
 
     <section class="est-filtros" id="filtros" aria-label="Filtros globales">
-        <div class="est-filtros-linea">
-            <label class="est-buscar"><span aria-hidden="true">⌕</span><input id="fBuscar" type="search" placeholder="Buscar personaje…" autocomplete="off" aria-label="Buscar personaje"></label>
+        <div class="est-filtros-linea est-filtros-busqueda">
+            <label class="est-buscar"><?= $icoLupa ?><input id="fBuscar" type="search" placeholder="Buscar personaje…" autocomplete="off" aria-label="Buscar personaje"></label>
             <select id="fJugador" aria-label="Jugador"><option value="">Todos los jugadores</option></select>
             <select id="fClase" aria-label="Clase"><option value="">Todas las clases</option></select>
             <select id="fRaza" aria-label="Raza"><option value="">Todas las razas</option></select>
+        </div>
+        <div class="est-filtros-linea est-filtros-opciones">
             <div class="est-chips" id="fEstados" role="group" aria-label="Estados incluidos"></div>
-            <label class="est-chk"><input type="checkbox" id="fNpc"> Incluir NPC</label>
-            <button type="button" class="est-mas" id="fMas" aria-expanded="false" aria-controls="fAvanzados">Más filtros</button>
-            <button type="button" class="est-modo" id="fModo" aria-pressed="false">🗺️ Modo aventurero</button>
-            <button type="button" class="ink-button subtle est-reset" id="fReset">Restablecer</button>
+            <div class="est-filtros-botones">
+                <label class="est-chk"><input type="checkbox" id="fNpc"> Incluir NPC</label>
+                <button type="button" class="est-mas" id="fMas" aria-expanded="false" aria-controls="fAvanzados">Más filtros</button>
+                <button type="button" class="est-modo" id="fModo" aria-pressed="false"><?= $icoMapa ?> Modo aventurero</button>
+                <button type="button" class="ink-button subtle est-reset" id="fReset">Restablecer filtros</button>
+            </div>
         </div>
         <div class="est-filtros-avanzados" id="fAvanzados" hidden>
             <label>Linaje <select id="fLinaje"><option value="">Todos</option></select></label>
@@ -114,7 +132,7 @@ $secciones = [
             <label>Hoja importada <select id="fHoja"><option value="">Da igual</option><option value="si">Solo con hoja</option></select></label>
             <label>Registrado desde <input id="fDesde" type="date"></label>
             <label>hasta <input id="fHasta" type="date"></label>
-            <p class="est-nota-filtro">Gremio y facción todavía no se registran en los expedientes: por eso no hay filtro para ellos (ver «Historia → Lo que falta registrar»).</p>
+            <p class="est-nota-filtro">Gremio y facción todavía no se registran en los expedientes: por eso no hay filtro para ellos (ver «Historia › Lo que falta registrar»).</p>
         </div>
         <p class="est-cuenta" id="fCuenta" aria-live="polite">Cargando el censo…</p>
     </section>
@@ -124,7 +142,7 @@ $secciones = [
         <p>El archivero está sumando los registros…</p>
     </div>
 
-    <?php foreach ($secciones as $k => [$t, $i]): ?>
+    <?php foreach ($secciones as $k => $t): ?>
         <section class="est-sec" id="sec-<?= $k ?>" role="tabpanel" aria-labelledby="tab-<?= $k ?>" data-sec="<?= $k ?>" hidden></section>
     <?php endforeach; ?>
 </main>
@@ -132,7 +150,7 @@ $secciones = [
 <dialog class="est-cajon" id="cajon" aria-labelledby="cajonTitulo">
     <div class="est-cajon-cab">
         <div><p class="overline" id="cajonSub"></p><h2 id="cajonTitulo">Personajes</h2></div>
-        <button type="button" class="est-cerrar" data-cerrar aria-label="Cerrar">×</button>
+        <button type="button" class="est-cerrar" data-cerrar aria-label="Cerrar"><?= $icoCerrar ?></button>
     </div>
     <div class="est-cajon-lista" id="cajonLista"></div>
     <div class="est-cajon-pie"><button type="button" class="ink-button subtle" id="cajonComparar">Comparar estos personajes</button></div>
@@ -141,7 +159,7 @@ $secciones = [
 <dialog class="est-cajon est-criterios" id="criterios" aria-labelledby="critTitulo">
     <div class="est-cajon-cab">
         <div><p class="overline">Transparencia</p><h2 id="critTitulo">Cómo se calcula</h2></div>
-        <button type="button" class="est-cerrar" data-cerrar aria-label="Cerrar">×</button>
+        <button type="button" class="est-cerrar" data-cerrar aria-label="Cerrar"><?= $icoCerrar ?></button>
     </div>
     <div class="est-crit-cuerpo" id="critCuerpo"></div>
 </dialog>
@@ -157,6 +175,7 @@ window.EST = <?= json_encode([
     'csrf' => $csrf,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>
+<script src="<?= favor_h(est_v('iconos.js')) ?>"></script>
 <script src="<?= favor_h(est_v('motor.js')) ?>"></script>
 <script src="<?= favor_h(est_v('graficos.js')) ?>"></script>
 <script src="<?= favor_h(est_v('app.js')) ?>"></script>

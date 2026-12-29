@@ -11,7 +11,8 @@ escribe en la base y no toca expedientes.
 | `includes/estadisticas.php` | Motor del servidor: censo, lectura de hojas importadas, Banca, Inventario, misiones, relaciones, historia, caché |
 | `archivosdelgremio/estadisticas/api.php` | `GET ?parte=base\|economia\|inventario\|misiones\|relaciones\|historia\|tiradas`; `POST accion=criterios` (DM + CSRF) |
 | `archivosdelgremio/estadisticas/motor.js` | Cálculos en el navegador: filtros, rankings con empates, roles, Salón de la Fama, curiosidades, frases del folio |
-| `archivosdelgremio/estadisticas/graficos.js` | Gráficos propios en SVG/HTML (barras, columnas, apiladas, radar, líneas, mapa de calor, dispersión, cajas, árbol, calendario, red), con tooltip, teclado, leyenda y «Ver como tabla» |
+| `archivosdelgremio/estadisticas/graficos.js` | Gráficos propios en SVG/HTML (barras, columnas, apiladas, radar, líneas, mapa de calor, dispersión, cajas, árbol, calendario, red, registro censal, estandartes, mosaico, tesoros, medidor, dona), con tooltip, teclado, leyenda y «Ver como tabla» |
+| `archivosdelgremio/estadisticas/iconos.js` | Iconografía propia: iconos SVG de trazo único (rejilla 24 × 24, trazo 1,6, `currentColor`) para linajes, clases, atributos, récords y controles. **El módulo no usa emojis**: un nombre desconocido no pinta nada y las razas o clases sin dibujo usan la silueta neutra |
 | `archivosdelgremio/estadisticas/app.js` + `index.php` + `style.css` | Página: 14 secciones, filtros globales, comparador, cajón de personajes |
 | `archivosdelgremio/estadisticas/criterios.semilla.json` | Criterios editables (alias de escritura, linajes, magia por clase, funciones del gremio, muestra mínima) |
 
@@ -59,3 +60,10 @@ Subclase, gremio/facción, fecha de cambio de estado, fecha de ingreso en la cam
 del mundo), origen, deidad, resistencias, dificultad y resultado por participante de las
 misiones, rareza en el Inventario. Todo sería aditivo (migración nueva tras las 007–012 y
 con respaldo). La lista también está en la sección «Historia → Lo que falta registrar».
+
+## Maqueta y centrado
+
+- El título y el pergamino (`.est-shell`) se centran en la ventana. El espacio de los marcapáginas laterales se reserva **a los dos lados** (no solo a la derecha), así ambos comparten eje.
+- ≥ 1600 px: marcapáginas completos, libro de hasta 1420 px. 1300–1599 px: marcapáginas estrechos (nombre en dos líneas). ≤ 1299 px: los marcapáginas bajan a la barra inferior, que se desliza si no caben.
+- La barra de secciones se desliza sola (nunca la página) y muestra flechas cuando no caben todas; la pestaña activa se lleva a la vista. Teclado: flechas, Inicio y Fin.
+- Comprobación: `medirCentrado()` del encargo, en 2560, 1920, 1600, 1366, 1280, 1024, 768, 390 y 360 px de ancho: 0 px de desfase en todas (diciembre de 2026).

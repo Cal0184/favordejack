@@ -9,6 +9,8 @@
  */
 (function (global) {
     'use strict';
+    /** Icono SVG de iconos.js (cadena vacía si no está cargado; nunca un emoji). */
+    const ico = n => (global.BonfyrIconos ? global.BonfyrIconos.svg(n) : '');
     const NS = 'http://www.w3.org/2000/svg';
     const CAT = ['#2f6fb8', '#c8561e', '#16866f', '#b8860b', '#b8487a', '#3f7f1f', '#6b4fc4', '#b8302f'];
     const OTRO = '#8c7d68';
@@ -114,7 +116,7 @@
         return fig;
     }
     function vacio(host, texto = 'Todavía no hay datos suficientes para este gráfico.') {
-        host.innerHTML = `<div class="gx-vacio"><span aria-hidden="true">❧</span><p>${esc(texto)}</p></div>`;
+        host.innerHTML = `<div class="gx-vacio">${ico('floron')}<p>${esc(texto)}</p></div>`;
     }
     function leyenda(items, onToggle) {
         const d = document.createElement('div');
@@ -321,6 +323,7 @@
                 td.style.background = o.divergente ? divergente(tt) : secuencial(tt);
                 td.style.color = (o.divergente ? Math.abs(tt) > .55 : tt > .55) ? '#fff8e6' : '#2b2118';
                 td.textContent = x.texto ?? (x.v ? fmt(x.v, 1) : '');
+                if (x.marca) td.classList.add('marca');
                 interactiva(td, `<strong>${esc(f.label || f)} · ${esc(c.label || c)}</strong><br>${esc(x.tip ?? fmt(x.v, 1))}`, x, o.onClick && x.ids?.length ? o.onClick : null);
                 tr.appendChild(td);
             });
@@ -391,7 +394,7 @@
             el('line', {x1: X(md), x2: X(md), y1: y - 10, y2: y + 10, stroke: g.color || colorCat(i), 'stroke-width': 3}, gg);
             const m = a.reduce((x, z) => x + z, 0) / a.length;
             el('path', {d: `M${X(m)},${y - 5}l5,5l-5,5l-5,-5z`, fill: '#2b2118'}, gg);
-            interactiva(gg, `<strong>${esc(g.label)}</strong> (${a.length})<br>Mín ${fmt(mn)} · Q1 ${fmt(q1)} · Mediana ${fmt(md)} · Q3 ${fmt(q3)} · Máx ${fmt(mx)}<br>Media ${fmt(m)} (◆)`, g, o.onClick && g.ids ? o.onClick : null);
+            interactiva(gg, `<strong>${esc(g.label)}</strong> (${a.length})<br>Mín ${fmt(mn)} · Q1 ${fmt(q1)} · Mediana ${fmt(md)} · Q3 ${fmt(q3)} · Máx ${fmt(mx)}<br>Media ${fmt(m)} (el rombo)`, g, o.onClick && g.ids ? o.onClick : null);
         });
         return montar(host, s, {cols: ['Grupo', 'n', 'Mín', 'Q1', 'Mediana', 'Q3', 'Máx', 'Media'], filas: G.map(g => {
             const a = g.valores.slice().sort((x, y) => x - y);
@@ -495,7 +498,7 @@
         const gE = el('g', {class: 'gx-red-enlaces'}, s), gN = el('g', {}, s);
         const lineas = E.map(e => {
             const l = el('line', {x1: N[e.s].x, y1: N[e.s].y, x2: N[e.t].x, y2: N[e.t].y, stroke: e.color || OTRO, 'stroke-width': e.grosor || 2.2, 'stroke-linecap': 'round', class: 'gx-red-l'}, gE);
-            interactiva(l, `<strong>${esc(N[e.s].label)} ⟷ ${esc(N[e.t].label)}</strong><br>${esc(e.texto || '')}`, null, null);
+            interactiva(l, `<strong>${esc(N[e.s].label)} y ${esc(N[e.t].label)}</strong><br>${esc(e.texto || '')}`, null, null);
             return l;
         });
         let sel = null;
@@ -560,25 +563,45 @@
         return montar(host, caja, {cols: ['Personaje', o.colSub || 'Detalle'], filas: items.map(it => [it.label, it.sub || ''])}, o);
     }
 
-    /** Pictograma: un icono por personaje (o por cada N si hay muchos). */
-    function pictos(host, filas, o = {}) {
+    /**
+     * Registro censal: una fila por categoría con su icono, el nombre completo,
+     * una barra a la misma escala para todas, la cantidad exacta, el porcentaje
+     * sobre el total filtrado y el acceso a la lista de personajes.
+     * filas: [{label, value, ids, iconoHtml}] · o.total = total filtrado.
+     */
+    function censo(host, filas, o = {}) {
         filas = filas.filter(f => f.value > 0);
-        if (!filas.length) return vacio(host, o.vacio);
+        const total = o.total ?? filas.reduce((a, f) => a + f.value, 0);
+        if (!filas.length || !total) return vacio(host, o.vacio || 'Ningún aventurero cumple los filtros: no hay censo que mostrar.');
         const max = Math.max(...filas.map(f => f.value));
-        const cada = o.cada || (max > 30 ? Math.ceil(max / 30) : 1);
-        const lista = document.createElement('div');
-        lista.className = 'gx-pictos';
+        const unidad = o.unidad || 'personajes';
+        const reg = document.createElement('div');
+        reg.className = 'gx-censo';
+        reg.setAttribute('role', 'list');
+        reg.innerHTML = `<div class="gx-censo-cab" aria-hidden="true"><span></span><span>${esc(o.colLabel || 'Linaje')}</span><span>Población</span><span>Cantidad</span><span>Del total</span><span></span></div>`;
         filas.forEach((f, i) => {
+            const pct = (f.value / total) * 100;
             const fila = document.createElement('div');
-            fila.className = 'gx-picto-fila';
-            const n = Math.ceil(f.value / cada);
-            let iconos = '';
-            for (let k = 0; k < n; k++) iconos += `<i style="--d:${(i * 40 + k * 18)}ms">${esc(f.icono || o.icono || '●')}</i>`;
-            fila.innerHTML = `<span class="gx-picto-etq">${esc(f.label)}</span><span class="gx-picto-ico">${iconos}</span><b>${fmt(f.value, 0)}</b>`;
-            interactiva(fila, `<strong>${esc(f.icono || '')} ${esc(f.label)}</strong><br>${fmt(f.value, 0)} ${esc(o.unidad || 'personajes')}${o.onClick && f.ids?.length ? '<br><small>Clic para verlos</small>' : ''}`, f, o.onClick && f.ids?.length ? o.onClick : null);
-            lista.appendChild(fila);
+            fila.className = 'gx-censo-fila';
+            fila.setAttribute('role', 'listitem');
+            fila.style.setProperty('--w', (f.value / max) * 100 + '%');
+            fila.style.setProperty('--d', i * 55 + 'ms');
+            const puede = o.onClick && f.ids?.length;
+            fila.innerHTML = `<span class="gx-censo-ico">${f.iconoHtml || ''}</span>
+                <span class="gx-censo-nombre">${esc(f.label)}</span>
+                <span class="gx-censo-barra"><i></i></span>
+                <b class="gx-censo-n">${fmt(f.value, 0)}</b>
+                <span class="gx-censo-pct">${fmt(pct, pct < 10 ? 1 : 0)} %</span>
+                ${puede ? `<button type="button" class="gx-censo-ver" aria-label="Ver los ${fmt(f.value, 0)} ${esc(unidad)} de ${esc(f.label)}">Ver lista</button>` : '<span></span>'}`;
+            const tip = `<strong>${esc(f.label)}</strong><br>${fmt(f.value, 0)} de ${fmt(total, 0)} ${esc(unidad)} (${fmt(pct, 1)} %)${i ? `<br>Puesto ${i + 1} del censo` : '<br>El linaje más numeroso'}${f.extra ? '<br>' + esc(f.extra) : ''}${puede ? '<br><small>Clic o Intro para ver la lista</small>' : ''}`;
+            interactiva(fila, tip, f, puede ? o.onClick : null);
+            const btn = fila.querySelector('.gx-censo-ver');
+            if (btn) { btn.tabIndex = -1; btn.addEventListener('click', e => { e.stopPropagation(); ocultar(); o.onClick(f); }); }
+            fila.setAttribute('aria-label', `${f.label}: ${fmt(f.value, 0)} ${unidad}, ${fmt(pct, 1)} % del total${puede ? '. Pulsa Intro para ver la lista' : ''}`);
+            reg.appendChild(fila);
         });
-        return montar(host, lista, {cols: ['Categoría', 'Personajes'], filas: filas.map(f => [f.label, fmt(f.value, 0)])}, {...o, nota: o.nota || (cada > 1 ? `Cada icono = ${cada} ${o.unidad || 'personajes'}.` : '')});
+        const nota = o.nota || `Total del censo filtrado: ${fmt(total, 0)} ${unidad}. Las barras comparten la misma escala (la más larga = ${fmt(max, 0)}).`;
+        return montar(host, reg, {cols: [o.colLabel || 'Linaje', 'Cantidad', '% del total'], filas: filas.map(f => [f.label, fmt(f.value, 0), fmt((f.value / total) * 100, 1) + ' %'])}, {...o, nota});
     }
 
     /** Estandartes colgantes: el largo de la tela es el número. */
@@ -594,7 +617,7 @@
             b.style.setProperty('--h', (28 + (f.value / max) * 72) + '%');
             b.style.setProperty('--c', f.color || colorCat(i % CAT.length));
             b.style.setProperty('--d', i * 60 + 'ms');
-            b.innerHTML = `<span class="gx-tela"><span class="gx-emblema">${esc(f.icono || '✦')}</span><b>${fmt(f.value, 0)}</b></span><span class="gx-est-nombre">${esc(f.label)}</span>`;
+            b.innerHTML = `<span class="gx-tela"><span class="gx-emblema">${f.iconoHtml || ico('estrella')}</span><b>${fmt(f.value, 0)}</b></span><span class="gx-est-nombre">${esc(f.label)}</span>`;
             interactiva(b, `<strong>${esc(f.label)}</strong><br>${fmt(f.value, 0)} ${esc(o.unidad || 'personajes')}${o.onClick && f.ids?.length ? '<br><small>Clic para verlos</small>' : ''}`, f, o.onClick && f.ids?.length ? o.onClick : null);
             fila.appendChild(b);
         });
@@ -637,7 +660,7 @@
             t.className = 'gx-tesoro';
             let monedas = '';
             for (let k = 0; k < n; k++) monedas += `<i style="--d:${i * 50 + k * 35}ms"></i>`;
-            t.innerHTML = `${i === 0 ? '<span class="gx-corona" aria-hidden="true">👑</span>' : ''}<span class="gx-pila-oro">${monedas}</span>${f.img ? `<img src="${esc(f.img)}" alt="" loading="lazy">` : '<span class="gx-sin-img">❦</span>'}<small>${esc(f.label)}</small><b>${esc(o.fmt ? o.fmt(f.value) : fmt(f.value, 0))}</b>`;
+            t.innerHTML = `${i === 0 ? `<span class="gx-corona">${ico('corona')}</span>` : ''}<span class="gx-pila-oro">${monedas}</span>${f.img ? `<img src="${esc(f.img)}" alt="" loading="lazy">` : `<span class="gx-sin-img">${ico('linaje')}</span>`}<small>${esc(f.label)}</small><b>${esc(o.fmt ? o.fmt(f.value) : fmt(f.value, 0))}</b>`;
             interactiva(t, `<strong>${esc(f.label)}</strong><br>${esc(o.fmt ? o.fmt(f.value) : fmt(f.value, 0))}`, f, o.onClick && f.ids?.length ? o.onClick : null);
             caja.appendChild(t);
         });
@@ -690,5 +713,5 @@
         return montar(host, s, {cols: ['Categoría', 'Valor', '%'], filas: partes.map(p => [p.label, fmt(p.value, 0), fmt((p.value / total) * 100, 1) + ' %'])}, {...o, leyenda: ley});
     }
 
-    global.BonfyrGraficos = {CAT, OTRO, colorCat, secuencial, divergente, esc, fmt, mostrar, ocultar, barras, columnas, apiladas, radar, lineas, calor, dispersion, cajas, treemap, calendario, red, vacio, leyenda, mosaico, pictos, estandartes, filaAlturas, tesoros, medidor, dona};
+    global.BonfyrGraficos = {CAT, OTRO, colorCat, secuencial, divergente, esc, fmt, mostrar, ocultar, barras, columnas, apiladas, radar, lineas, calor, dispersion, cajas, treemap, calendario, red, vacio, leyenda, mosaico, censo, estandartes, filaAlturas, tesoros, medidor, dona};
 })(window);

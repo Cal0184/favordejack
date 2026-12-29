@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nota": "Criterios de las Estadísticas del Gremio. Solo AGRUPAN o INTERPRETAN lo que ya está escrito en los expedientes: nunca cambian un dato. El DM puede editarlos desde Estadísticas → «Cómo se calcula» (se guardan en admin/data/estadisticas/criterios.json).",
+  "nota": "Criterios de las Estadísticas del Gremio. Solo AGRUPAN o INTERPRETAN lo que ya está escrito en los expedientes: nunca cambian un dato. El DM puede editarlos desde Estadísticas › «Cómo se calcula» (se guardan en admin/data/estadisticas/criterios.json).",
   "desconocidos": ["", "?", "??", "???", "-", "--", "—", "n/a", "na", "s/d", "sin datos", "desconocido", "desconocida", "no se", "no sé", "ninguno", "ninguna", "x"],
   "alias": {
     "raza": {
@@ -81,34 +81,34 @@
     "Blood Hunter": {"dado": 10, "magia": "ninguna", "aptitud": "", "nota": "La Orden del Alma Profana usa magia de pacto (subclase no registrada)."}
   },
   "roles": [
-    {"id": "frente", "nombre": "Primera línea", "icono": "🛡", "umbral": 2,
+    {"id": "frente", "nombre": "Primera línea", "icono": "escudo", "umbral": 2,
      "explicacion": "Aguanta golpes delante del grupo.",
      "reglas": [
        {"tipo": "clase", "valores": ["Bárbaro", "Guerrero", "Paladín", "Blood Hunter"], "puntos": 1},
        {"tipo": "atributo", "atributo": "con", "min": 14, "puntos": 1},
        {"tipo": "hoja", "campo": "ca", "min": 17, "puntos": 1}
      ]},
-    {"id": "cac", "nombre": "Daño cuerpo a cuerpo", "icono": "⚔", "umbral": 2,
+    {"id": "cac", "nombre": "Daño cuerpo a cuerpo", "icono": "espadas", "umbral": 2,
      "explicacion": "Golpea de cerca.",
      "reglas": [
        {"tipo": "clase", "valores": ["Bárbaro", "Guerrero", "Paladín", "Monje", "Blood Hunter"], "puntos": 1},
        {"tipo": "atributo", "atributo": "fue", "min": 15, "puntos": 1},
        {"tipo": "atributo", "atributo": "des", "min": 16, "puntos": 1, "solo_con_clase": ["Monje", "Guerrero", "Pícaro", "Blood Hunter"]}
      ]},
-    {"id": "distancia", "nombre": "Daño a distancia", "icono": "🏹", "umbral": 2,
+    {"id": "distancia", "nombre": "Daño a distancia", "icono": "arco", "umbral": 2,
      "explicacion": "Ataca desde lejos con armas o conjuros.",
      "reglas": [
        {"tipo": "clase", "valores": ["Explorador", "Brujo", "Hechicero", "Mago", "Pícaro", "Artífice"], "puntos": 1},
        {"tipo": "atributo", "atributo": "des", "min": 15, "puntos": 1},
        {"tipo": "aptitud_magica", "min": 15, "puntos": 1}
      ]},
-    {"id": "control", "nombre": "Control", "icono": "🌀", "umbral": 2,
+    {"id": "control", "nombre": "Control", "icono": "orbe", "umbral": 2,
      "explicacion": "Limita al enemigo con conjuros de control.",
      "reglas": [
        {"tipo": "clase", "valores": ["Mago", "Hechicero", "Druida", "Bardo", "Brujo"], "puntos": 1},
        {"tipo": "aptitud_magica", "min": 15, "puntos": 1}
      ]},
-    {"id": "curacion", "nombre": "Curación", "icono": "✚", "umbral": 2,
+    {"id": "curacion", "nombre": "Curación", "icono": "mas", "umbral": 2,
      "explicacion": "Recupera puntos de golpe del grupo.",
      "reglas": [
        {"tipo": "clase", "valores": ["Clérigo", "Druida", "Bardo", "Paladín"], "puntos": 1},
@@ -116,13 +116,13 @@
        {"tipo": "habilidad", "habilidad": "Medicina", "competente": true, "puntos": 1},
        {"tipo": "conjuro", "contiene": ["curar heridas", "palabra curativa", "cure wounds", "healing word", "sanar", "curación"], "puntos": 2}
      ]},
-    {"id": "apoyo", "nombre": "Apoyo", "icono": "✦", "umbral": 2,
+    {"id": "apoyo", "nombre": "Apoyo", "icono": "estrella", "umbral": 2,
      "explicacion": "Mejora a los aliados (inspiración, bendiciones, auras).",
      "reglas": [
        {"tipo": "clase", "valores": ["Bardo", "Clérigo", "Paladín", "Artífice"], "puntos": 1},
        {"tipo": "atributo", "atributo": "car", "min": 14, "puntos": 1}
      ]},
-    {"id": "exploracion", "nombre": "Exploración", "icono": "🧭", "umbral": 2,
+    {"id": "exploracion", "nombre": "Exploración", "icono": "brujula", "umbral": 2,
      "explicacion": "Rastrea, percibe y guía al grupo.",
      "reglas": [
        {"tipo": "clase", "valores": ["Explorador", "Druida", "Monje"], "puntos": 1},
@@ -130,7 +130,7 @@
        {"tipo": "habilidad", "habilidad": "Supervivencia", "competente": true, "puntos": 1},
        {"tipo": "habilidad", "habilidad": "Percepción", "competente": true, "puntos": 1}
      ]},
-    {"id": "negociacion", "nombre": "Negociación", "icono": "🗝", "umbral": 2,
+    {"id": "negociacion", "nombre": "Negociación", "icono": "llave", "umbral": 2,
      "explicacion": "Convence, engaña o intimida.",
      "reglas": [
        {"tipo": "clase", "valores": ["Bardo", "Brujo", "Hechicero", "Paladín"], "puntos": 1},
@@ -138,7 +138,7 @@
        {"tipo": "habilidad", "habilidad": "Persuasión", "competente": true, "puntos": 1},
        {"tipo": "habilidad", "habilidad": "Engaño", "competente": true, "puntos": 1}
      ]},
-    {"id": "infiltracion", "nombre": "Infiltración", "icono": "🗡", "umbral": 2,
+    {"id": "infiltracion", "nombre": "Infiltración", "icono": "daga", "umbral": 2,
      "explicacion": "Se mueve sin ser visto, abre cerraduras.",
      "reglas": [
        {"tipo": "clase", "valores": ["Pícaro", "Monje", "Explorador"], "puntos": 1},
