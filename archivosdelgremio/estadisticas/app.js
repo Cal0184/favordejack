@@ -70,6 +70,24 @@
     const nomJug = id => jugador(id)?.nombre || (id ? id : 'Sin dueño registrado');
     const urlPj = id => `${E.archivos}?character=${encodeURIComponent(id)}`;
 
+    /* ---------------------------------------------------------- iconos */
+    const ICO_CLASE = {guerrero: '⚔️', barbaro: '🪓', explorador: '🏹', monje: '👊', bardo: '🎻', clerigo: '✨', picaro: '🗡️', hechicero: '🔥', paladin: '🛡️',
+        'blood hunter': '🩸', 'cazador de sangre': '🩸', brujo: '👁️', artifice: '⚙️', druida: '🌿', mago: '📜', multiclase: '🎭', mistico: '🔮'};
+    const ICO_RAZA = {humano: '🧑', elfo: '🧝', semielfo: '🧝', enano: '⛏️', mediano: '🍀', gnomo: '🔧', draconido: '🐉', tiefling: '😈', semiorco: '🐗', orco: '🐗',
+        aasimar: '😇', goliat: '🏔️', tabaxi: '🐈', firbolg: '🌳', changeling: '🎭', genasi: '🌪️', kenku: '🐦', tortle: '🐢', 'shadar-kai': '🌑', cambion: '🔥',
+        dhampir: '🦇', bosques: '🌲', axolotl: '🦎', warforged: '🤖', forjado: '🤖', triton: '🔱', lagarto: '🦎', 'hombre lagarto': '🦎', minotauro: '🐂', centauro: '🐎',
+        kalashtar: '🌙', satiro: '🐐', yuan: '🐍', hada: '🧚', duergar: '⛏️', githyanki: '⚔️', githzerai: '🧘', bugbear: '🐻', goblin: '👺', hobgoblin: '👹', kobold: '🦎'};
+    const icoClase = c => ICO_CLASE[M.fold(c || '')] || '✦';
+    const icoRaza = r => { const f = M.fold(r || ''); if (ICO_RAZA[f]) return ICO_RAZA[f]; const k = Object.keys(ICO_RAZA).find(x => f.includes(x)); return k ? ICO_RAZA[k] : '🧑'; };
+    /** Modo aventurero (por defecto: gráficos para mirar) o archivero (todo, con los números finos). */
+    function aplicarModo(m) {
+        st.modo = m === 'archivero' ? 'archivero' : 'aventurero';
+        document.body.classList.toggle('modo-aventurero', st.modo === 'aventurero');
+        document.body.classList.toggle('modo-archivero', st.modo === 'archivero');
+        const b = $('#fModo');
+        if (b) { b.setAttribute('aria-pressed', String(st.modo === 'archivero')); b.innerHTML = st.modo === 'archivero' ? '📐 Modo archivero <small>(todos los números)</small>' : '🗺️ Modo aventurero <small>(ver también los números)</small>'; }
+        try { localStorage.setItem('est-modo', st.modo); } catch (_) {}
+    }
     /* ---------------------------------------------------------- piezas */
     function chip(p, extra = '') {
         if (!p) return '';
@@ -85,7 +103,7 @@
         return `<p class="est-cob${p < 50 ? ' baja' : ''}" title="Cobertura de la información"><span class="est-cob-barra"><i style="width:${p}%"></i></span>Calculado con <strong>${fmt(n, 0)}</strong> de ${fmt(total, 0)} ${esc(que)}${p < 100 ? ` · faltan ${fmt(total - n, 0)}` : ''}</p>`;
     }
     function tarjeta(titulo, cuerpo, o = {}) {
-        return `<article class="est-card${o.ancha ? ' ancha' : ''}${o.clase ? ' ' + o.clase : ''}"${o.id ? ` id="${o.id}"` : ''}>
+        return `<article class="est-card${o.ancha ? ' ancha' : ''}${o.avanzado ? ' avanzado' : ''}${o.clase ? ' ' + o.clase : ''}"${o.id ? ` id="${o.id}"` : ''}>
             <header class="est-card-cab">${o.icono ? `<span class="est-card-ico" aria-hidden="true">${o.icono}</span>` : ''}<div><h3>${esc(titulo)}</h3>${o.sub ? `<p>${esc(o.sub)}</p>` : ''}</div>${o.ayuda ? `<button type="button" class="est-ayuda" aria-label="Qué mide" data-ayuda="${esc(o.ayuda)}">?</button>` : ''}</header>
             ${o.cob || ''}${cuerpo}</article>`;
     }
@@ -94,7 +112,7 @@
     }
     function kpi(etq, valor, o = {}) {
         const num = typeof valor === 'number' && Number.isFinite(valor);
-        return `<div class="est-kpi${o.clase ? ' ' + o.clase : ''}"${o.ids ? ` data-cajon='${esc(JSON.stringify(o.ids))}' data-cajon-t="${esc(etq)}" tabindex="0" role="button"` : ''}>
+        return `<div class="est-kpi${o.avanzado ? ' avanzado' : ''}${o.clase ? ' ' + o.clase : ''}"${o.ids ? ` data-cajon='${esc(JSON.stringify(o.ids))}' data-cajon-t="${esc(etq)}" tabindex="0" role="button"` : ''}>
             ${o.icono ? `<span class="est-kpi-ico" aria-hidden="true">${o.icono}</span>` : ''}
             <span class="est-kpi-v"${num ? ` data-num="${valor}" data-dec="${o.dec ?? 0}"` : ''}>${num ? fmt(valor, o.dec ?? 0) : esc(valor ?? '—')}</span>${o.u ? `<span class="est-kpi-u">${esc(o.u)}</span>` : ''}
             <span class="est-kpi-e">${esc(etq)}</span>${o.nota ? `<span class="est-kpi-n">${esc(o.nota)}</span>` : ''}</div>`;
@@ -274,19 +292,21 @@
                 ${kpi('Activos', est('Activo').length, {icono: '●', ids: est('Activo').map(p => p.id), clase: 'activo'})}
                 ${kpi('Retirados', est('Retirado').length, {icono: '◐', ids: est('Retirado').map(p => p.id)})}
                 ${kpi('Caídos', est('Muerto').length, {icono: '✝', ids: est('Muerto').map(p => p.id), clase: 'muerto'})}
-                ${kpi('Desaparecidos', est('Desaparecido').length, {icono: '?', ids: est('Desaparecido').map(p => p.id)})}
+                ${kpi('Desaparecidos', est('Desaparecido').length, {icono: '?', ids: est('Desaparecido').map(p => p.id), avanzado: true})}
                 ${kpi('Schrödinger', est('Schrödinger').length, {icono: '◇', ids: est('Schrödinger').map(p => p.id), nota: 'ni vivos ni muertos'})}
                 ${kpi('NPC registrados', todos.filter(p => p.npc).length, {icono: '♟', ids: todos.filter(p => p.npc).map(p => p.id), nota: st.filtros.npc ? 'incluidos' : 'fuera de los cálculos'})}
-                ${kpi('Personajes por jugador', jugs.size ? L.filter(p => p.jugador).length / jugs.size : null, {dec: 1, icono: '⚖'})}
+                ${kpi('Personajes por jugador', jugs.size ? L.filter(p => p.jugador).length / jugs.size : null, {dec: 1, icono: '⚖', avanzado: true})}
                 ${kpi('Nivel promedio', niv.media, {dec: 1, icono: '⭐', nota: `${conNivel.length} con nivel · máx ${niv.max ?? '—'} · mín ${niv.min ?? '—'}`, ids: conNivel.map(p => p.id)})}
                 ${kpi('Edad promedio', conEdad.length ? M.media(conEdad.map(p => p.edad)) : null, {dec: 0, u: 'años', icono: '⌛', nota: `${conEdad.length} con edad · la mediana es ${fmt(M.resumen(conEdad.map(p => p.edad)).mediana, 0)}`})}
                 ${kpi('Razas distintas', razas.size, {icono: '⚘'})}
                 ${kpi('Clases distintas', clases.size, {icono: '⚔'})}
                 ${kpi('Multiclase', multi.length, {icono: '⚭', ids: multi.map(p => p.id)})}
-                ${kpi('Subclases', 'Sin registrar', {icono: '❖', nota: 'el expediente no guarda la subclase'})}
-                ${kpi('Gremios y facciones', 'Sin registrar', {icono: '⚑', nota: 'no hay campo de afiliación'})}
+                ${kpi('Subclases', 'Sin registrar', {icono: '❖', nota: 'el expediente no guarda la subclase', avanzado: true})}
+                ${kpi('Gremios y facciones', 'Sin registrar', {icono: '⚑', nota: 'no hay campo de afiliación', avanzado: true})}
             </div>
             <div class="est-grid">
+                ${tarjeta('El gremio al completo', '<div id="pnMosaico"></div>', {icono: '🛡', ancha: true, sub: 'Un retrato por aventurero. El color del marco es su estado: toca uno para abrir su folio.'})}
+                ${tarjeta('¿Cómo están?', '<div id="pnDona"></div>', {icono: '🕯'})}
                 ${tarjeta('Primeras y últimas incorporaciones', `<div class="est-dos">
                     <div><h4>Más antiguos documentados</h4><p class="est-dato">${antiguo.length ? fechaL(antiguo[0].primera.f) : '—'}</p>${chips(antiguo.map(p => p.id), 8)}<p class="est-mini-nota">${antiguo.length > 1 ? `${antiguo.length} personajes comparten la primera fecha: la web empezó a registrar ese día.` : ''}</p></div>
                     <div><h4>Incorporado más recientemente</h4><p class="est-dato">${reciente.length ? fechaL(reciente[0].primera.f) : '—'}</p>${chips(reciente.map(p => p.id), 8)}<p class="est-mini-nota">${reciente[0] ? esc(reciente[0].primera.fuente) : ''}</p></div></div>`,
@@ -294,8 +314,8 @@
                 ${tarjeta('Estados por jugador', '<div id="pnEstados"></div>', {icono: '☗', sub: 'Cuántos personajes de cada jugador siguen activos, se retiraron o cayeron.', ancha: true})}
                 ${tarjeta('Curiosidad del día', `<blockquote class="est-cita">${c1 ? esc(c1.texto) : 'Aún no hay suficientes datos.'}</blockquote>${c1?.ids?.length ? chips(c1.ids, 6) : ''}<p><a href="#curiosidades" data-ir="curiosidades" class="est-link">Descubrir más curiosidades →</a></p>`, {icono: '✶', clase: 'est-card-cita'})}
                 ${tarjeta('Del Salón de la Fama', `<div class="est-mini-salon">${tres.map(r => `<div class="est-mini-rec"><span class="est-medalla" aria-hidden="true">${r.ico}</span><div><strong>${esc(r.t)}</strong><small>${esc(r.d)} · ${esc(r.texto)}</small>${chips(r.ganadores.map(g => g.id), 3)}</div></div>`).join('') || '<p>Sin récords todavía.</p>'}<p><a href="#salon" data-ir="salon" class="est-link">Entrar al Salón de la Fama →</a></p></div>`, {icono: '🏆'})}
-                ${tarjeta('¿Qué tan completo está el archivo?', '<div id="pnCob"></div>', {icono: '✎', sub: 'Porcentaje de los personajes del filtro que tienen cada dato. Lo que falta no se cuenta como cero: se deja fuera del cálculo.', ancha: true})}
-                ${tarjeta('Composición por estado', '<div id="pnEst"></div>', {icono: '●'})}
+                ${tarjeta('¿Qué tan completo está el archivo?', '<div id="pnCob"></div>', {icono: '✎', sub: 'Porcentaje de los personajes del filtro que tienen cada dato. Lo que falta no se cuenta como cero: se deja fuera del cálculo.', ancha: true, avanzado: true})}
+                ${tarjeta('Composición por estado', '<div id="pnEst"></div>', {icono: '●', avanzado: true})}
             </div>`;
         const filasJ = [...new Set(L.map(p => p.jugador))].map(j => {
             const pj = L.filter(p => p.jugador === j);
@@ -306,6 +326,10 @@
         G.apiladas($('#pnEstados'), filasJ, M.ESTADOS.map(s => ({key: s, label: s, color: B.estados?.[s]})), {onClick: it => abrirCajon(it.label, it.ids)});
         barrasDe($('#pnCob'), campos.map(([n, f]) => { const c = M.cobertura(L, f); return {label: n, value: L.length ? (c.n / L.length) * 100 : 0, sub: `${c.n}/${L.length}`, ids: L.filter(p => f(p) == null || f(p) === '').map(p => p.id), nota: 'Clic: personajes a los que les falta este dato'}; }),
             {fmt: v => fmt(v, 0) + ' %', max: 100, porcentaje: false, titulo: 'Les falta el dato', color: '#3f7f1f'});
+        const ordenEst = Object.fromEntries(M.ESTADOS.map((e, i) => [e, i]));
+        G.mosaico($('#pnMosaico'), L.slice().sort((a, b) => (ordenEst[a.estado] - ordenEst[b.estado]) || a.nombre.localeCompare(b.nombre, 'es')).map(p => ({id: p.id, label: p.nombre, img: p.mini, color: B.estados?.[p.estado], sub: [p.estado, nomJug(p.jugador), p.raza, p.clase].filter(Boolean).join(' · ')})),
+            {href: it => urlPj(it.id), colSub: 'Estado · jugador · raza · clase', leyenda: G.leyenda(M.ESTADOS.filter(e => est(e).length).map(e => ({label: `${e} (${est(e).length})`, color: B.estados?.[e]})))});
+        G.dona($('#pnDona'), M.ESTADOS.map(s => ({label: s, value: est(s).length, ids: est(s).map(p => p.id), color: B.estados?.[s]})), {centro: 'aventureros', onClick: clic('Estado')});
         barrasDe($('#pnEst'), M.ESTADOS.map(s => ({label: s, value: est(s).length, ids: est(s).map(p => p.id), color: B.estados?.[s]})), {titulo: 'Estado'});
     };
 
@@ -330,21 +354,24 @@
         const unicas = razas.filter(r => r.value === 1);
         host.innerHTML = encabezado('II', 'Censo del gremio', 'Demografía', 'Razas, linajes, clases y rasgos personales. Las variantes de escritura («Semi Elfo», «Semi-Elfo») se agrupan con los alias de «Cómo se calcula»; los «?» cuentan como dato faltante.') + `
             <div class="est-grid">
-                ${tarjeta('Razas', '<div id="dmRazas"></div>', {icono: '⚘', cob: cob(M.cobertura(L, p => p.raza).n, L.length), sub: `${razas.length} razas distintas · ${unicas.length} con un solo representante`})}
-                ${tarjeta('Linajes', '<div id="dmLinajes"></div>', {icono: '❀', sub: 'Las subrazas se agrupan en su linaje (Alto Elfo → Elfo, Humano variante → Humano).', cob: cob(M.cobertura(L, p => p.linaje).n, L.length)})}
-                ${tarjeta('Clases: personajes que la tienen', '<div id="dmClases"></div>', {icono: '⚔', cob: cob(M.cobertura(L, p => p.clase).n, L.length), sub: nunca.length ? `Nunca usadas: ${nunca.join(', ')}.` : 'Todas las clases del catálogo se han jugado.'})}
-                ${tarjeta('Clases: niveles invertidos', '<div id="dmNiveles"></div>', {icono: '⭐', sub: 'Suma de niveles en cada clase. Solo personajes con nivel registrado (un multiclase reparte sus niveles).', cob: cob(L.filter(p => (p.clases || []).some(c => c.nivel)).length, L.length)})}
-                ${tarjeta('Raza × clase', '<div id="dmRxC"></div>', {icono: '⊞', ancha: true, sub: 'Combinaciones más habituales (las 8 razas y 10 clases con más personajes). Las celdas vacías son combinaciones que nunca se jugaron.'})}
+                ${tarjeta('El pueblo del gremio', '<div id="dmPueblo"></div>', {icono: '🧝', ancha: true, sub: 'Un muñequito por aventurero, agrupados por linaje. Toca una fila para ver quiénes son.'})}
+                ${tarjeta('Los estandartes de las clases', '<div id="dmEstandartes"></div>', {icono: '🚩', ancha: true, sub: 'Cuanto más larga la tela, más aventureros de esa clase.'})}
+                ${tarjeta('La fila del gremio', '<div id="dmFila"></div>', {icono: '📏', ancha: true, sub: 'En fila y a escala (aproximada: el retrato incluye armas y cuernos), del más alto al más bajo. Desliza para ver a todos y pasa por encima para ver su altura.'})}
+                ${tarjeta('Razas', '<div id="dmRazas"></div>', {icono: '⚘', avanzado: true, cob: cob(M.cobertura(L, p => p.raza).n, L.length), sub: `${razas.length} razas distintas · ${unicas.length} con un solo representante`})}
+                ${tarjeta('Linajes', '<div id="dmLinajes"></div>', {icono: '❀', avanzado: true, sub: 'Las subrazas se agrupan en su linaje (Alto Elfo → Elfo, Humano variante → Humano).', cob: cob(M.cobertura(L, p => p.linaje).n, L.length)})}
+                ${tarjeta('Clases: personajes que la tienen', '<div id="dmClases"></div>', {icono: '⚔', avanzado: true, cob: cob(M.cobertura(L, p => p.clase).n, L.length), sub: nunca.length ? `Nunca usadas: ${nunca.join(', ')}.` : 'Todas las clases del catálogo se han jugado.'})}
+                ${tarjeta('Clases: niveles invertidos', '<div id="dmNiveles"></div>', {icono: '⭐', avanzado: true, sub: 'Suma de niveles en cada clase. Solo personajes con nivel registrado (un multiclase reparte sus niveles).', cob: cob(L.filter(p => (p.clases || []).some(c => c.nivel)).length, L.length)})}
+                ${tarjeta('Raza × clase', '<div id="dmRxC"></div>', {icono: '⊞', ancha: true, avanzado: true, sub: 'Combinaciones más habituales (las 8 razas y 10 clases con más personajes). Las celdas vacías son combinaciones que nunca se jugaron.'})}
                 ${tarjeta('Preferencias de cada jugador', '<div id="dmJxC"></div>', {icono: '☗', ancha: true, sub: 'Cuántos personajes de cada clase ha creado cada jugador.'})}
                 ${tarjeta('Multiclase', `<div id="dmMulti"></div>`, {icono: '⚭', sub: `${multi.length} personajes multiclase.${multi.some(p => !(p.clases || []).length) ? ' Algunos solo dicen «Multiclase» sin detallar: importar su hoja lo resuelve.' : ''}`})}
                 ${tarjeta('Razas únicas', unicas.length ? `<div class="est-unicas">${unicas.map(r => `<div><strong>${esc(r.label)}</strong>${chips(r.ids, 1)}</div>`).join('')}</div>` : '<p class="est-vacio-txt">Ninguna.</p>', {icono: '✧', sub: 'Representadas por un solo personaje.'})}
                 ${tarjeta('Sexo', '<div id="dmSexo"></div>', {icono: '⚥', cob: cob(M.cobertura(L, p => p.sexo).n, L.length)})}
                 ${tarjeta('Edades', '<div id="dmEdad"></div>', {icono: '⌛', cob: cob(M.cobertura(L, p => p.edad).n, L.length), sub: 'Tramos irregulares: hay elfos de siglos y humanos de veinte.'})}
-                ${tarjeta('Alturas', '<div id="dmAltura"></div>', {icono: '📏', cob: cob(M.cobertura(L, p => p.altura).n, L.length)})}
-                ${tarjeta('Altura por linaje', '<div id="dmAlturaL"></div>', {icono: '📐', sub: 'Caja = la mitad central; raya = mediana; rombo = media. Linajes con 2 o más medidas.'})}
-                ${tarjeta('Tipo de criatura', '<div id="dmTipo"></div>', {icono: '🐾', cob: cob(M.cobertura(L, p => p.tipoCriatura).n, L.length)})}
+                ${tarjeta('Alturas', '<div id="dmAltura"></div>', {icono: '📏', avanzado: true, cob: cob(M.cobertura(L, p => p.altura).n, L.length)})}
+                ${tarjeta('Altura por linaje', '<div id="dmAlturaL"></div>', {icono: '📐', avanzado: true, sub: 'Caja = la mitad central; raya = mediana; rombo = media. Linajes con 2 o más medidas.'})}
+                ${tarjeta('Tipo de criatura', '<div id="dmTipo"></div>', {icono: '🐾', avanzado: true, cob: cob(M.cobertura(L, p => p.tipoCriatura).n, L.length)})}
                 ${tarjeta('Nivel de amenaza', '<div id="dmAmenaza"></div>', {icono: '☠', cob: cob(M.cobertura(L, p => p.amenaza).n, L.length), sub: 'Como lo anota el archivero en cada expediente.'})}
-                ${tarjeta('Peso', '<div id="dmPeso"></div>', {icono: '⚖', cob: cob(M.cobertura(L, p => p.peso).n, L.length), sub: 'Solo existe en las hojas importadas (PDF).'})}
+                ${tarjeta('Peso', '<div id="dmPeso"></div>', {icono: '⚖', avanzado: true, cob: cob(M.cobertura(L, p => p.peso).n, L.length), sub: 'Solo existe en las hojas importadas (PDF).'})}
                 ${tarjeta('Alineamiento', '<div id="dmAlin"></div>', {icono: '☯', cob: cob(M.cobertura(L, p => p.hoja?.alin).n, L.length), sub: 'De las hojas importadas.'})}
                 ${tarjeta('Trasfondo', '<div id="dmTras"></div>', {icono: '📖', cob: cob(M.cobertura(L, p => p.hoja?.tras).n, L.length), sub: 'De las hojas importadas.'})}
                 ${tarjeta('Idiomas', '<div id="dmIdiomas"></div>', {icono: '🗣', cob: cob(M.cobertura(L, p => p.hoja?.textoCompetencias ? 1 : null).n, L.length), sub: 'Reconocidos en el texto «Competencias e idiomas» de la hoja.'})}
@@ -366,7 +393,12 @@
             return ids.length ? {v: ids.length, ids, texto: String(ids.length), tip: `${ids.length} personaje${ids.length === 1 ? '' : 's'}`} : {v: null};
         }, {onClick: it => abrirCajon('Jugador × clase', it.ids)});
         if (combosMulti.length) barrasDe($('#dmMulti'), combosMulti, {titulo: 'Multiclase'}); else G.vacio($('#dmMulti'), multi.length ? 'Los multiclase no detallan sus clases.' : 'No hay personajes multiclase en el filtro.');
-        barrasDe($('#dmSexo'), M.contar(L, p => p.sexo), {titulo: 'Sexo', colores: true});
+        G.dona($('#dmSexo'), M.contar(L, p => p.sexo).map((x, i) => ({...x, color: G.colorCat(i)})), {centro: 'con sexo anotado', onClick: clic('Sexo')});
+        G.pictos($('#dmPueblo'), linajes.slice(0, 14).map(x => ({...x, icono: icoRaza(x.label)})), {onClick: clic('Linaje'), unidad: 'aventureros'});
+        G.estandartes($('#dmEstandartes'), clasesPj.slice(0, 16).map(x => ({...x, icono: icoClase(x.label)})), {onClick: clic('Clase')});
+        const conAlt = L.filter(p => p.altura != null).sort((a, b) => b.altura - a.altura);
+        const muestraAlt = conAlt.length > 18 ? conAlt.filter((_, i) => i % Math.ceil(conAlt.length / 18) === 0 || i === conAlt.length - 1) : conAlt;
+        G.filaAlturas($('#dmFila'), muestraAlt.map(p => ({label: p.corto || p.nombre, img: p.mini, altura: p.altura, ids: [p.id], sub: p.raza || ''})), {onClick: it => abrirCajon(it.label, it.ids), nota: conAlt.length > muestraAlt.length ? `Se muestran ${muestraAlt.length} de ${conAlt.length} (repartidos de más alto a más bajo).` : ''});
         const edades = L.filter(p => p.edad != null).map(p => ({id: p.id, v: p.edad}));
         G.columnas($('#dmEdad'), cortes(edades, [0, 18, 26, 36, 51, 101, 201, 501, 100000], (a, b) => (b > 10000 ? `${a}+` : `${a}–${b - 1}`)), {onClick: clic('Edad'), ejeX: 'años', unidad: 'personajes'});
         const alturas = L.filter(p => p.altura != null).map(p => ({id: p.id, v: Math.round(p.altura * 100)}));
@@ -408,26 +440,28 @@
         host.innerHTML = encabezado('III', 'Las seis características', 'Atributos', 'Puntuaciones <strong>base actuales</strong> del expediente (las que escribe el archivero o trae la hoja importada). Los objetos que suben atributos no están registrados por separado, así que aquí no hay «estadísticas efectivas» mezcladas.') + `
             <div class="est-selector" role="radiogroup" aria-label="Atributo">${AB.map(x => `<button type="button" role="radio" aria-checked="${x.k === a.k}" data-ab="${x.k}"><span aria-hidden="true">${x.i}</span>${x.n}</button>`).join('')}</div>
             <div class="est-kpis chico">
-                ${kpi('Promedio', r.media, {dec: 1, icono: a.i})}${kpi('Mediana', r.mediana, {dec: 1})}${kpi('Máximo', r.max, {ids: con.filter(p => p.ab[a.k] === r.max).map(p => p.id)})}${kpi('Mínimo', r.min, {ids: con.filter(p => p.ab[a.k] === r.min).map(p => p.id)})}
-                ${kpi('Modificador medio', r.media == null ? null : M.media(vals.map(M.mod)), {dec: 2})}${kpi('Con dato', con.length, {nota: `de ${L.length}`})}
+                ${kpi('Promedio', r.media, {dec: 1, icono: a.i})}${kpi('Mediana', r.mediana, {dec: 1, avanzado: true})}${kpi('Máximo', r.max, {ids: con.filter(p => p.ab[a.k] === r.max).map(p => p.id)})}${kpi('Mínimo', r.min, {ids: con.filter(p => p.ab[a.k] === r.min).map(p => p.id)})}
+                ${kpi('Modificador medio', r.media == null ? null : M.media(vals.map(M.mod)), {dec: 2, avanzado: true})}${kpi('Con dato', con.length, {nota: `de ${L.length}`})}
             </div>
             <div class="est-grid">
+                ${tarjeta('Duelo de héroes', '<div id="atDuelo"></div>', {icono: '⚔', ancha: true, sub: 'Dos aventureros al azar, atributo contra atributo. ¿Quién gana?'})}
                 ${tarjeta(`Distribución de ${a.n}`, '<div id="atHist"></div>', {icono: a.i, cob: cob(con.length, L.length)})}
-                ${tarjeta('Distribución de modificadores', '<div id="atMod"></div>', {icono: '±'})}
+                ${tarjeta('Distribución de modificadores', '<div id="atMod"></div>', {icono: '±', avanzado: true})}
                 ${tarjeta(`Mayor ${a.n}`, `<ol class="est-rank">${top.map(p => `<li>${chip(p)}<b>${p.ab[a.k]}</b><small>${M.signo(M.mod(p.ab[a.k]))}</small></li>`).join('')}</ol>`, {icono: '▲', sub: 'Los cinco primeros, con todos los empatados.'})}
                 ${tarjeta(`Menor ${a.n}`, `<ol class="est-rank">${bot.map(p => `<li>${chip(p)}<b>${p.ab[a.k]}</b><small>${M.signo(M.mod(p.ab[a.k]))}</small></li>`).join('')}</ol>`, {icono: '▼'})}
                 ${tarjeta(`${a.n} media por clase`, '<div id="atClase"></div>', {icono: '⚔', sub: 'Clases con 2 o más personajes con el dato. Entre paréntesis, cuántos.'})}
-                ${tarjeta(`${a.n} media por raza`, '<div id="atRaza"></div>', {icono: '⚘', sub: 'Razas con 2 o más personajes con el dato.'})}
-                ${tarjeta(`${a.n} media por jugador`, '<div id="atJug"></div>', {icono: '☗'})}
-                ${tarjeta('Los seis atributos del gremio', '<div id="atCajas"></div>', {icono: '▤', ancha: true, cob: cob(completos.length, L.length, 'personajes con los seis atributos'), sub: `Promedio más alto: ${ordenM[0].x.n} (${fmt(ordenM[0].m)}). El más sacrificado: ${ordenM[5].x.n} (${fmt(ordenM[5].m)}).`})}
+                ${tarjeta(`${a.n} media por raza`, '<div id="atRaza"></div>', {icono: '⚘', avanzado: true, sub: 'Razas con 2 o más personajes con el dato.'})}
+                ${tarjeta(`${a.n} media por jugador`, '<div id="atJug"></div>', {icono: '☗', avanzado: true})}
+                ${tarjeta('Los seis atributos del gremio', '<div id="atCajas"></div>', {icono: '▤', ancha: true, avanzado: true, cob: cob(completos.length, L.length, 'personajes con los seis atributos'), sub: `Promedio más alto: ${ordenM[0].x.n} (${fmt(ordenM[0].m)}). El más sacrificado: ${ordenM[5].x.n} (${fmt(ordenM[5].m)}).`})}
                 ${tarjeta('Radar del gremio', '<div id="atRadar"></div>', {icono: '✺', sub: 'Promedio del gremio frente a un personaje (elige uno en el comparador para ver varios).'})}
-                ${tarjeta('Sumas y extremos', `<div class="est-kpis mini">${kpi('Suma media de atributos', M.media(perfiles.map(x => x.f.suma)), {dec: 1})}${kpi('Suma media de modificadores', M.media(perfiles.map(x => x.f.sumaMod)), {dec: 1})}${kpi('Atributos en 20 o más', n20, {ids: completos.filter(p => AB.some(x => p.ab[x.k] >= 20)).map(p => p.id)})}${kpi('Atributos por debajo de 10', n10, {ids: completos.filter(p => AB.some(x => p.ab[x.k] < 10)).map(p => p.id)})}</div><div id="atSuma"></div>`, {icono: 'Σ'})}
+                ${tarjeta('Sumas y extremos', `<div class="est-kpis mini">${kpi('Suma media de atributos', M.media(perfiles.map(x => x.f.suma)), {dec: 1})}${kpi('Suma media de modificadores', M.media(perfiles.map(x => x.f.sumaMod)), {dec: 1})}${kpi('Atributos en 20 o más', n20, {ids: completos.filter(p => AB.some(x => p.ab[x.k] >= 20)).map(p => p.id)})}${kpi('Atributos por debajo de 10', n10, {ids: completos.filter(p => AB.some(x => p.ab[x.k] < 10)).map(p => p.id)})}</div><div id="atSuma"></div>`, {icono: 'Σ', avanzado: true})}
                 ${tarjeta('Más equilibrados', `<ol class="est-rank">${eq.map(x => `<li>${chip(x.p)}<small>${AB.map(k => x.p.ab[k.k]).join(' · ')}</small></li>`).join('')}</ol>`, {icono: '⚖', sub: 'Menor diferencia entre sus seis atributos.'})}
                 ${tarjeta('Más especializados', `<ol class="est-rank">${espc.map(x => `<li>${chip(x.p)}<b>${x.f.rango}</b><small>${AB.find(k => k.k === x.f.mejor[0]).c} ${x.p.ab[x.f.mejor[0]]} / ${AB.find(k => k.k === x.f.peor[0]).c} ${x.p.ab[x.f.peor[0]]}</small></li>`).join('')}</ol>`, {icono: '🎯', sub: 'Mayor distancia entre su mejor y su peor atributo.'})}
-                ${tarjeta('Atributo principal frente a suma', '<div id="atDisp"></div>', {icono: '⁘', ancha: true, sub: 'Cada punto es un personaje: a la derecha, mejor atributo más alto; arriba, más puntos en total.'})}
+                ${tarjeta('Atributo principal frente a suma', '<div id="atDisp"></div>', {icono: '⁘', ancha: true, avanzado: true, sub: 'Cada punto es un personaje: a la derecha, mejor atributo más alto; arriba, más puntos en total.'})}
                 ${tarjeta('Generación original frente a hoy', propios.length ? '<div id="atGen"></div>' : `<p class="est-falta">${tir && tir.disponible ? (E.logueado ? 'Ninguno de tus personajes tiene una tirada registrada vinculada.' : 'Entra con tu cuenta para ver tus tiradas.') : 'El Archivo de Tiradas todavía no está instalado en el servidor.'}</p>`, {icono: '🎲', sub: 'Solo tus personajes (o todos si eres el DM): los seis números que salieron en la tirada, ordenados, frente a los atributos actuales ordenados.'})}
             </div>`;
         $$('[data-ab]', host).forEach(b => b.addEventListener('click', () => { st.atributo = b.dataset.ab; SECCIONES.atributos(host); contarArriba(host); }));
+        duelo($('#atDuelo'), completos);
         const bins = []; for (let v = Math.max(1, Math.min(3, r.min ?? 3)); v <= Math.max(20, r.max ?? 20); v++) { const ids = con.filter(p => p.ab[a.k] === v).map(p => p.id); bins.push({label: String(v), value: ids.length, ids, destacado: v >= 18}); }
         G.columnas($('#atHist'), bins, {onClick: clic(a.n), ejeX: 'puntuación', unidad: 'personajes'});
         const mods = {}; con.forEach(p => { const m = M.mod(p.ab[a.k]); (mods[m] ??= []).push(p.id); });
@@ -451,6 +485,28 @@
         }, {divergente: true});
     };
 
+    /** Duelo de héroes: dos cartas al azar comparadas atributo a atributo. */
+    function duelo(host, pool, par) {
+        if (pool.length < 2) { G.vacio(host, 'Hacen falta al menos dos aventureros con los seis atributos.'); return; }
+        let [x, y] = par || [];
+        if (!x || !y) { const i = Math.floor(Math.random() * pool.length); let j = Math.floor(Math.random() * (pool.length - 1)); if (j >= i) j++; x = pool[i]; y = pool[j]; }
+        let gx = 0, gy = 0;
+        const filas = AB.map(a => { const vx = x.ab[a.k], vy = y.ab[a.k]; if (vx > vy) gx++; else if (vy > vx) gy++; return {a, vx, vy}; });
+        const carta = (p, lado, gana) => `<div class="est-carta ${lado}${gana ? ' gana' : ''}">
+            <div class="est-carta-img">${p.retrato || p.mini ? `<img src="${esc(p.retrato || p.mini)}" alt="" loading="lazy">` : '<span>❦</span>'}</div>
+            <a href="${esc(urlPj(p.id))}" class="est-carta-nom">${esc(p.nombre)}</a><small>${esc([p.raza, p.clase, p.nivel ? 'Nv ' + p.nivel : ''].filter(Boolean).join(' · '))}</small></div>`;
+        const empate = gx === gy;
+        host.innerHTML = `<div class="est-duelo">
+            ${carta(x, 'izq', gx > gy)}
+            <div class="est-duelo-centro"><div class="est-duelo-vs">VS</div>
+                <ul>${filas.map(f => `<li><b class="${f.vx > f.vy ? 'gano' : f.vx < f.vy ? 'perdio' : ''}">${f.vx}</b><span>${f.a.i} ${f.a.c}</span><b class="${f.vy > f.vx ? 'gano' : f.vy < f.vx ? 'perdio' : ''}">${f.vy}</b></li>`).join('')}</ul>
+                <p class="est-duelo-res">${empate ? `¡Empate ${gx}–${gy}!` : `Gana <strong>${esc((gx > gy ? x : y).nombre)}</strong> ${Math.max(gx, gy)}–${Math.min(gx, gy)}`}</p></div>
+            ${carta(y, 'der', gy > gx)}
+        </div><p class="est-acciones est-duelo-acc"><button type="button" class="ink-button" data-duelo-otro>🎲 Otro duelo</button><button type="button" class="ink-button subtle" data-duelo-cmp>⚖ Llevarlos al comparador</button></p>`;
+        $('[data-duelo-otro]', host).addEventListener('click', () => duelo(host, pool));
+        $('[data-duelo-cmp]', host).addEventListener('click', () => { st.comparar = [x.id, y.id]; ir('comparador'); });
+    }
+
     /* ---------------------------------------------------------- Combate y magia */
     SECCIONES.combate = host => {
         const L = lista(), crit = st.ds.base.criterios;
@@ -473,13 +529,13 @@
         host.innerHTML = encabezado('IV', 'Capacidades', 'Combate y magia', `Los números de combate salen de las <strong>hojas importadas</strong> (PDF): hoy ${H.length} de ${L.length} personajes del filtro tienen una. La magia se deduce de la clase con las reglas de 5e cuando falta la hoja; lo calculado se marca como tal.`) + `
             <div class="est-grid">
                 ${met.map(([k, t, i]) => tarjeta(t, `<div id="cb-${k}"></div>`, {icono: i, cob: cob(H.filter(p => p.hoja[k] != null).length, L.length)})).join('')}
-                ${tarjeta('Puntos de golpe por nivel', '<div id="cbPgNivel"></div>', {icono: '❤', sub: 'PG máximos divididos por el nivel (hoja + nivel conocidos).'})}
-                ${tarjeta('Salvaciones', '<div id="cbSal"></div>', {icono: '⛨', ancha: true, sub: 'Bonificador de cada salvación; en negrita las competentes.', cob: cob(H.filter(p => p.hoja.sal).length, L.length)})}
+                ${tarjeta('Puntos de golpe por nivel', '<div id="cbPgNivel"></div>', {icono: '❤', avanzado: true, sub: 'PG máximos divididos por el nivel (hoja + nivel conocidos).'})}
+                ${tarjeta('Salvaciones', '<div id="cbSal"></div>', {icono: '⛨', ancha: true, avanzado: true, sub: 'Bonificador de cada salvación; en negrita las competentes.', cob: cob(H.filter(p => p.hoja.sal).length, L.length)})}
                 ${tarjeta('Armas en las hojas', '<div id="cbArmas"></div>', {icono: '⚔', cob: cob(H.filter(p => p.hoja.atq?.length).length, L.length)})}
                 ${tarjeta('Tipos de daño', '<div id="cbDano"></div>', {icono: '✷', sub: 'Leídos del texto de daño de cada ataque.'})}
                 ${tarjeta('Tipo de lanzador', '<div id="cbMag"></div>', {icono: '✨', sub: 'Por la clase (tabla de 5e). Subclases como Caballero Arcano no se registran.', cob: cob(magia.filter(x => x.m.tipo !== 'desconocida').length, L.length)})}
-                ${tarjeta('Característica mágica', '<div id="cbApt"></div>', {icono: '✶'})}
-                ${tarjeta('CD de salvación de conjuros', '<div id="cbCd"></div>', {icono: '🎯', sub: 'De la hoja; si no, 8 + competencia + modificador (marcada «calculada»).', cob: cob(cds.length, magia.filter(x => !['ninguna', 'desconocida'].includes(x.m.tipo)).length, 'lanzadores')})}
+                ${tarjeta('Característica mágica', '<div id="cbApt"></div>', {icono: '✶', avanzado: true})}
+                ${tarjeta('CD de salvación de conjuros', '<div id="cbCd"></div>', {icono: '🎯', avanzado: true, sub: 'De la hoja; si no, 8 + competencia + modificador (marcada «calculada»).', cob: cob(cds.length, magia.filter(x => !['ninguna', 'desconocida'].includes(x.m.tipo)).length, 'lanzadores')})}
                 ${tarjeta('Nivel de conjuro más alto', '<div id="cbMax"></div>', {icono: '⬆', sub: 'Según la tabla de su clase y su nivel (solo clase única).'})}
                 ${tarjeta('Conjuros más conocidos', '<div id="cbConj"></div>', {icono: '📜', cob: cob(H.filter(p => p.hoja.magia?.lista?.length).length, L.length, 'personajes'), sub: 'Listas de conjuros de las hojas importadas.'})}
                 ${tarjeta('Especialización del gremio', `<div class="est-roles">${(crit.roles || []).map(rol => {
@@ -497,7 +553,7 @@
         }, {vacio: 'Sin hojas con salvaciones.'});
         barrasDe($('#cbArmas'), armas.slice(0, 15), {titulo: 'Usan', compacto: true});
         barrasDe($('#cbDano'), Object.entries(danos).map(([t, s]) => ({label: t, value: s.size, ids: [...s]})).sort((a, b) => b.value - a.value), {titulo: 'Daño', colores: true});
-        barrasDe($('#cbMag'), Object.entries(tiposMag).map(([k, t]) => ({label: t, value: magia.filter(x => x.m.tipo === k).length, ids: magia.filter(x => x.m.tipo === k).map(x => x.p.id)})).filter(x => x.value), {titulo: 'Lanzador', colores: true});
+        G.dona($('#cbMag'), Object.entries(tiposMag).map(([k, t], i) => ({label: t, value: magia.filter(x => x.m.tipo === k).length, ids: magia.filter(x => x.m.tipo === k).map(x => x.p.id), color: ['#6b4fc4', '#2f6fb8', '#b8487a', '#8c7d68', '#cfc2a3'][i]})), {centro: 'aventureros', onClick: clic('Lanzador')});
         barrasDe($('#cbApt'), M.contar(magia.filter(x => x.m.aptitud), x => AB.find(a => a.k === x.m.aptitud)?.n).map(x => x), {titulo: 'Usa'});
         const cdBins = {}; cds.forEach(x => { (cdBins[x.cd] ??= []).push(x); });
         G.columnas($('#cbCd'), Object.keys(cdBins).map(Number).sort((a, b) => a - b).map(v => ({label: String(v), value: cdBins[v].length, ids: cdBins[v].map(x => x.p.id), nota: `${cdBins[v].filter(x => x.fuente === 'hoja').length} de hoja, ${cdBins[v].filter(x => x.fuente === 'calculada').length} calculadas`})), {onClick: clic('CD de conjuros'), ejeX: 'CD', vacio: 'Hace falta nivel y atributos de los lanzadores.'});
@@ -536,7 +592,7 @@
                 ${tarjeta('Buscar al mejor en…', `<label class="est-sel-hab">Habilidad <select id="hbSel">${habs.map(n => `<option${n === h ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
                     ${sel ? `<div class="est-kpis mini">${kpi('Promedio', sel.r.media, {dec: 1})}${kpi('Mejor', sel.r.max == null ? null : M.signo(sel.r.max), {ids: sel.mejor.map(p => p.id)})}${kpi('Peor', sel.r.min == null ? null : M.signo(sel.r.min), {ids: sel.peor.map(p => p.id)})}${kpi('Competentes', sel.comp.length, {ids: sel.comp.map(p => p.id)})}${kpi('Con pericia', sel.per.length, {ids: sel.per.map(p => p.id), nota: 'deducida'})}</div>
                     <ol class="est-rank">${sel.con.slice().sort((a, b) => b.hoja.hab[h].v - a.hoja.hab[h].v).slice(0, 8).map(p => `<li>${chip(p)}<b>${M.signo(p.hoja.hab[h].v)}</b><small>${p.hoja.hab[h].c ? (pericia(p, h) ? 'pericia' : 'competente') : ''}</small></li>`).join('')}</ol><div id="hbDist"></div>` : ''}`, {icono: '🔎'})}
-                ${tarjeta('Resumen por habilidad', `<div class="est-tabla-scroll"><table class="est-tabla"><thead><tr><th>Habilidad</th><th>Atrib.</th><th>Media</th><th>Mejor</th><th>Peor</th><th>Compet.</th><th>Pericia</th></tr></thead><tbody>${filas.map(f => `<tr><th scope="row">${esc(f.n)}</th><td>${esc((st.ds.base.habilidades[f.n] || '').toUpperCase())}</td><td>${fmt(f.r.media)}</td><td>${f.r.max == null ? '—' : M.signo(f.r.max) + ' · ' + esc(f.mejor.map(p => p.corto).slice(0, 2).join(', '))}</td><td>${f.r.min == null ? '—' : M.signo(f.r.min)}</td><td>${f.comp.length}</td><td>${f.per.length}</td></tr>`).join('')}</tbody></table></div>`, {icono: '▤', ancha: true})}
+                ${tarjeta('Resumen por habilidad', `<div class="est-tabla-scroll"><table class="est-tabla"><thead><tr><th>Habilidad</th><th>Atrib.</th><th>Media</th><th>Mejor</th><th>Peor</th><th>Compet.</th><th>Pericia</th></tr></thead><tbody>${filas.map(f => `<tr><th scope="row">${esc(f.n)}</th><td>${esc((st.ds.base.habilidades[f.n] || '').toUpperCase())}</td><td>${fmt(f.r.media)}</td><td>${f.r.max == null ? '—' : M.signo(f.r.max) + ' · ' + esc(f.mejor.map(p => p.corto).slice(0, 2).join(', '))}</td><td>${f.r.min == null ? '—' : M.signo(f.r.min)}</td><td>${f.comp.length}</td><td>${f.per.length}</td></tr>`).join('')}</tbody></table></div>`, {icono: '▤', ancha: true, avanzado: true})}
                 ${tarjeta('Armas, armaduras y herramientas', '<div id="hbHerr"></div>', {icono: '🛠', sub: 'Reconocidas en el texto de competencias de la hoja. Las poco frecuentes son las de abajo.'})}
                 ${tarjeta('Idiomas conocidos', '<div id="hbIdi"></div>', {icono: '🗣'})}
             </div>`;
@@ -571,32 +627,34 @@
             <div class="est-kpis">
                 ${kpi('Dinero en circulación', total / 100, {u: 'po', icono: '💰', nota: `entre ${L.length} personajes con cuenta`})}
                 ${kpi('Promedio por personaje', r.media == null ? null : r.media / 100, {u: 'po', dec: 0})}
-                ${kpi('Mediana', r.mediana == null ? null : r.mediana / 100, {u: 'po', dec: 0, nota: 'la mitad tiene menos que esto'})}
+                ${kpi('Mediana', r.mediana == null ? null : r.mediana / 100, {u: 'po', dec: 0, nota: 'la mitad tiene menos que esto', avanzado: true})}
                 ${kpi('El más rico', orden[0] ? orden[0].nombre : '—', {ids: orden[0] ? [orden[0].id] : null, nota: orden[0] ? po(C.eco.get(orden[0].id).saldo) : ''})}
                 ${kpi('Menor patrimonio', orden.length ? po(r.min) : '—', {ids: orden.filter(p => C.eco.get(p.id).saldo === r.min).map(p => p.id), nota: orden.length ? `${orden.filter(p => C.eco.get(p.id).saldo === r.min).length} personaje(s)` : ''})}
-                ${kpi('Concentración (Gini)', g, {dec: 2, nota: '0 = todos igual · 1 = uno lo tiene todo'})}
+                ${kpi('Concentración (Gini)', g, {dec: 2, nota: '0 = todos igual · 1 = uno lo tiene todo', avanzado: true})}
                 ${kpi('En manos del 10 % más rico', total ? (M.suma(top10.map(p => C.eco.get(p.id).saldo)) / total) * 100 : null, {u: '%', dec: 0, ids: top10.map(p => p.id)})}
                 ${kpi('Transferencias', eco.transferencias.filter(t => ids.has(t.de) || ids.has(t.a)).length, {nota: po(M.suma(eco.transferencias.filter(t => ids.has(t.de) || ids.has(t.a)).map(t => t.c)))})}
             </div>
-            <p class="est-cuadre">${eco.cuadre.cuadran === eco.cuadre.conMovimientos ? '✓' : '⚠'} Comprobación: en ${eco.cuadre.cuadran} de ${eco.cuadre.conMovimientos} cuentas la suma de los movimientos da exactamente el saldo.</p>
+            <p class="est-cuadre avanzado">${eco.cuadre.cuadran === eco.cuadre.conMovimientos ? '✓' : '⚠'} Comprobación: en ${eco.cuadre.cuadran} de ${eco.cuadre.conMovimientos} cuentas la suma de los movimientos da exactamente el saldo.</p>
             <div class="est-grid">
-                ${tarjeta('Los más ricos', '<div id="ecRicos"></div>', {icono: '👑'})}
-                ${tarjeta('Distribución de la riqueza', '<div id="ecDist"></div>', {icono: '▥', sub: 'Cuántos personajes hay en cada tramo de saldo.'})}
-                ${tarjeta('Curva de Lorenz', '<div id="ecLorenz"></div>', {icono: '⌒', sub: 'Qué parte del dinero (vertical) tiene la parte más pobre del gremio (horizontal). Cuanto más lejos de la diagonal, más desigual.'})}
+                ${tarjeta('La cámara del tesoro', '<div id="ecTesoro"></div>', {icono: '👑', ancha: true, sub: 'Los diez aventureros con más oro en la Banca: cada moneda es parte de su fortuna.'})}
+                ${tarjeta('Los más ricos', '<div id="ecRicos"></div>', {icono: '👑', avanzado: true})}
+                ${tarjeta('Distribución de la riqueza', '<div id="ecDist"></div>', {icono: '▥', avanzado: true, sub: 'Cuántos personajes hay en cada tramo de saldo.'})}
+                ${tarjeta('Curva de Lorenz', '<div id="ecLorenz"></div>', {icono: '⌒', avanzado: true, sub: 'Qué parte del dinero (vertical) tiene la parte más pobre del gremio (horizontal). Cuanto más lejos de la diagonal, más desigual.'})}
                 ${tarjeta('Riqueza por jugador', '<div id="ecJug"></div>', {icono: '☗'})}
-                ${tarjeta('Riqueza por clase', '<div id="ecClase"></div>', {icono: '⚔', sub: 'Promedio por personaje de cada clase.'})}
+                ${tarjeta('Riqueza por clase', '<div id="ecClase"></div>', {icono: '⚔', avanzado: true, sub: 'Promedio por personaje de cada clase.'})}
                 ${tarjeta('Riqueza por estado', '<div id="ecEstado"></div>', {icono: '●', sub: 'El oro de los caídos y retirados sigue guardado en la Banca.'})}
                 ${tarjeta('Evolución del dinero del gremio', '<div id="ecEvol"></div>', {icono: '📈', ancha: true, sub: 'Suma acumulada de todos los movimientos, mes a mes (todo el gremio, sin filtros).'})}
                 ${tarjeta('Entradas y salidas por mes', '<div id="ecMes"></div>', {icono: '⇅', ancha: true, sub: 'Sin transferencias internas, cambios de moneda ni saldos iniciales.'})}
                 ${tarjeta('Mayores ingresos individuales', `<ol class="est-mov">${eco.mayoresIngresos.filter(m => ids.has(m.id)).slice(0, 8).map(m => `<li>${chip(porId(m.id))}<b class="pos">+${esc(po(m.c))}</b><small>${esc(m.f)} · ${esc(m.motivo || '—')}</small></li>`).join('') || '<li>—</li>'}</ol>`, {icono: '⬆'})}
                 ${tarjeta('Mayores gastos individuales', `<ol class="est-mov">${eco.mayoresGastos.filter(m => ids.has(m.id)).slice(0, 8).map(m => `<li>${chip(porId(m.id))}<b class="neg">${esc(po(m.c))}</b><small>${esc(m.f)} · ${esc(m.motivo || '—')}</small></li>`).join('') || '<li>—</li>'}</ol>`, {icono: '⬇'})}
                 ${tarjeta('Los que más gastan', '<div id="ecGastan"></div>', {icono: '🍷'})}
-                ${tarjeta('Los que más ahorran', '<div id="ecAhorran"></div>', {icono: '🏺', sub: 'Saldo actual ÷ todo lo que le entró (inicial + ingresos + transferencias recibidas). Con 3 o más movimientos.'})}
+                ${tarjeta('Los que más ahorran', '<div id="ecAhorran"></div>', {icono: '🏺', avanzado: true, sub: 'Saldo actual ÷ todo lo que le entró (inicial + ingresos + transferencias recibidas). Con 3 o más movimientos.'})}
                 ${tarjeta('Recompensas de misiones cobradas', '<div id="ecMision"></div>', {icono: '⚔', sub: 'Pagos automáticos de la Banca con motivo «Recompensa de misión».'})}
                 ${tarjeta('Tiendas con más ventas', '<div id="ecTiendas"></div>', {icono: '🏪', sub: 'Compras al instante y Tienda del Gremio (todo el gremio).'})}
                 ${tarjeta('Objetos más comprados', '<div id="ecObj"></div>', {icono: '🛍'})}
                 ${tarjeta('Transferencias entre personajes', `<ol class="est-mov">${eco.transferencias.filter(t => ids.has(t.de) || ids.has(t.a)).slice(-10).reverse().map(t => `<li>${chip(porId(t.de))}<span aria-hidden="true">→</span>${chip(porId(t.a))}<b>${esc(po(t.c))}</b><small>${esc(t.f)}</small></li>`).join('') || '<li>Ninguna registrada.</li>'}</ol>`, {icono: '⇄', sub: 'Las 10 más recientes. No cuentan como dinero nuevo.'})}
             </div>`;
+        G.tesoros($('#ecTesoro'), orden.slice(0, 10).map(p => ({label: p.corto || p.nombre, value: C.eco.get(p.id).saldo, img: p.mini, ids: [p.id]})), {fmt: po, onClick: it => abrirCajon(it.label, it.ids)});
         barrasDe($('#ecRicos'), orden.slice(0, 12).map(p => ({label: p.nombre, value: C.eco.get(p.id).saldo, ids: [p.id], img: p.mini})), {fmt: po, total, compacto: true, color: '#b8860b'});
         const tramos = [0, 1, 1000, 10000, 50000, 100000, 500000, 1e12];
         G.columnas($('#ecDist'), cortes(L.map(p => ({id: p.id, v: C.eco.get(p.id).saldo})), tramos, (a, b) => { const k = v => (v >= 100000 ? v / 100000 + 'k' : String(v / 100)); return a === 0 ? '0' : a === 1 ? '<10' : b > 1e11 ? `${k(a)}+` : `${k(a)}–${k(b)}`; }), {onClick: clic('Saldo'), ejeX: 'saldo (po)'});
@@ -697,6 +755,7 @@
                 ${kpi('Días en el tablón', durac.length ? M.media(durac) : null, {dec: 0, nota: `media de ${durac.length} misiones cerradas`})}
             </div>
             <div class="est-grid">
+                ${tarjeta('Suerte del gremio', '<div id="msMedidor"></div>', {icono: '🍀', sub: 'De las misiones terminadas, cuántas salieron bien.'})}
                 ${tarjeta('Por estado', '<div id="msEst"></div>', {icono: '●'})}
                 ${tarjeta('Por tipo', '<div id="msTipo"></div>', {icono: '⚑', sub: 'Primera palabra del tipo («Investigación - Roleo» cuenta como Investigación).'})}
                 ${tarjeta('Más participación', '<div id="msPart"></div>', {icono: '🎖'})}
@@ -705,11 +764,12 @@
                 ${tarjeta('Más compañeros distintos', '<div id="msComp"></div>', {icono: '🍻'})}
                 ${tarjeta('Matriz de coincidencias', '<div id="msMatriz"></div>', {icono: '⊞', ancha: true, sub: `Misiones compartidas entre cada par (los ${conMis.length} personajes con más misiones del filtro). Pares activos que nunca coincidieron: ${nunca}.`})}
                 ${tarjeta('Parejas más frecuentes', `<ol class="est-mov">${pares.slice(0, 10).map(x => `<li>${chip(porId(x.a))}<span aria-hidden="true">＋</span>${chip(porId(x.b))}<b>${x.n}</b><small>${x.fin ? `${fmt((x.exito / x.fin) * 100, 0)} % de éxito en ${x.fin} terminadas` : 'sin misiones terminadas'}</small></li>`).join('') || '<li>Aún no hay pares.</li>'}</ol>`, {icono: '⚭'})}
-                ${tarjeta('Jugadores que coinciden', '<div id="msJug"></div>', {icono: '☗', ancha: true, sub: 'Misiones en las que aparecen personajes de ambos jugadores.'})}
+                ${tarjeta('Jugadores que coinciden', '<div id="msJug"></div>', {icono: '☗', ancha: true, avanzado: true, sub: 'Misiones en las que aparecen personajes de ambos jugadores.'})}
                 ${tarjeta('Clases que suelen ir juntas', '<div id="msClases"></div>', {icono: '⚔'})}
                 ${tarjeta('Calendario de misiones', '<div id="msCal"></div>', {icono: '📅', ancha: true, sub: 'Fecha anotada en cada misión.'})}
-                ${tarjeta('Primera y última misión', `<div class="est-tabla-scroll"><table class="est-tabla"><thead><tr><th>Personaje</th><th>Misiones</th><th>Primera</th><th>Última</th><th>Racha actual</th></tr></thead><tbody>${pj.sort((a, b) => b.r.n - a.r.n).slice(0, 20).map(x => `<tr><th scope="row">${chip(x.p)}</th><td>${x.r.n}</td><td>${esc(x.r.primera || '—')}</td><td>${esc(x.r.ultima || '—')}</td><td>${x.r.racha}</td></tr>`).join('')}</tbody></table></div>`, {icono: '⏳', ancha: true})}
+                ${tarjeta('Primera y última misión', `<div class="est-tabla-scroll"><table class="est-tabla"><thead><tr><th>Personaje</th><th>Misiones</th><th>Primera</th><th>Última</th><th>Racha actual</th></tr></thead><tbody>${pj.sort((a, b) => b.r.n - a.r.n).slice(0, 20).map(x => `<tr><th scope="row">${chip(x.p)}</th><td>${x.r.n}</td><td>${esc(x.r.primera || '—')}</td><td>${esc(x.r.ultima || '—')}</td><td>${x.r.racha}</td></tr>`).join('')}</tbody></table></div>`, {icono: '⏳', ancha: true, avanzado: true})}
             </div>`;
+        G.medidor($('#msMedidor'), exito + fracaso ? (exito / (exito + fracaso)) * 100 : null, {unidad: ' %', titulo: 'Misiones con éxito', detalle: `${exito} completadas de ${exito + fracaso} terminadas`, nota: `${exito} completadas · ${fracaso} fallidas`, vacio: 'Aún no hay misiones terminadas.'});
         barrasDe($('#msEst'), ['exito', 'fracaso', 'abandonada', 'curso', 'pendiente'].map((k, i) => ({label: {exito: 'Completada', fracaso: 'Fallida', abandonada: 'Cancelada', curso: 'En curso', pendiente: 'Publicada'}[k], value: por(k).length, color: ['#3f7f1f', '#b8302f', '#8c7d68', '#2f6fb8', '#b8860b'][i], ids: [...new Set(por(k).flatMap(m => m.p.map(x => x.id).filter(Boolean)))]})), {titulo: 'Participantes'});
         G.barras($('#msTipo'), tipos.map(t => ({label: t.label, value: t.value})), {colores: true, compacto: true});
         barrasDe($('#msPart'), pj.slice().sort((a, b) => b.r.n - a.r.n).slice(0, 10).map(x => ({label: x.p.nombre, value: x.r.n, ids: [x.p.id], img: x.p.mini, sub: `${x.r.exito} ✔`})), {compacto: true, porcentaje: false});
@@ -897,7 +957,7 @@
                 ${h.tiradas?.length ? tarjeta('Tiradas de estadísticas', '<div id="hsTir"></div>', {icono: '🎲'}) : ''}
                 ${tarjeta('Fallecimientos y retiros por periodo', '<p class="est-falta">La web guarda el estado actual pero no la fecha en que cambió: no se puede saber cuándo cayó cada uno sin inventarlo.</p>', {icono: '✝'})}
                 ${tarjeta('Lo que falta registrar', `<p>Para poder calcular más cosas sin tocar el historial existente (cambios solo aditivos, con migración y respaldo):</p><div class="est-tabla-scroll"><table class="est-tabla"><thead><tr><th>Dato</th><th>Qué permitiría</th><th>Dónde guardarlo</th></tr></thead><tbody>${faltan.map(f => `<tr><th scope="row">${esc(f[0])}</th><td>${esc(f[1])}</td><td><code>${esc(f[2])}</code></td></tr>`).join('')}</tbody></table></div>`, {icono: '✎', ancha: true})}
-                ${tarjeta('Notas sobre las fechas', `<ul class="est-notas">${(h.notas || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`, {icono: 'ℹ'})}
+                ${tarjeta('Notas sobre las fechas', `<ul class="est-notas">${(h.notas || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>`, {icono: 'ℹ', avanzado: true})}
             </div>`;
         const et = meses.map(etMes);
         G.lineas($('#hsPj'), [{label: 'Personajes registrados', puntos: acum, color: '#7a2e35'}], et, {area: true});
@@ -1051,6 +1111,8 @@
         const base = await cargar('base');
         $('#cargando').hidden = true;
         if (!base) { $('#contenido').insertAdjacentHTML('beforeend', '<div class="est-error">No se pudieron abrir los registros del gremio. Recarga la página en un momento.</div>'); $('#fCuenta').textContent = ''; return; }
+        aplicarModo((() => { try { return localStorage.getItem('est-modo'); } catch (_) { return null; } })());
+        $('#fModo')?.addEventListener('click', () => aplicarModo(st.modo === 'archivero' ? 'aventurero' : 'archivero'));
         montarFiltros();
         pintarCuenta();
         leerHash();

@@ -73,11 +73,15 @@ $secciones = [
         </div>
     </div>
     <nav class="book-tabs" aria-label="Secciones de los archivos">
+        <!-- Los mismos marcapáginas que Archivos, en el mismo orden. -->
         <a class="book-tab relation-link" href="../">Personajes</a>
+        <a class="book-tab relation-link" href="../?view=charts">Gráficos</a>
         <a class="book-tab active" href="./" aria-current="page">Estadísticas</a>
         <a class="book-tab relation-link" href="../?view=missions">Registro de Misiones</a>
         <a class="book-tab relation-link" href="../memorial.php">Memorial de los Caídos</a>
         <a class="book-tab relation-link" href="../relaciones.php">Relaciones</a>
+        <?php if ($user): ?><a class="book-tab relation-link" href="../importar-ficha.php">Importar ficha</a><?php endif; ?>
+        <?php if ($isAdmin): ?><a class="book-tab admin-tab" href="../?view=admin">Mesa del Archivero</a><?php endif; ?>
     </nav>
 </header>
 
@@ -99,6 +103,7 @@ $secciones = [
             <div class="est-chips" id="fEstados" role="group" aria-label="Estados incluidos"></div>
             <label class="est-chk"><input type="checkbox" id="fNpc"> Incluir NPC</label>
             <button type="button" class="est-mas" id="fMas" aria-expanded="false" aria-controls="fAvanzados">Más filtros</button>
+            <button type="button" class="est-modo" id="fModo" aria-pressed="false">🗺️ Modo aventurero</button>
             <button type="button" class="ink-button subtle est-reset" id="fReset">Restablecer</button>
         </div>
         <div class="est-filtros-avanzados" id="fAvanzados" hidden>
