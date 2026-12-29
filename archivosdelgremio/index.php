@@ -39,6 +39,21 @@ function portrait_url(?string $url): string {
     return $value === '' ? '' : favor_asset_url($value);
 }
 
+/**
+ * Proporción ancho/alto del retrato (solo archivos propios del sitio). El expediente
+ * la usa para ensanchar la columna del retrato antes de que llegue la imagen: así
+ * los retratos anchos llenan el alto sin recortarse y el folio no cambia al cargar.
+ */
+function portrait_ratio(?string $url): ?float {
+    $path = favor_asset_db_path($url);
+    if ($path === '' || preg_match('#^(?:https?://|data:)#i', $path)) return null;
+    $file = dirname(__DIR__) . '/' . rawurldecode((string)strtok($path, '?#'));
+    if (!is_file($file)) return null;
+    $size = @getimagesize($file);
+    if (!$size || empty($size[0]) || empty($size[1])) return null;
+    return round($size[0] / $size[1], 3);
+}
+
 
 $characters = [];
 $players = [];
@@ -146,6 +161,7 @@ SQL;
                 : (clean($row['JugadorNombre'] ?? '') ?: clean($row['Jugador'] ?? ''))),
             'handle' => clean($row['JugadorHandle'] ?? ''),
             'portrait' => portrait_url($row['PortraitUrl'] ?? ''),
+            'portraitRatio' => portrait_ratio($row['PortraitUrl'] ?? ''),
             'icon' => portrait_url($row['IconUrl'] ?? ''),
             // Miniatura para tarjetas y listas; el retrato entero solo en el expediente.
             'thumb' => favor_thumb_url((string)(($row['PortraitUrl'] ?? '') ?: ($row['IconUrl'] ?? ''))),
@@ -287,7 +303,7 @@ SQL;
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css<?= favor_v(__DIR__ . '/style.css') ?>&amp;rev=estadisticas-2">
+    <link rel="stylesheet" href="style.css<?= favor_v(__DIR__ . '/style.css') ?>&amp;rev=retratos-1">
     <link rel="stylesheet" href="biblioteca.css<?= favor_v(__DIR__ . '/biblioteca.css') ?>">
     <style>
     /* Visor de imágenes en la capa superior nativa; nunca forma parte del folio. */
@@ -672,7 +688,7 @@ window.GUILD_STATE = <?= json_encode([
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
 <script>window.ARCHIVOS_STATS_V = <?= json_encode((string)@filemtime(__DIR__ . '/estadisticas/motor.js')) ?>;</script>
-<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=estadisticas-2"></script>
+<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=retratos-1"></script>
 <script src="biblioteca.js<?= favor_v(__DIR__ . '/biblioteca.js') ?>"></script>
 </body>
 </html>

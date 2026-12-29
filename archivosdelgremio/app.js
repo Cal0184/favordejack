@@ -516,13 +516,18 @@
         if (!open) root.classList.remove('keep-gutter');
     }
 
+    // Proporción del retrato (ancho/alto) para que la columna se adapte a la imagen.
+    function folioRatioStyle(c) {
+        const r = Number(c?.portraitRatio);
+        return r > 0 && r < 5 ? ` style="--retrato:${r.toFixed(3)}"` : '';
+    }
     function openCharacter(c) {
         if (!characterModal || !characterModalContent || !c) return;
         const raceLine = [c.race, c.raceType].filter(Boolean).join(' · ');
         const classLine = [c.class, c.level ? `Nivel ${c.level}` : ''].filter(Boolean).join(' · ');
         const text = c.biography || c.description;
         characterModalContent.innerHTML = `
-            <div class="folio-grid">
+            <div class="folio-grid"${folioRatioStyle(c)}>
                 <div class="folio-art${isActiveCharacter(c) ? '' : ' is-inactive'}">${imageHtml(c, '', true)}${portraitDownloadLink(c)}</div>
                 <div class="folio-content">
                     <p class="folio-kicker">Archivo de ${esc(c.player || 'miembro desconocido')}</p>

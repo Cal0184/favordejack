@@ -1466,6 +1466,23 @@ html.keep-gutter{scrollbar-gutter:stable}
     }
     .folio-grid,.folio-content{min-height:max(520px,calc(90vh - 24px))}
 }
+
+/* ============================================================
+   V4.4 · Marco del retrato que se adapta a la imagen
+   El marco era siempre del 38 % del folio (≈ 0,44 de ancho por 1 de
+   alto). Los retratos más anchos se encogían para caber a lo ancho y
+   quedaba un hueco arriba (Lordo, Julieta…). Ahora la columna se
+   ensancha según la proporción del retrato (--retrato = ancho/alto,
+   la manda index.php) hasta un 52 % del folio: el retrato llena el
+   alto, entero y sin recortes. Los angostos siguen igual que antes.
+   ============================================================ */
+@media(min-width:901px){
+    .folio-grid[style*="--retrato"]{
+        grid-template-columns:
+            clamp(max(270px,38%), calc(max(520px,calc(90vh - 24px)) * var(--retrato)), max(270px,52%))
+            minmax(0,1fr);
+    }
+}
 @media(max-width:900px){
     .folio-art{height:min(54vh,430px);min-height:0;max-height:none}
 }
