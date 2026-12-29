@@ -1,7 +1,7 @@
 # Guía para asistentes y desarrolladores · Bonfyr.cl («Favor de Jack»)
 
 Portal de una campaña de D&D en PHP 8 + MariaDB, sin framework ni build. En vivo en https://bonfyr.cl (aaPanel + **Nginx**).
-Lee primero `docs/ARQUITECTURA.md`; lo hecho con Codex (fases 5 y 6, Memorial, Crónicas V2, Dados V3, Archivos V3, Fichas V4) está en `docs/TRASPASO-CODEX-2026-12-14.md`; para tocar personajes, `docs/IDENTIDAD-PERSONAJES.md`; para la hoja de ruta, `docs/PLAN-IMPLEMENTACION.md`.
+Lee primero `docs/ARQUITECTURA.md`; lo hecho con Codex (fases 5 y 6, Memorial, Crónicas V2, Dados V3, Archivos V3, Fichas V4) está en `docs/TRASPASO-CODEX-2026-12-14.md`; para tocar personajes, `docs/IDENTIDAD-PERSONAJES.md`; para la hoja de ruta, `docs/PLAN-IMPLEMENTACION.md`; para la Wikidot (compendio, bestiario y consulta rápida), `docs/WIKIDOT.md`.
 
 ## Reglas que no se negocian
 

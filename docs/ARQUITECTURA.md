@@ -36,6 +36,7 @@ inventario/           Inventario por personaje: index.php, api.php, assets/
 tablon/               Tablón de misiones (y «Caza de cabezas»)
 tiendas/              5 tiendas antiguas + Emporio de Ecix's (emporio/) + Tienda del Gremio (gremio/); comprar.php, descuentos.php
 armeria/              Armas y Armaduras (compendio, admin) + data/armamento.json + img/armas/
+wikidot/              Compendio 5e (SRD 5.1 en español, data/*.json de solo lectura) + biblioteca privada del DM (privado/, dato vivo)
 regulaciones/         Reglamento (data/regulations.json) + Patch Notes
 cronicas/             Línea temporal (data/cronicas.json, media/cronicas/)
 mapa/                 Mapa de Waterdeep + tiendas.json (registro de tiendas para el mapa)
@@ -62,6 +63,7 @@ respaldos/            Paquetes de exportación (fuera de Git)
 | Descuentos del DM | `includes/descuentos.php`, `tiendas/descuentos.php` | Un descuento por personaje y tienda | `tiendas/descuentos.json` | Admin |
 | Tablón de misiones | `tablon/`, `includes/tablon.php`, `includes/recompensas.php` | Misiones (borrador → tablón → en curso → completada), pago automático de recompensas | `Mision`, `MisionPersonaje`, `MisionPago` | Ver: público; gestionar: admin |
 | Armas y Armaduras | `armeria/`, `includes/armeria.php` | Compendio de armas con atributo de ataque | `Arma*` (8 tablas), importa `data/armamento.json` | Ver: público; editar: admin |
+| Wikidot | `wikidot/` (index.php, api.php, lib.php) | Compendio D&D 5e 2014 ordenado como dnd5e.wikidot.com: SRD 5.1 traducido (conjuros, clases, razas, objetos mágicos, reglas) + índice con enlaces al resto. Biblioteca privada del DM con editor por entrada | `data/*.json` (generados con `herramientas/construir.py`, servidos por `api.php` porque Nginx bloquea los .json); `privado/<cat>/<id>.json` (dato vivo) | Ver: público; biblioteca privada: solo admin |
 | Regulaciones | `regulaciones/` | Reglamento en forma de libro y Patch Notes editables | `data/regulations.json` | Editar: admin |
 | Línea temporal | `cronicas/` | Eventos, líneas, música e imágenes | `data/cronicas.json`, `media/cronicas/` | Editar: admin |
 | Mapa | `mapa/` | Mapa de Waterdeep con sellos de tiendas | `mapa/tiendas.json` | Público |
