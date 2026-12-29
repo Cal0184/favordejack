@@ -280,7 +280,7 @@
   let relojTam = 0;
   window.addEventListener('resize', () => {
     clearTimeout(relojTam);
-    relojTam = setTimeout(() => { redibujos = redibujos.filter(r => r.nodo.isConnected); redibujos.forEach(r => { if (r.nodo.clientWidth > 0) r.fn(); }); }, 200);
+    relojTam = setTimeout(() => { redibujos = redibujos.filter(r => r.nodo.isConnected); window.TG_CALMO = true; try { redibujos.forEach(r => { if (r.nodo.clientWidth > 0) r.fn(); }); } finally { window.TG_CALMO = false; } }, 200);
   });
   function leyenda(items) {
     return h('ul', { class: 'ta-leyenda' }, items.map(([color, texto, forma]) => h('li', null, h('i', { class: 'ta-leyenda-marca ' + (forma || ''), style: `--c:${color}` }), texto)));

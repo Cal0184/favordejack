@@ -6,7 +6,8 @@
 (function () {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
-  const quieto = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Sin animación si el usuario lo pide o si solo se redibuja (p. ej. al cambiar el tamaño).
+  const quieto = () => window.TG_CALMO === true || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Colores (validados para el fondo oscuro del gremio).
   const C = {
