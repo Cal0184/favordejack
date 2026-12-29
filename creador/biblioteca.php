@@ -13,7 +13,7 @@ declare(strict_types=1);
  * bloqueada) y se rehace solo cuando cambia alguna ficha o el permiso de lectura.
  */
 
-const CRD_BIBLIOTECA_VERSION = 4;
+const CRD_BIBLIOTECA_VERSION = 5;
 const CRD_CAR = ['strength' => 'fue', 'dexterity' => 'des', 'constitution' => 'con',
     'intelligence' => 'int', 'wisdom' => 'sab', 'charisma' => 'car'];
 const CRD_HAB = ['acrobatics' => 'acrobacias', 'animal handling' => 'animales', 'arcana' => 'arcanos',
@@ -177,6 +177,9 @@ function crd_numeros_raza(array $rasgos): array
             if (preg_match($pat, $r['n'])) $d['aspecto'][$k] = mb_substr(trim($r['es_t'] ?? $r['t']), 0, 400);
         }
     }
+    // Y solo los números (edad adulta, vida, altura en pulgadas, peso en libras): datos, no texto.
+    $num = crd_aspecto_numeros((string)crd_rasgo($rasgos, '/^age$/i'), (string)crd_rasgo($rasgos, '/^size$/i'));
+    if ($num) $d['aspectoNum'] = $num;
     if ($elige) $d['habilidades_elige'] = $elige;
     if (($t = crd_rasgo($rasgos, '/^languages?$/i')) !== null) $d += crd_idiomas($t);
     $d['rasgos'] = array_values(array_map(static fn(array $r): string => $r['es'] ?? $r['n'], array_filter($rasgos,
@@ -301,8 +304,83 @@ function crd_trasfondo(array $e): array
     if (preg_match('/^##\s*(?:Rasgo|Característica|Atributo)[^:]*:\s*(.+)$/miu', $tr, $m) && mb_strlen($m[1]) <= 60) {
         $d['rasgo'] = rtrim(trim($m[1]), ' .');
     }
+    if (($dote = crd_dote_trasfondo($o)) !== null) $d['dote'] = $dote;
     $d['revisar'] = $falta;
     return $d;
+}
+
+/**
+ * Números del aspecto leídos del texto en inglés de «Age» y «Size». Solo lo que se lee con seguridad:
+ * si el texto no trae la cifra, no se inventa (p. ej. «live less than a century» queda sin número).
+ */
+function crd_aspecto_numeros(string $edad, string $tam): array
+{
+    $d = [];
+    $edad = str_replace(',', '', $edad);
+    if ($edad !== '') {
+        if (preg_match('/(?:same rate as humans|as humans do|like humans)/i', $edad)) $d['adultoHumano'] = true;
+        preg_match_all('/(?<![\d.])(\d{1,4})(?!\d|\.\d)/', $edad, $mm, PREG_OFFSET_CAPTURE);
+        $nums = [];
+        foreach ($mm[1] as [$v, $pos]) {
+            if ((int)$v < 1 || (int)$v > 2000) continue;
+            // La palabra clave más cercana antes de la cifra decide si es la edad adulta o la vida.
+            $antes = strtolower(substr($edad, max(0, $pos - 50), min(50, $pos)));
+            $dist = static function (string $re) use ($antes): int {
+                if (!preg_match_all($re, $antes, $k, PREG_OFFSET_CAPTURE)) return 999;
+                $ult = end($k[0]);
+                return strlen($antes) - (int)$ult[1];
+            };
+            $dv = $dist('/live|lives|lifespan|life span|old|die|longer than|exceed|century/');
+            $da = $dist('/adult|matur|young until|age of|grown|reach/');
+            $nums[] = ['v' => (int)$v, 'tipo' => ($dv === 999 && $da === 999) ? '' : ($dv < $da ? 'vida' : 'adulto')];
+        }
+        $ad = array_values(array_filter($nums, static fn($n) => $n['tipo'] === 'adulto'));
+        $vi = array_values(array_filter($nums, static fn($n) => $n['tipo'] === 'vida'));
+        if ($vi) $d['vida'] = max(array_column($vi, 'v'));
+        // La última cifra de adultez («…a los 3 años tienen el tamaño de un niño, y son adultos a los 15») y menor que la vida.
+        $ad = array_values(array_filter($ad, static fn($n) => !isset($d['vida']) || $n['v'] < $d['vida']));
+        if ($ad) $d['adulto'] = end($ad)['v'];
+        if (!$ad && !$vi && count($nums) >= 2) { $d['adulto'] = $nums[0]['v']; $d['vida'] = max(array_column($nums, 'v')); }
+        if (isset($d['vida'], $d['adulto']) && $d['vida'] <= $d['adulto']) unset($d['vida']);
+    }
+    $tam = str_replace(',', '', $tam);
+    if ($tam !== '') {
+        $pies = '(\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight)';
+        $n = static fn(string $x): float => is_numeric($x) ? (float)$x : (float)(['one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6, 'seven' => 7, 'eight' => 8][strtolower($x)] ?? 0);
+        if (preg_match('/(?:between|from)\s+(?:about\s+|roughly\s+|under\s+|barely\s+)?' . $pies . '(?:\s*(?:feet|foot))?\s*(?:and|to)\s+(?:about\s+|over\s+|well over\s+)?' . $pies . '\s*(?:feet|foot)/i', $tam, $m)) {
+            $a = (int)round($n($m[1]) * 12); $b = (int)round($n($m[2]) * 12);
+            if ($a > 0 && $b >= $a) $d['altura'] = [$a, $b];
+        } elseif (preg_match('/(?:about|around|averag\w*|roughly|nearly|almost|over|well over|stand)\s+(?:about\s+)?' . $pies . '\s*(?:feet|foot)\s*tall/i', $tam, $m)) {
+            $a = (int)round($n($m[1]) * 12);
+            if ($a > 0) $d['altura'] = [$a, $a];
+        }
+        if (preg_match('/between\s+(\d+)\s*(?:pounds\s*)?and\s+(\d+)\s*pounds/i', $tam, $m)) {
+            if ((int)$m[2] >= (int)$m[1]) $d['peso'] = [(int)$m[1], (int)$m[2]];
+        } elseif (preg_match('/(\d+)\s*pounds/i', $tam, $m)) {
+            $d['peso'] = [(int)$m[1], (int)$m[1]];
+        }
+    }
+    return $d;
+}
+
+/**
+ * La dote que da un trasfondo, leída del texto en inglés: «You gain the Tough feat», «You gain the Lucky,
+ * Magic Initiate, or Skilled feat (your choice)». Las «Crónicas heroicas» pueden darla según una tabla.
+ */
+function crd_dote_trasfondo(string $o): ?array
+{
+    $o = str_replace('’', "'", $o);
+    $slug = static fn(string $x): string => 'feat-' . trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower($x)), '-');
+    foreach (preg_split('/\R/', $o) ?: [] as $linea) {
+        if (str_starts_with(ltrim($linea), '|')) continue; // en una tabla (Crónicas heroicas) depende de la tirada
+        if (preg_match('/you gain the ([A-Za-z][^.]{1,90}?) feat\b/i', $linea, $m)) {
+            $ops = preg_split('/\s*,\s*(?:or\s+)?|\s+or\s+/', trim($m[1])) ?: [];
+            $ops = array_values(array_filter(array_map('trim', $ops), static fn($x) => $x !== '' && mb_strlen($x) <= 40));
+            if ($ops) return ['en' => $ops, 'ids' => array_map($slug, $ops), 'elige' => count($ops) > 1];
+        }
+    }
+    if (preg_match('/^\s*\|.*\bthe ([A-Za-z][A-Za-z\' ]{2,40}) feat\b/mi', $o)) return ['en' => [], 'ids' => [], 'tabla' => true];
+    return null;
 }
 
 /** Quita el valor y el peso que la ficha emergente de la wiki dejó en el texto traducido. */
