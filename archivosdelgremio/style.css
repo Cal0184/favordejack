@@ -1538,3 +1538,22 @@ button.admin-stat-card:hover,button.admin-stat-card:focus-visible{transform:tran
     .admin-section-tab{padding:8px 10px;font-size:.76rem}
     .admin-request .diff{grid-template-columns:1fr}
 }
+
+/* ============================================================
+   Estadísticas del Gremio · bloque personal en el folio
+   ============================================================ */
+.folio-stats{margin:14px 0 4px;border:1px solid #b9995f;border-radius:8px;background:rgba(255,248,226,.55)}
+.folio-stats summary{cursor:pointer;padding:9px 13px;font-family:'Cinzel',Georgia,serif;font-size:.86rem;font-weight:600;color:#4a281d;list-style:none}
+.folio-stats summary::-webkit-details-marker{display:none}
+.folio-stats summary::after{content:"▾";float:right;transition:transform .2s}
+.folio-stats[open] summary::after{transform:rotate(180deg)}
+.folio-stats-body{padding:0 13px 12px;font-size:.9rem}
+.folio-stats-wait{margin:0;color:#6d5638;font-style:italic}
+.folio-stats-frases{margin:0 0 10px;padding-left:18px;display:grid;gap:5px;line-height:1.35}
+.folio-stats-frases li.destacado{color:#5a1f26;font-weight:600}
+.folio-stats-frases li.record::marker{content:"🏆 "}
+.folio-stats-rank{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
+.folio-stats-rank th,.folio-stats-rank td{padding:4px 6px;border-bottom:1px solid #d8c398;text-align:left}
+.folio-stats-rank thead th{font-family:'Cinzel',Georgia,serif;font-size:.7rem;color:#5b3524}
+.folio-stats-more{margin:8px 0 0;font-size:.85rem}
+.folio-stats-more a,.stats-more{color:#7a2e35;font-weight:600}

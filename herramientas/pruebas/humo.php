@@ -95,7 +95,7 @@ function entrar(Navegador $n, string $usuario, string $clave): bool
 
 $publicas = [
     '', 'login.php', 'olvide-clave.php',
-    'bancadigital/', 'archivosdelgremio/', 'archivosdelgremio/relaciones.php',
+    'bancadigital/', 'archivosdelgremio/', 'archivosdelgremio/relaciones.php', 'archivosdelgremio/estadisticas/',
     'inventario/', 'tablon/', 'regulaciones/', 'regulaciones/parches.php', 'cronicas/', 'mapa/', 'rolldice/', 'armeria/',
     'tiendas/lavaritaeconomica/', 'tiendas/lapocionpicante/', 'tiendas/ladamadelasllamas/', 'tiendas/balas-y-sangre/',
     'tiendas/emporio/', 'tiendas/gremio/',
@@ -110,6 +110,15 @@ $estado = api($anon, 'bancadigital/api.php?action=state');
 prueba('Banca devuelve jugadores y personajes', !empty($estado['players']) && !empty($estado['characters']));
 api($anon, 'inventario/api.php?action=bootstrap');
 api($anon, 'armeria/api.php?action=catalogo');
+// Estadísticas del Gremio: públicas salvo el Inventario (privado) y las tiradas.
+foreach (['base', 'economia', 'misiones', 'relaciones', 'historia'] as $parte) {
+    $e = api($anon, 'archivosdelgremio/estadisticas/api.php?parte=' . $parte);
+    if ($parte === 'base') prueba('Estadísticas: el censo trae personajes y no confunde grupos con jugadores', !empty($e['datos']['personajes']) && !array_filter($e['datos']['jugadores'] ?? [], fn($j) => in_array($j['nombre'] ?? '', ['NPC', 'Muertos', 'Personajes Fuera', 'Retirados'], true)));
+}
+$e = api($anon, 'archivosdelgremio/estadisticas/api.php?parte=inventario');
+prueba('Estadísticas: sin sesión el inventario queda bloqueado', !empty($e['datos']['bloqueado']) && empty($e['datos']['detalle']) && empty($e['datos']['gremio']));
+$e = api($anon, 'archivosdelgremio/estadisticas/api.php?parte=tiradas');
+prueba('Estadísticas: sin sesión no hay tiradas de nadie', empty($e['datos']['porPersonaje']) && empty($e['datos']['porJugador']));
 
 echo "\n3. Páginas de admin sin sesión: no deben abrirse\n";
 foreach (['admin/', 'admin/respaldo.php', 'admin/verificar.php', 'admin/migraciones.php', 'admin/identidad.php', 'admin/fusion.php', 'tiendas/descuentos.php', 'timetoplay/'] as $p) {
@@ -126,6 +135,7 @@ if ($produccion) {
         'herramientas/datos-vivos.txt', 'version.txt', 'CLAUDE.md', 'docs/ARQUITECTURA.md', 'armeria/data/armamento.json',
         'inventario/CHECKSUMS-SHA256.txt', '.git/config', 'config.example.php',
         'instalar/migrar.php', 'instalar/migraciones/001-esquema-inicial.php',
+        'admin/data/estadisticas/cache-base.json', 'admin/data/estadisticas/criterios.json',
     ];
     foreach ($privados as $p) {
         [$c, $b] = $anon->pedir($p);
@@ -167,6 +177,12 @@ prueba('no puede tocar el inventario de otro jugador (403)', $c === 403, "códig
 prueba('sin CSRF válido se rechaza (403)', $c === 403, "código $c");
 [$c] = $jug->pedir('admin/verificar.php');
 prueba('un jugador no entra al panel de admin (403)', $c === 403, "código $c");
+$e = api($jug, 'archivosdelgremio/estadisticas/api.php?parte=inventario');
+$visibles = $e['datos']['visibles'] ?? [];
+$ajenos = array_filter($e['datos']['detalle'] ?? [], fn($it) => !in_array($it['p'] ?? '', $visibles, true));
+prueba('Estadísticas: la jugadora ve el resumen y solo el detalle de lo que puede ver', empty($e['datos']['bloqueado']) && empty($e['datos']['admin']) && !in_array($ajeno, $visibles, true) && !$ajenos, 'visibles: ' . implode(',', array_slice($visibles, 0, 5)));
+[$c] = $jug->pedir('archivosdelgremio/estadisticas/api.php', ['accion' => 'criterios', 'csrf' => $csrf, 'restablecer' => 1]);
+prueba('Estadísticas: un jugador no cambia los criterios (403)', $c === 403, "código $c");
 
 echo "\n5. DM (admin)\n";
 $dm = new Navegador($base);
@@ -177,6 +193,10 @@ prueba('Migraciones muestra la versión del esquema', $c === 200 && str_contains
 [$c, $b] = $dm->pedir('admin/verificar.php?descargar=1');
 $h = json_decode($b, true);
 prueba('verificar.php descarga huellas válidas', $c === 200 && !empty($h['archivos']['index.php']), "código $c");
+$e = api($dm, 'archivosdelgremio/estadisticas/api.php?parte=inventario');
+prueba('Estadísticas: el DM ve todos los inventarios', !empty($e['datos']['admin']));
+[$c] = $dm->pedir('archivosdelgremio/estadisticas/api.php', ['accion' => 'criterios', 'csrf' => 'token-falso', 'restablecer' => 1]);
+prueba('Estadísticas: criterios sin CSRF válido se rechazan', $c >= 400, "código $c");
 prueba('las huellas no incluyen datos vivos', is_array($h) && !isset($h['archivos']['config.local.php']) && !isset($h['archivos']['regulaciones/data/regulations.json']));
 
 echo "\nResultado: $pasadas correctas, $fallos con fallo.\n";

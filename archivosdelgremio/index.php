@@ -287,7 +287,7 @@ SQL;
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css<?= favor_v(__DIR__ . '/style.css') ?>">
+    <link rel="stylesheet" href="style.css<?= favor_v(__DIR__ . '/style.css') ?>&amp;rev=estadisticas-1">
     <link rel="stylesheet" href="biblioteca.css<?= favor_v(__DIR__ . '/biblioteca.css') ?>">
     <style>
     /* Visor de imágenes en la capa superior nativa; nunca forma parte del folio. */
@@ -337,6 +337,7 @@ SQL;
     <nav class="book-tabs" aria-label="Secciones de los archivos">
         <button type="button" class="book-tab active" data-view="characters">Personajes</button>
         <button type="button" class="book-tab" data-view="charts">Gráficos</button>
+        <a class="book-tab relation-link stats-link" href="estadisticas/">Estadísticas</a>
         <button type="button" class="book-tab" data-view="missions">Registro de Misiones</button>
         <a class="book-tab relation-link" href="memorial.php">Memorial de los Caídos</a>
         <a class="book-tab relation-link" href="relaciones.php">Relaciones</a>
@@ -411,7 +412,7 @@ SQL;
                         <div>
                             <p class="overline">Censo del gremio</p>
                             <h2>Clases más jugadas</h2>
-                            <p>Distribución calculada directamente desde los expedientes actuales.</p>
+                            <p>Distribución calculada directamente desde los expedientes actuales. <a class="stats-more" href="estadisticas/">Ver todas las estadísticas del gremio →</a></p>
                         </div>
                     </div>
                     <div class="chart-list" id="classChart"></div>
@@ -670,7 +671,8 @@ window.GUILD_STATE = <?= json_encode([
     'libraryCapacity' => FAVOR_BIBLIOTECA_CAPACIDAD,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
-<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=mesa-archivero-1"></script>
+<script>window.ARCHIVOS_STATS_V = <?= json_encode((string)@filemtime(__DIR__ . '/estadisticas/motor.js')) ?>;</script>
+<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=estadisticas-1"></script>
 <script src="biblioteca.js<?= favor_v(__DIR__ . '/biblioteca.js') ?>"></script>
 </body>
 </html>

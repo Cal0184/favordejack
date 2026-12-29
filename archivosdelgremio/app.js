@@ -555,7 +555,12 @@
                         <a class="folio-action" href="${FAVOR_BASE}inventario/?character=${encodeURIComponent(c.id)}">▣ Inventario</a>
                         <a class="folio-action" href="relaciones.php?character=${encodeURIComponent(c.id)}">⌁ Relaciones</a>
                         ${c.hasSheet ? `<a class="folio-action" href="hoja.php?id=${encodeURIComponent(c.id)}">📜 Hoja</a>` : ''}
+                        <a class="folio-action" href="estadisticas/#comparador=${encodeURIComponent(c.id)}">⚖ Comparar</a>
                     </div>
+                    <details class="folio-stats" data-character="${esc(c.id)}">
+                        <summary>✶ Estadísticas del gremio</summary>
+                        <div class="folio-stats-body"><p class="folio-stats-wait">Abre para calcular su posición en el gremio.</p></div>
+                    </details>
                     ${c.updated ? `<p class="folio-footer">Última anotación: ${esc(c.updated)}</p>` : ''}
                 </div>
             </div>`;
@@ -588,10 +593,52 @@
                 else release();
             }, { once: true });
         }
+        const statsBox = $('.folio-stats', characterModalContent);
+        statsBox?.addEventListener('toggle', () => { if (statsBox.open) folioStats(statsBox, c.id); });
         characterModal.classList.add('open');
         characterModal.setAttribute('aria-hidden', 'false');
         setModalOpen(true);
         history.replaceState(null, '', `#personaje=${encodeURIComponent(c.id)}`);
+    }
+    /* Estadísticas personales dentro del folio (Estadísticas del Gremio).
+       Se cargan solo al abrir el desplegable: el motor y los datos se piden
+       una vez y se reutilizan para los demás folios. */
+    let statsCarga = null;
+    function cargarStats() {
+        if (statsCarga) return statsCarga;
+        const motor = window.BonfyrMotor ? Promise.resolve() : new Promise((ok, mal) => {
+            const sc = document.createElement('script');
+            sc.src = 'estadisticas/motor.js?v=' + encodeURIComponent(window.ARCHIVOS_STATS_V || '1');
+            sc.onload = ok; sc.onerror = mal;
+            document.head.appendChild(sc);
+        });
+        const parte = n => fetch('estadisticas/api.php?parte=' + n, {credentials: 'same-origin'}).then(r => r.json()).then(j => (j.ok ? j.datos : null)).catch(() => null);
+        statsCarga = Promise.all([motor, parte('base'), parte('misiones'), parte('economia'), parte('relaciones')])
+            .then(([, base, mis, eco, rel]) => {
+                if (!base) throw new Error('sin datos');
+                const M = window.BonfyrMotor;
+                const lista = M.filtrar(base.personajes, M.filtrosVacios());
+                return {M, base, ctx: M.contexto({base, mis, eco, rel}, lista)};
+            });
+        statsCarga.catch(() => { statsCarga = null; });
+        return statsCarga;
+    }
+    async function folioStats(box, id) {
+        const body = $('.folio-stats-body', box);
+        if (box.dataset.listo) return;
+        body.innerHTML = '<p class="folio-stats-wait">El archivero está comparando expedientes…</p>';
+        try {
+            const {M, base, ctx} = await cargarStats();
+            const p = base.personajes.find(x => x.id === id);
+            if (!p) { body.innerHTML = '<p class="folio-stats-wait">Este expediente no entra en el censo de estadísticas.</p>'; return; }
+            const {frases, ranking} = M.frasesPersonaje(p, ctx);
+            const tabla = ranking.length ? `<table class="folio-stats-rank"><thead><tr><th>Atributo</th><th>Valor</th><th>Puesto</th><th>Percentil</th><th>Frente a la media</th></tr></thead><tbody>${ranking.map(r => `<tr><th scope="row">${esc(r.a.n)}</th><td>${r.v}</td><td>${r.puesto} de ${r.de}</td><td>${r.percentil == null ? '—' : Math.round(r.percentil)}</td><td>${r.dif == null ? '—' : (r.dif >= 0 ? '+' : '') + M.fmt(r.dif, 1)}</td></tr>`).join('')}</tbody></table>` : '';
+            body.innerHTML = (frases.length ? `<ul class="folio-stats-frases">${frases.map(f => `<li class="${esc(f.tipo)}">${esc(f.texto)}</li>`).join('')}</ul>` : '<p class="folio-stats-wait">Aún no hay datos suficientes para compararlo con el gremio.</p>')
+                + tabla + `<p class="folio-stats-more"><a href="estadisticas/#comparador=${encodeURIComponent(id)}">Compararlo con otros →</a> · <a href="estadisticas/">Todas las estadísticas</a></p>`;
+            box.dataset.listo = '1';
+        } catch (e) {
+            body.innerHTML = '<p class="folio-stats-wait">No se pudieron calcular las estadísticas. Inténtalo de nuevo en un momento.</p>';
+        }
     }
     function closeCharacter() {
         characterModal?.classList.remove('open');
@@ -1961,7 +2008,10 @@
         if (returnView === 'admin-requests' && isAdmin) { switchView('admin'); $('[data-admin-panel="requests"]')?.click(); }
     }
 
-    if (isAdmin && new URLSearchParams(location.search).get('view') === 'admin') switchView('admin');
+    const requestedView = new URLSearchParams(location.search).get('view');
+    if (isAdmin && requestedView === 'admin') switchView('admin');
+    // Enlaces desde Estadísticas del Gremio: ?view=missions abre el Registro de Misiones.
+    if (requestedView === 'missions' || requestedView === 'charts') switchView(requestedView);
     const requestedCharacter = new URLSearchParams(location.search).get('character');
     if (requestedCharacter) {
         const c = characters.find(x => x.id === requestedCharacter);
