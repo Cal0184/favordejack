@@ -65,6 +65,7 @@ return [
             Autor VARCHAR(100) NOT NULL DEFAULT '',
             Inicio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             Fin DATETIME NULL,
+            Actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             Avance INT UNSIGNED NOT NULL DEFAULT 0,
             TotalFuente INT UNSIGNED NOT NULL DEFAULT 0,
             Encontrados INT UNSIGNED NOT NULL DEFAULT 0,

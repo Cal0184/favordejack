@@ -353,6 +353,7 @@ ol{padding-left:22px}
         <a href="<?= e(favor_url('timetoplay/')) ?>">Wiki del DM</a>
         <a href="<?= e(favor_url('admin/respaldo.php')) ?>">Respaldo</a>
         <a href="<?= e(favor_url('admin/migraciones.php')) ?>">Migraciones</a>
+        <a href="<?= e(favor_url('admin/tiradas.php')) ?>">Archivo de Tiradas</a>
         <a href="<?= e(favor_url('admin/identidad.php')) ?>">Identidad de personajes</a>
         <a href="<?= e(favor_url('admin/fusion.php')) ?>">Fusiones</a>
     </nav>
