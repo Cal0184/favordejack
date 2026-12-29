@@ -21,6 +21,11 @@ declare(strict_types=1);
  *     que alguien cambió después NO se pisa: se informa.
  *   - Solo el admin, solo pares marcados «mismo» en Identidad de personajes,
  *     y nunca durante la visita de un jugador.
+ *   - Con el historial de versiones (esquema 6): las versiones del origen se
+ *     quedan con su ID (no se mueven ni se borran); no se fusiona un origen
+ *     con misiones ligadas a una de sus versiones; los cambios del destino
+ *     quedan en el registro de correcciones de su versión actual (no crean
+ *     versión nueva). Solo se deshacen las fusiones hechas ya con versiones.
  */
 
 require_once __DIR__ . '/personaje.php';
@@ -28,6 +33,7 @@ require_once __DIR__ . '/estado.php';
 require_once __DIR__ . '/esquema.php';
 require_once __DIR__ . '/respaldo.php';
 require_once __DIR__ . '/compras.php';
+require_once __DIR__ . '/versiones.php';
 
 const FAVOR_FUSION_LOCK = 'bonfyr_fusion';
 const FAVOR_FUSION_VERSION = 4;
@@ -163,7 +169,6 @@ function favor_fusion_impedimentos(mysqli $db, string $origen, string $destino):
 {
     $p = [];
     if (!favor_fusion_disponible($db)) return ['Falta aplicar la migración 004 (Panel del DM → Migraciones).'];
-    if (favor_esquema_version($db) >= 6) return ['Las fusiones están temporalmente en solo lectura para proteger las versiones históricas y sus misiones.'];
     if ($origen === '' || $destino === '' || $origen === $destino) return ['Elige dos personajes distintos.'];
     $o = favor_fusion_personaje($db, $origen);
     $d = favor_fusion_personaje($db, $destino);
@@ -174,6 +179,12 @@ function favor_fusion_impedimentos(mysqli $db, string $origen, string $destino):
     foreach ([$origen, $destino] as $id) {
         $f = favor_fusion_activa($db, $id);
         if ($f && $f['Estado'] === 'pendiente') $p[] = 'Hay una fusión pendiente (#' . (int)$f['ID'] . ') con este personaje: reanúdala o deshazla primero.';
+    }
+    if (favor_versiones_disponibles($db)) {
+        // Una misión ligada a una versión del origen dejaría de encontrar su retrato
+        // histórico si pasara al destino (la versión es del origen).
+        $conVersion = favor_fusion_una($db, 'SELECT COUNT(*) AS n FROM MisionPersonaje WHERE PersonajeID=? AND VersionID IS NOT NULL', [$origen]);
+        if ((int)($conVersion['n'] ?? 0) > 0) $p[] = '«' . $o['Nombre'] . '» tiene ' . (int)$conVersion['n'] . ' misión(es) ligadas a una de sus versiones históricas: esta fusión todavía no se puede hacer sin perderlas.';
     }
     $dec = favor_fusion_decision($db, $origen, $destino);
     if (!$dec || $dec['Decision'] !== 'mismo') $p[] = 'Primero marca el par como «el mismo personaje» en Identidad de personajes.';
@@ -659,6 +670,12 @@ function favor_fusion_paso_sql(mysqli $db, int $id, string $origen, string $dest
             $campos = array_flip(['Estado','Tipo','DuenoReal']);
             $cambios['identidad5'] = ['antes' => array_intersect_key($d, $campos), 'despues' => array_intersect_key($nuevo, $campos)];
         }
+        if (favor_versiones_disponibles($db)) {
+            // Lo que cambió en el destino (expediente, retrato…) queda como corrección
+            // de su versión actual. Las versiones del origen se quedan con su ID.
+            favor_version_registrar($db, $destino, 'fusion', $autor, 'Fusión #' . $id . ' con «' . $o['Nombre'] . '» (' . $origen . ')');
+            $cambios['versiones'] = true;
+        }
         $cambios['despues'] = [
             'destino' => favor_fusion_huella(favor_fusion_personaje($db, $destino), ['ID', 'Creado', 'Actualizado']),
             'perfilOrigen' => favor_fusion_huella(favor_fusion_perfil($db, $origen)),
@@ -766,7 +783,6 @@ function favor_fusion_informe(array $c): array
  */
 function favor_fusion_deshacer(mysqli $db, int $id, string $autor): array
 {
-    if (favor_esquema_version($db) >= 6) throw new RuntimeException('Deshacer está temporalmente bloqueado para proteger las versiones históricas.');
     $lock = favor_fusion_una($db, 'SELECT GET_LOCK(?, 5) AS ok', [FAVOR_FUSION_LOCK]);
     if ((int)($lock['ok'] ?? 0) !== 1) throw new RuntimeException('Hay otra fusión en curso. Espera un momento.');
     try {
@@ -780,6 +796,9 @@ function favor_fusion_deshacer(mysqli $db, int $id, string $autor): array
         $destino = (string)$f['Destino'];
         $c = $f['Cambios'];
         $antes = $f['Antes'];
+        $versiones = favor_versiones_disponibles($db);
+        // Las fusiones anteriores al historial no guardaron qué pasó con las versiones.
+        if ($versiones && empty($c['versiones'])) throw new RuntimeException('Esta fusión se hizo antes del historial de versiones: deshacerla podría romper versiones históricas y sus misiones, así que sigue bloqueada.');
 
         // Primero los archivos (si fallan, la base sigue fusionada y coherente).
         $conflictos = favor_fusion_json_deshacer($origen, $destino, $c);
@@ -820,6 +839,8 @@ function favor_fusion_deshacer(mysqli $db, int $id, string $autor): array
             $no = 0;
             foreach ((array)($c['misiones'] ?? []) as $m) {
                 if (favor_fusion_una($db, 'SELECT 1 AS x FROM MisionPersonaje WHERE MisionID=? AND PersonajeID=?', [$m, $origen])) { $no++; continue; }
+                // Si después se ligó a una versión del destino, se queda en el destino.
+                if ($versiones && favor_fusion_una($db, 'SELECT 1 AS x FROM MisionPersonaje WHERE MisionID=? AND PersonajeID=? AND VersionID IS NOT NULL', [$m, $destino])) { $no++; continue; }
                 $st = favor_fusion_q($db, 'UPDATE MisionPersonaje SET PersonajeID=? WHERE MisionID=? AND PersonajeID=?', [$origen, $m, $destino]);
                 if ($st->affected_rows < 1) $no++;
                 $st->close();
@@ -903,6 +924,9 @@ function favor_fusion_deshacer(mysqli $db, int $id, string $autor): array
                         favor_estado_refrescar_identidad($db, $destino, true);
                     }
                 }
+            }
+            if ($versiones) {
+                foreach ([$destino, $origen] as $vid) favor_version_registrar($db, $vid, 'fusion', $autor, 'Fusión #' . $id . ' deshecha');
             }
             $informe = $f['Informe'];
             $informe[] = 'Deshecha por ' . $autor . ' el ' . date('Y-m-d H:i') . ($conflictos ? ' con avisos:' : ' sin avisos.');

@@ -238,6 +238,11 @@ function favor_identidad_pares(mysqli $db, ?array $filas = null): array
     }
 
     $decisiones = favor_identidad_decisiones($db);
+    // 4. Pares que el DM marcó a mano (nombres que no se parecen, como «"Piedra"» y «Piedrita»).
+    foreach ($decisiones as $k => $dec) {
+        [$da, $db2] = explode("\n", $k, 2) + ['', ''];
+        if (isset($filas[$da], $filas[$db2]) && !isset($pares[$k])) $anotar($da, $db2, 'marcado a mano');
+    }
     $usados = favor_identidad_descuentos_usados();
     $out = [];
     foreach ($pares as $p) {
