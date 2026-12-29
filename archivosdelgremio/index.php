@@ -336,8 +336,8 @@ SQL;
 
     <nav class="book-tabs" aria-label="Secciones de los archivos">
         <button type="button" class="book-tab active" data-view="characters">Personajes</button>
-        <button type="button" class="book-tab" data-view="charts">Gráficos</button>
-        <a class="book-tab relation-link stats-link" href="estadisticas/">Estadísticas</a>
+        <!-- Gráficos y Estadísticas son ahora una sola página (Estadísticas del Gremio). -->
+        <a class="book-tab relation-link stats-link" href="estadisticas/">Gráficos y estadísticas</a>
         <button type="button" class="book-tab" data-view="missions">Registro de Misiones</button>
         <a class="book-tab relation-link" href="memorial.php">Memorial de los Caídos</a>
         <a class="book-tab relation-link" href="relaciones.php">Relaciones</a>

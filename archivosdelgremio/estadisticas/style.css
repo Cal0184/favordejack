@@ -562,31 +562,30 @@
 .est-jug-est i::before{content:"";display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:currentColor;vertical-align:1px}
 .gx table td.marca,.gx-calor td.marca{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;font-weight:700}
 
-/* ---------- centrado: el pergamino y el título comparten el eje de la ventana.
-   Antes el pergamino se centraba en «ventana menos marcapáginas» (218 px a la
-   derecha) mientras el título se centraba en la ventana completa: 109 px de
-   desfase. Ahora el espacio de los marcapáginas se reserva a AMBOS lados, y
-   cuando ya no cabe, son los marcapáginas los que se adaptan. */
-.est-body .est-shell{margin-left:auto;margin-right:auto}
-@media (min-width:1600px){
-    /* Marcapáginas completos (202 px pegados al borde derecho, como en Archivos). */
-    .est-body .est-shell{width:min(1420px,calc(100% - 440px))}
-}
-@media (min-width:1300px) and (max-width:1599px){
-    /* Marcapáginas estrechos: el nombre pasa a dos líneas y el libro gana sitio. */
-    .est-body .book-tabs{gap:6px}
-    .est-body .book-tab{min-width:0;width:136px;min-height:40px;padding:7px 10px 7px 20px;white-space:normal;line-height:1.15;font-size:.68rem}
-    .est-body .book-tab::before{left:7px}
-    .est-body .est-shell{width:min(1420px,calc(100% - 304px))}
-}
-@media (min-width:1181px) and (max-width:1299px){
-    /* Sin sitio para una columna lateral: los marcapáginas bajan, como en pantallas medianas. */
-    .est-body .book-tabs{position:fixed;z-index:95;top:auto;right:8px;bottom:8px;left:8px;width:auto;flex-direction:row;align-items:stretch;justify-content:center;gap:4px;padding:5px;background:#28170ee8;border:1px solid #6c4729;box-shadow:0 8px 24px #0009}
-    .est-body .book-tab,.est-body .book-tab:hover,.est-body .book-tab.active{min-width:0;flex:1;justify-content:center;padding:9px 10px;border:1px solid #76502d;border-radius:3px;transform:none;text-align:center}
+/* ---------- maqueta B (elegida por el dueño, 29-dic): los marcapáginas de Archivos
+   cuelgan bajo el título como cintas, en el flujo de la página, así que ya no hay
+   columna lateral que reservar y el libro queda centrado y más ancho.
+   (Causa del descentrado original: el libro se centraba en «ventana menos 218 px
+   de marcapáginas» y el título en la ventana completa: 109 px de desfase.) */
+.est-body .est-shell{margin-left:auto;margin-right:auto;width:min(1600px,calc(100% - 96px))}
+@media (min-width:901px){
+    .est-body .guild-header{padding-bottom:6px}
+    .est-body .book-tabs{position:static;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px;
+        width:auto;margin:-2px auto 0;padding:0;background:none;border:0;box-shadow:none;overflow:visible}
+    .est-body .book-tab,.est-body .book-tab:hover,.est-body .book-tab.active{min-width:0;width:auto;flex:0 0 auto;transform:none;margin:0;
+        padding:9px 18px 10px;border:1px solid #6e4828;border-top:0;border-radius:0 0 8px 8px;font-size:.72rem;
+        background:linear-gradient(180deg,#3a2215,#5a351f 72%,#6a4228);box-shadow:0 6px 12px #0006,inset 0 -1px #d0a66533}
     .est-body .book-tab::before{display:none}
+    .est-body .book-tab:hover{filter:brightness(1.12);padding-bottom:13px}
+    .est-body .book-tab.active{background:linear-gradient(180deg,#c9a457,#e8cf8f);color:#3a2215;padding-bottom:16px}
+    .est-body .book-tab:focus-visible{outline:2px solid #e8cf8f;outline-offset:2px}
+    .est-body .est-shell{margin-top:18px}
 }
-@media (max-width:1299px){
-    .est-body .est-shell{width:min(1420px,calc(100% - 28px));margin-bottom:96px}
+@media (max-width:900px){
+    /* En pantallas estrechas siguen en la barra inferior de Archivos, que se desliza si no caben. */
+    .est-body .book-tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:thin}
+    .est-body .book-tab,.est-body .book-tab:hover,.est-body .book-tab.active{flex:1 0 auto;white-space:nowrap}
+    .est-body .est-shell{width:min(1600px,calc(100% - 28px));margin-bottom:96px}
 }
 @media (max-width:760px){
     .est-body .est-shell{width:calc(100% - 12px)}
@@ -678,10 +677,27 @@
 }
 /* Remaches de la viga: rombos dibujados con CSS en lugar del carácter ✦ de Archivos. */
 .est-body .header-beam::before,.est-body .header-beam::after{content:"";width:7px;height:7px;background:#b98a3b;transform:translateY(-50%) rotate(45deg);box-shadow:0 0 0 1px #5a3a1c}
-/* Marcapáginas abajo: si no caben, la barra se desliza y ningún nombre se corta. */
-@media (max-width:1299px){
-    .est-body .book-tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:thin}
-    .est-body .book-tab,.est-body .book-tab:hover,.est-body .book-tab.active{flex:1 0 auto;white-space:nowrap}
-}
+
 /* Botones de la segunda fila de filtros: misma letra, altura y relleno. */
 .est-filtros-botones .est-mas,.est-filtros-botones .est-modo,.est-filtros-botones .est-reset,.est-filtros-botones .est-chk{height:36px;min-height:36px;padding:0 12px;font:600 .9rem/1 'EB Garamond',Georgia,serif;letter-spacing:0;text-transform:none}
+
+/* ---------- maqueta B: secciones en rejilla (7 × 2), sin pestañas recortadas */
+@media (min-width:900px){
+    .est-indice{padding:12px clamp(10px,1.6vw,22px) 10px}
+    .est-indice ul{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;overflow:visible}
+    .est-indice li{min-width:0}
+    .est-indice a,.est-indice a.activo{justify-content:center;text-align:center;white-space:normal;line-height:1.15;min-height:38px;padding:8px 6px;
+        border:1px solid #b99c66;border-radius:6px;background:rgba(255,248,226,.45);top:0;font-size:.8rem}
+    .est-indice a:hover{background:rgba(255,248,226,.85);transform:translateY(-1px)}
+    .est-indice a.activo{background:linear-gradient(#7a2e35,#5a1f26);color:#fff3dc;border-color:#4a1a1f;box-shadow:0 3px 8px -4px rgba(60,10,15,.8)}
+}
+@media (min-width:900px) and (max-width:1099px){
+    .est-indice a,.est-indice a.activo{font-size:.74rem;padding:7px 4px}
+}
+/* ---------- maqueta B: tarjetas de cifras en filas completas (6 × 2 en escritorio) */
+@media (min-width:1200px){ .est-kpis:not(.chico):not(.mini){grid-template-columns:repeat(6,minmax(0,1fr));gap:14px} .est-kpis:not(.chico):not(.mini) .est-kpi{min-height:118px} }
+@media (min-width:761px) and (max-width:1199px){ .est-kpis:not(.chico):not(.mini){grid-template-columns:repeat(4,minmax(0,1fr))} }
+/* ---------- comparación de alturas (estilos .height-* de Archivos) */
+.est-alt-solo{margin:0 0 10px}
+.est-alturas{margin:0 -4px}
+.est-alturas .height-person{text-decoration:none;color:inherit}

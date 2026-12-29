@@ -63,7 +63,13 @@ con respaldo). La lista también está en la sección «Historia → Lo que falt
 
 ## Maqueta y centrado
 
-- El título y el pergamino (`.est-shell`) se centran en la ventana. El espacio de los marcapáginas laterales se reserva **a los dos lados** (no solo a la derecha), así ambos comparten eje.
-- ≥ 1600 px: marcapáginas completos, libro de hasta 1420 px. 1300–1599 px: marcapáginas estrechos (nombre en dos líneas). ≤ 1299 px: los marcapáginas bajan a la barra inferior, que se desliza si no caben.
-- La barra de secciones se desliza sola (nunca la página) y muestra flechas cuando no caben todas; la pestaña activa se lleva a la vista. Teclado: flechas, Inicio y Fin.
-- Comprobación: `medirCentrado()` del encargo, en 2560, 1920, 1600, 1366, 1280, 1024, 768, 390 y 360 px de ancho: 0 px de desfase en todas (diciembre de 2026).
+- Maqueta «B», elegida por el dueño el 29-dic-2026: los marcapáginas de Archivos cuelgan bajo el título como cintas (en el flujo de la página, sin columna lateral), el libro mide hasta 1600 px y queda centrado con el título. Por debajo de 901 px los marcapáginas vuelven a la barra inferior, que se desliza si no caben.
+- Las 14 secciones van en una rejilla de 7 × 2 desde 900 px (sin pestañas recortadas); en móvil son una barra deslizable con flechas (teclado: flechas, Inicio y Fin).
+- Tarjetas de cifras: 6 por fila desde 1200 px (Panorama = 6 × 2), 4 por fila en tabletas y 2 en móvil.
+- Causa del descentrado original: el libro se centraba en «ventana menos 218 px de marcapáginas» y el título en la ventana completa (109 px de desfase).
+- Comprobación: `medirCentrado()` del encargo en 2560, 1920, 1600, 1366, 1280, 1024, 768, 390 y 360 px: 0 px de desfase en todas.
+
+## Gráficos fusionados
+
+- La antigua pestaña «Gráficos» de Archivos ya no existe: el marcapáginas se llama «Gráficos y estadísticas» y abre esta página. Los enlaces viejos `archivosdelgremio/?view=charts` redirigen a `estadisticas/#demografia`.
+- Clases y razas más jugadas ya estaban (estandartes y registro censal). La comparación de alturas a escala (retratos recortados por su margen transparente, estilos `.height-*` de Archivos) está en Demografía, filtrable, con «Solo personajes activos» marcado por defecto como antes. El marcado de la vista vieja sigue en `archivosdelgremio/index.php` sin enlace.

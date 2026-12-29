@@ -86,8 +86,7 @@ $icoMapa = est_ico('<path d="M3 6.2 9 4l6 2.2L21 4v13.8L15 20l-6-2.2L3 20z"/><pa
     <nav class="book-tabs" aria-label="Secciones de los archivos">
         <!-- Los mismos marcapáginas que Archivos, en el mismo orden. -->
         <a class="book-tab relation-link" href="../">Personajes</a>
-        <a class="book-tab relation-link" href="../?view=charts">Gráficos</a>
-        <a class="book-tab active" href="./" aria-current="page">Estadísticas</a>
+        <a class="book-tab active" href="./" aria-current="page">Gráficos y estadísticas</a>
         <a class="book-tab relation-link" href="../?view=missions">Registro de Misiones</a>
         <a class="book-tab relation-link" href="../memorial.php">Memorial de los Caídos</a>
         <a class="book-tab relation-link" href="../relaciones.php">Relaciones</a>

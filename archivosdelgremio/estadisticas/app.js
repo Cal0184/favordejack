@@ -18,6 +18,7 @@
     const I = window.BonfyrIconos;
 
     const st = {
+        altSoloActivos: true,
         ds: {}, promesas: {}, controles: {},
         filtros: M.filtrosVacios(),
         sec: 'panorama', sucio: new Set(),
@@ -204,6 +205,71 @@
     function filtrosActivos() {
         const f = st.filtros, v = M.filtrosVacios();
         return Object.keys(v).filter(k => JSON.stringify(f[k]) !== JSON.stringify(v[k])).length;
+    }
+    /* ---------------------------------------------------------- comparación de alturas
+       Traída de la antigua pestaña «Gráficos» de Archivos (mismo dibujo y estilos
+       .height-* de ../style.css): todos a la misma escala, y la altura VISIBLE de
+       cada retrato es la del personaje, sin contar el margen transparente. */
+    function limitesVisibles(img) {
+        const nw = img.naturalWidth || 0, nh = img.naturalHeight || 0;
+        if (!nw || !nh) return {left: 0, top: 0, right: 1, bottom: 1};
+        const sh = Math.min(420, nh), sw = Math.max(1, Math.round(nw * (sh / nh)));
+        const cv = document.createElement('canvas');
+        cv.width = sw; cv.height = sh;
+        const ctx = cv.getContext('2d', {willReadFrequently: true});
+        if (!ctx) return {left: 0, top: 0, right: 1, bottom: 1};
+        try {
+            ctx.drawImage(img, 0, 0, sw, sh);
+            const d = ctx.getImageData(0, 0, sw, sh).data;
+            let x0 = sw, y0 = sh, x1 = -1, y1 = -1;
+            for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+                if (d[(y * sw + x) * 4 + 3] <= 18) continue;
+                if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+            }
+            if (x1 < x0 || y1 < y0) return {left: 0, top: 0, right: 1, bottom: 1};
+            return {left: x0 / sw, top: y0 / sh, right: (x1 + 1) / sw, bottom: (y1 + 1) / sh};
+        } catch (_) { return {left: 0, top: 0, right: 1, bottom: 1}; }
+    }
+    function ajustarRetratoAltura(img) {
+        const per = img.closest('.height-person'), marco = img.closest('.height-portrait');
+        if (!per || !marco || !img.naturalWidth || !img.naturalHeight) return;
+        const alto = Number(per.dataset.heightPx || 0);
+        if (!alto) return;
+        const b = limitesVisibles(img);
+        const ch = Math.max(.05, b.bottom - b.top), cw = Math.max(.05, b.right - b.left);
+        const H = alto / ch, W = H * (img.naturalWidth / img.naturalHeight), vis = W * cw;
+        marco.style.width = Math.max(20, vis) + 'px'; marco.style.height = alto + 'px';
+        Object.assign(img.style, {width: W + 'px', height: H + 'px', left: -W * b.left + 'px', top: -H * b.top + 'px'});
+        const hueco = Math.max(76, Math.ceil(vis + 18));
+        per.style.width = hueco + 'px'; per.style.flexBasis = hueco + 'px';
+        per.classList.add('height-image-ready');
+    }
+    function alturasAEscala(host, gente) {
+        if (!host) return;
+        const filas = gente.filter(p => p.altura != null && p.altura >= .4 && p.altura <= 3.5)
+            .sort((a, b) => a.altura - b.altura || a.nombre.localeCompare(b.nombre, 'es'));
+        if (!filas.length) { G.vacio(host, 'Ningún personaje del filtro tiene altura registrada.'); return; }
+        const maxCm = Math.max(200, Math.ceil(Math.max(...filas.map(p => p.altura * 100)) / 10) * 10 + 10);
+        const plot = Math.min(540, Math.max(420, Math.round(maxCm * 2.2))), pxCm = plot / maxCm;
+        const lineas = [], marcas = [];
+        for (let cm = 0; cm <= maxCm; cm += 10) {
+            lineas.push(`<div class="height-grid-line${cm % 50 === 0 ? ' major' : ''}" style="bottom:${cm * pxCm}px"></div>`);
+            if (cm % 20 === 0) marcas.push(`<span style="bottom:${cm * pxCm}px">${cm} cm</span>`);
+        }
+        const silueta = `<svg viewBox="0 0 100 300" role="presentation" focusable="false"><circle cx="50" cy="28" r="24"></circle><path d="M38 54 C28 63 23 83 22 111 L7 164 C4 174 9 181 17 180 L34 128 L36 181 L30 292 L47 292 L51 195 L56 292 L73 292 L66 181 L68 128 L84 180 C93 181 97 174 94 164 L78 111 C77 83 72 63 62 54 Z"></path></svg>`;
+        const personas = filas.map(p => {
+            const px = Math.round(p.altura * 100 * pxCm), cm = Math.round(p.altura * 100), src = p.retrato || '';
+            return `<a class="height-person${p.estado === 'Activo' ? '' : ' is-inactive'}" href="${esc(urlPj(p.id))}" data-height-px="${px}" style="--person-height:${px}px" title="${esc(p.nombre)} · ${cm} cm">
+                <span class="height-value">${cm} cm</span>
+                <span class="height-portrait" aria-hidden="true">${src ? `<img class="height-photo" src="${esc(src)}" alt="" decoding="async">` : ''}<span class="height-fallback"${src ? ' hidden' : ''}>${silueta}</span></span>
+                <span class="height-name">${esc(p.nombre)}</span><span class="height-player">${esc(p.jugador ? nomJug(p.jugador) : '')}</span></a>`;
+        }).join('');
+        host.innerHTML = `<div class="height-scroll est-alturas"><div class="height-stage" style="--height-plot-px:${plot}px;--height-max-cm:${maxCm}" aria-label="Comparación de alturas de los personajes"><div class="height-axis" aria-hidden="true">${marcas.join('')}</div><div class="height-plot"><div class="height-grid">${lineas.join('')}</div><div class="height-people">${personas}</div></div></div></div><p class="gx-nota">${fmt(filas.length, 0)} personaje${filas.length === 1 ? '' : 's'} con altura registrada, del más bajo al más alto.</p>`;
+        $$('.height-photo', host).forEach(img => {
+            const fit = () => ajustarRetratoAltura(img);
+            if (img.complete && img.naturalWidth) fit(); else img.addEventListener('load', fit, {once: true});
+            img.addEventListener('error', () => { img.hidden = true; if (img.nextElementSibling) img.nextElementSibling.hidden = false; }, {once: true});
+        });
     }
     /* ---------------------------------------------------------- barra de secciones
        Si las pestañas no caben, solo la barra se desliza (nunca la página) y
@@ -410,7 +476,7 @@
             <div class="est-grid">
                 ${tarjeta('El pueblo del gremio', '<div id="dmPueblo"></div>', {icono: 'gente', ancha: true, sub: 'Registro censal por linaje: cada barra es la población de ese linaje, a la misma escala, con su cantidad exacta y su parte del total filtrado. Toca una fila (o pulsa Intro) para ver la lista de sus aventureros.'})}
                 ${tarjeta('Los estandartes de las clases', '<div id="dmEstandartes"></div>', {icono: 'bandera', ancha: true, sub: 'Cuanto más larga la tela, más aventureros de esa clase.'})}
-                ${tarjeta('La fila del gremio', '<div id="dmFila"></div>', {icono: 'regla', ancha: true, sub: 'En fila y a escala (aproximada: el retrato incluye armas y cuernos), del más alto al más bajo. Desliza para ver a todos y pasa por encima para ver su altura.'})}
+                ${tarjeta('Comparación de alturas', `<label class="est-chk est-alt-solo"><input type="checkbox" id="dmAltSolo"${st.altSoloActivos ? ' checked' : ''}> Solo personajes activos</label><div id="dmAlturas"></div>`, {icono: 'regla', ancha: true, sub: 'Todos los personajes del filtro con altura registrada, sobre la misma escala. Los retratos se escalan según su altura real (se descuenta el margen transparente de la imagen). Haz clic en uno para abrir su expediente.'})}
                 ${tarjeta('Razas', '<div id="dmRazas"></div>', {icono: 'gente', avanzado: true, cob: cob(M.cobertura(L, p => p.raza).n, L.length), sub: `${razas.length} razas distintas · ${unicas.length} con un solo representante`})}
                 ${tarjeta('Linajes', '<div id="dmLinajes"></div>', {icono: 'arbol', avanzado: true, sub: 'Las subrazas se agrupan en su linaje (Alto Elfo cuenta como Elfo; Humano variante, como Humano).', cob: cob(M.cobertura(L, p => p.linaje).n, L.length)})}
                 ${tarjeta('Clases: personajes que la tienen', '<div id="dmClases"></div>', {icono: 'espadas', avanzado: true, cob: cob(M.cobertura(L, p => p.clase).n, L.length), sub: nunca.length ? `Nunca usadas: ${nunca.join(', ')}.` : 'Todas las clases del catálogo se han jugado.'})}
@@ -461,9 +527,8 @@
                 nota: `Porcentajes sobre los ${fmt(L.length, 0)} aventureros del filtro${sinLin ? `; ${fmt(sinLin, 0)} no tienen linaje anotado y no se cuentan en ninguna fila` : ''}. Las barras comparten la misma escala.`});
         }
         G.estandartes($('#dmEstandartes'), clasesPj.slice(0, 16).map(x => ({...x, iconoHtml: icoClase(x.label)})), {onClick: clic('Clase')});
-        const conAlt = L.filter(p => p.altura != null).sort((a, b) => b.altura - a.altura);
-        const muestraAlt = conAlt.length > 18 ? conAlt.filter((_, i) => i % Math.ceil(conAlt.length / 18) === 0 || i === conAlt.length - 1) : conAlt;
-        G.filaAlturas($('#dmFila'), muestraAlt.map(p => ({label: p.corto || p.nombre, img: p.mini, altura: p.altura, ids: [p.id], sub: p.raza || ''})), {onClick: it => abrirCajon(it.label, it.ids), nota: conAlt.length > muestraAlt.length ? `Se muestran ${muestraAlt.length} de ${conAlt.length} (repartidos de más alto a más bajo).` : ''});
+        alturasAEscala($('#dmAlturas'), st.altSoloActivos ? L.filter(p => p.estado === 'Activo') : L);
+        $('#dmAltSolo')?.addEventListener('change', e => { st.altSoloActivos = e.target.checked; alturasAEscala($('#dmAlturas'), st.altSoloActivos ? L.filter(p => p.estado === 'Activo') : L); });
         const edades = L.filter(p => p.edad != null).map(p => ({id: p.id, v: p.edad}));
         G.columnas($('#dmEdad'), cortes(edades, [0, 18, 26, 36, 51, 101, 201, 501, 100000], (a, b) => (b > 10000 ? `${a}+` : `${a}–${b - 1}`)), {onClick: clic('Edad'), ejeX: 'años', unidad: 'personajes'});
         const alturas = L.filter(p => p.altura != null).map(p => ({id: p.id, v: Math.round(p.altura * 100)}));

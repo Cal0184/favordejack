@@ -2011,7 +2011,9 @@
     const requestedView = new URLSearchParams(location.search).get('view');
     if (isAdmin && requestedView === 'admin') switchView('admin');
     // Enlaces desde Estadísticas del Gremio: ?view=missions abre el Registro de Misiones.
-    if (requestedView === 'missions' || requestedView === 'charts') switchView(requestedView);
+    // «Gráficos» se fusionó con Estadísticas: los enlaces viejos (?view=charts) llevan allí.
+    if (requestedView === 'charts') { location.replace('estadisticas/#demografia'); return; }
+    if (requestedView === 'missions') switchView(requestedView);
     const requestedCharacter = new URLSearchParams(location.search).get('character');
     if (requestedCharacter) {
         const c = characters.find(x => x.id === requestedCharacter);
