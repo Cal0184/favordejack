@@ -166,6 +166,7 @@ function asset(string $path): string
 <span class="diaria-icono" aria-hidden="true">✦</span>
 <span class="diaria-texto"><b>Tirada diaria de stats</b><small id="diaria_nota" aria-live="polite"><?= !$diceUser ? 'Entra con tu cuenta para lanzarla' : ($diaria && $diaria['pendiente'] ? 'Te falta decidir el reroll' : ($diariaUsable ? 'Lista para hoy' : 'Usada hoy')) ?></small></span>
 </button>
+<?php if ($diceUser): ?><a class="diaria-archivo" href="<?= e(favor_base_path() . 'tiradas/') ?>"><span aria-hidden="true">📜</span> Archivo de Tiradas <small>tu historial de suerte</small></a><?php endif; ?>
 <section class="jack-expression-panel" id="jack_expression_panel">
 <div class="jack-expression-copy">
 <span class="jack-control-eyebrow">Fórmula avanzada</span>

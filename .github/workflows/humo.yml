@@ -63,6 +63,8 @@ jobs:
         run: php herramientas/pruebas/tirada-diaria.php
       - name: Archivo de Tiradas (importar sin duplicar, reanudar, registro automático)
         run: php herramientas/pruebas/archivo-tiradas.php
+      - name: Página del Archivo de Tiradas (matemática exacta, permisos, filtros)
+        run: php herramientas/pruebas/archivo-tiradas-pagina.php http://127.0.0.1:8080
       - name: Errores de PHP durante las pruebas
         if: always()
         run: |

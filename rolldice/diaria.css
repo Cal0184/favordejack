@@ -109,3 +109,9 @@ body.diaria-abierta{overflow:hidden}
 }
 @media (max-width:380px){.mesa-muestra span:last-child{display:none}.mesa-muestra{padding:4px}}
 @media (prefers-reduced-motion:reduce){.diaria-boton.diaria-pendiente{animation:none}.diaria-casilla.lista .diaria-valor{animation:none}}
+
+/* Enlace al Archivo de Tiradas (tiradas/) bajo el botón de la tirada diaria */
+.diaria-archivo{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:8px;padding:6px 14px;border:1px solid rgba(199,154,232,.45);border-radius:12px;background:rgba(42,18,61,.55);color:#f1e2ff!important;font:700 .9rem Cinzel,serif;letter-spacing:.03em;text-decoration:none!important;transition:border-color .15s,background .15s}
+.diaria-archivo small{font:600 .72rem Inter,sans-serif;color:#cdb6e2;letter-spacing:0}
+.diaria-archivo:hover{border-color:#f0cf80;background:rgba(70,32,96,.65)}
+.diaria-archivo:focus-visible{outline:2px solid #fff;outline-offset:2px}
