@@ -44,6 +44,11 @@ try {
     $db = favor_db();
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         favor_verify_csrf((string)($_POST['csrf'] ?? ''));
+        // Par añadido a mano: «conservar» llega como «a» o «b» (el ID elegido en esa lista).
+        if (($_POST['manual'] ?? '') === '1') {
+            if (($_POST['a'] ?? '') === '' || ($_POST['b'] ?? '') === '' || ($_POST['a'] ?? '') === ($_POST['b'] ?? '')) throw new RuntimeException('Elige dos personajes distintos.');
+            $_POST['conservar'] = ($_POST['conservar'] ?? '') === 'b' ? (string)$_POST['b'] : (string)$_POST['a'];
+        }
         favor_identidad_guardar(
             $db,
             (string)($_POST['a'] ?? ''),
@@ -138,6 +143,7 @@ code{font-size:.82rem;color:#d8c9a6;word-break:break-all}
 form.decidir{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed #5a4128}
 form.decidir fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
 form.decidir legend{padding:0;margin-bottom:2px;color:#e0b26a}
+form.decidir select{max-width:100%;padding:7px 9px;border-radius:7px;border:1px solid #5a4128;background:#120c08;color:#eadcb9;font:inherit}
 form.decidir input[type=text]{width:100%;padding:7px 9px;border-radius:7px;border:1px solid #5a4128;background:#120c08;color:#eadcb9;font:inherit}
 .estrella{color:#f0cf8a}
 </style>
@@ -160,6 +166,31 @@ form.decidir input[type=text]{width:100%;padding:7px 9px;border-radius:7px;borde
         <a class="btn" href="?csv=1">Descargar informe (.csv)</a>
         <a class="btn" href="<?= id_h(favor_url('admin/fusion.php')) ?>">Diario de fusiones</a>
     </section>
+
+    <?php if ($puedeGuardar && $filas):
+        $opciones = '';
+        foreach ($filas as $f) {
+            $quien = $f['duenoNombre'] ?: ($f['dueno'] ?: ($f['grupo'] ?: 'sin dueño'));
+            $opciones .= '<option value="' . id_h($f['id']) . '">' . id_h($f['nombre'] . ' · ' . $quien . ($f['enBanca'] ? ' · Banca' : '') . ' · ' . $f['id']) . '</option>';
+        } ?>
+    <section class="card" id="par-a-mano">
+        <h2>Añadir un par a mano</h2>
+        <p class="note">Para dos registros del mismo personaje que la lista no detecta porque los nombres no se parecen (por ejemplo «"Piedra"» y «Piedrita»). Solo anota la decisión: después aparece abajo con su botón «Fusionar…».</p>
+        <form class="decidir" method="post">
+            <input type="hidden" name="csrf" value="<?= id_h($csrf) ?>">
+            <input type="hidden" name="manual" value="1">
+            <input type="hidden" name="decision" value="mismo">
+            <label>Registro A <select name="a" required><option value="">— elige —</option><?= $opciones ?></select></label>
+            <label>Registro B <select name="b" required><option value="">— elige —</option><?= $opciones ?></select></label>
+            <fieldset><legend>¿Qué ID conservar?</legend>
+                <label><input type="radio" name="conservar" value="a" checked> El de A</label>
+                <label><input type="radio" name="conservar" value="b"> El de B</label>
+            </fieldset>
+            <input type="text" name="nota" maxlength="500" placeholder="Nota (opcional)">
+            <div><button class="btn" type="submit">Marcar «Es el mismo»</button></div>
+        </form>
+    </section>
+    <?php endif; ?>
 
     <?php foreach ($pares as $n => $p):
         $a = $p['a']; $b = $p['b']; $dec = $p['decision'];

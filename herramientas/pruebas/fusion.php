@@ -15,6 +15,7 @@ declare(strict_types=1);
  *   4. Deshacer sin cambios posteriores deja todo exactamente como estaba.
  *   5. Deshacer CON cambios posteriores no los pisa y los informa.
  *   6. Un fallo dentro de la transacción no cambia nada («fallida»).
+ *   7. (Esquema 6) Una fusión anterior al historial de versiones no se deshace.
  * Al terminar deshace sus fusiones y devuelve los JSON a como estaban.
  */
 
@@ -37,25 +38,9 @@ function cmp(bool $c, string $m): void { $c ? ok($m) : mal($m); }
 
 $db = favor_db();
 if (!favor_fusion_disponible($db)) { fwrite(STDERR, "Falta la migración 004.\n"); exit(1); }
-// Desde la migración 006 las fusiones están en solo lectura (protegen las versiones
-// históricas). Se comprueba ese bloqueo y, para ensayar la lógica, la prueba se hace
-// como en la versión 5 (solo en la base de pruebas) y al final se devuelve la versión.
-$versionReal = favor_esquema_version($db, true);
-if ($versionReal >= 6) {
-    echo "0. Bloqueo de la versión 6\n";
-    $imp = favor_fusion_impedimentos($db, $origen, $destino);
-    $bloqueado = (bool)array_filter($imp, static fn($m) => str_contains($m, 'solo lectura'));
-    echo ($bloqueado ? '  ✓ ' : '  ✗ ') . "con la versión $versionReal no se puede fusionar\n";
-    if (!$bloqueado) $fallos++;
-    $db->query("UPDATE FavorMeta SET Valor='5' WHERE Clave='schema_version'");
-    favor_esquema_version($db, true);
-}
-register_shutdown_function(static function () use ($versionReal): void {
-    if ($versionReal >= 6) {
-        $db = favor_db();
-        $db->query("UPDATE FavorMeta SET Valor='" . (int)$versionReal . "' WHERE Clave='schema_version'");
-    }
-});
+// Con la versión 6 (historial de versiones) la prueba se hace tal cual, con las
+// comprobaciones propias de las versiones (pasos 1, 3 y 7).
+$conVersiones = favor_versiones_disponibles($db);
 if (!favor_fusion_personaje($db, $origen) || !favor_fusion_personaje($db, $destino)) { fwrite(STDERR, "No existe $origen o $destino.\n"); exit(1); }
 
 /* --- JSON de prueba: se guardan los que hubiera y se devuelven al final --- */
@@ -138,6 +123,17 @@ try {
     cmp((bool)favor_fusion_impedimentos($db, $origen, $destino), 'si se eligió conservar el otro ID, tampoco');
     favor_identidad_guardar($db, $origen, $destino, 'mismo', $destino, 'prueba de fusión', 'pruebas');
     cmp(favor_fusion_impedimentos($db, $origen, $destino) === [], 'con «mismo» y destino elegido, sí');
+    if ($conVersiones) {
+        $mision = favor_fusion_una($db, 'SELECT m.ID FROM Mision m WHERE NOT EXISTS (SELECT 1 FROM MisionPersonaje x WHERE x.MisionID=m.ID AND x.PersonajeID=?) LIMIT 1', [$origen]);
+        $vo = (string)(favor_fusion_personaje($db, $origen)['VersionActual'] ?? '');
+        if ($mision && $vo !== '') {
+            favor_fusion_q($db, 'INSERT INTO MisionPersonaje (MisionID, PersonajeID, VersionID) VALUES (?,?,?)', [$mision['ID'], $origen, $vo])->close();
+            cmp((bool)array_filter(favor_fusion_impedimentos($db, $origen, $destino), static fn($m) => str_contains($m, 'versiones históricas')), 'con una misión ligada a una versión del origen, no');
+            favor_fusion_q($db, 'DELETE FROM MisionPersonaje WHERE MisionID=? AND PersonajeID=?', [$mision['ID'], $origen])->close();
+        } else {
+            mal('no hay misión o versión para probar el bloqueo por versión');
+        }
+    }
 
     echo "2. Fallo simulado entre la base y los archivos\n";
     define('FAVOR_FUSION_PRUEBA_FALLO', ultima($db) + 1);
@@ -176,6 +172,13 @@ try {
     cmp(favor_personaje_resolver($db, $origen) === $destino, 'el ID del origen lleva al destino (alias)');
     cmp(!isset(favor_estado_todos($db)[$origen]), 'el origen ya no sale en las listas');
     cmp(!array_filter(favor_identidad_pares($db), static fn($p) => in_array($origen, [$p['a']['id'], $p['b']['id']], true)), 'el par ya no sale en Identidad');
+    if ($conVersiones) {
+        cmp(!empty($f1['Cambios']['versiones']), 'el diario anota que se hizo con versiones');
+        $vd = favor_fusion_personaje($db, $destino)['VersionActual'] ?? null;
+        cmp($vd !== null && (bool)favor_fusion_una($db, 'SELECT 1 AS x FROM PersonajeVersion WHERE ID=? AND PersonajeID=?', [$vd, $destino]), 'el destino sigue con una versión actual válida');
+        $vo = favor_fusion_personaje($db, $origen)['VersionActual'] ?? null;
+        cmp($vo === null || (bool)favor_fusion_una($db, 'SELECT 1 AS x FROM PersonajeVersion WHERE ID=? AND PersonajeID=?', [$vo, $origen]), 'las versiones del origen se quedan con su ID');
+    }
 
     echo "4. Deshacer sin cambios posteriores\n";
     $conf = favor_fusion_deshacer($db, $id1, 'pruebas');
@@ -227,6 +230,19 @@ try {
     favor_fusion_q($db, "DELETE FROM PersonajeAlias WHERE AliasID=? AND Origen='prueba'", [$origen])->close();
     $dif = diferencias($antes, foto($db, $origen, $destino));
     cmp($dif === ['PersonajeAlias'] || $dif === [], 'no cambió nada más' . ($dif ? ' (' . implode(', ', $dif) . ')' : ''));
+
+    if ($conVersiones) {
+        echo "7. Fusión anterior al historial de versiones\n";
+        $id3 = favor_fusion_ejecutar($db, $origen, $destino, [], 'pruebas');
+        $creadas[] = $id3;
+        $f3 = favor_fusion_leer($db, $id3);
+        $sin = $f3['Cambios']; unset($sin['versiones']);
+        favor_fusion_guardar($db, $id3, ['Cambios' => $sin]);
+        try { favor_fusion_deshacer($db, $id3, 'pruebas'); mal('debía negarse'); }
+        catch (RuntimeException $e) { cmp(str_contains($e->getMessage(), 'antes del historial'), 'no se deshace: ' . mb_substr($e->getMessage(), 0, 60) . '…'); }
+        favor_fusion_guardar($db, $id3, ['Cambios' => $f3['Cambios']]);
+        cmp(favor_fusion_deshacer($db, $id3, 'pruebas') === [], 'con la marca de versiones sí se deshace, sin avisos');
+    }
 } finally {
     // Limpieza: deshacer lo que quedara, devolver JSON y decisión, quitar datos de prueba.
     foreach ($creadas as $cid) {
