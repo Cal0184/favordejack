@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "nota": "Criterios de las Estadísticas del Gremio. Solo AGRUPAN o INTERPRETAN lo que ya está escrito en los expedientes: nunca cambian un dato. El DM puede editarlos desde Estadísticas › «Cómo se calcula» (se guardan en admin/data/estadisticas/criterios.json).",
+  "desconocidos": ["", "?", "??", "???", "-", "--", "—", "n/a", "na", "s/d", "sin datos", "desconocido", "desconocida", "no se", "no sé", "ninguno", "ninguna", "x"],
+  "alias": {
+    "raza": {
+      "semi elfo": "Semielfo",
+      "semi-elfo": "Semielfo",
+      "semielfo": "Semielfo",
+      "half-elf": "Semielfo",
+      "semi-orco": "Semiorco",
+      "semi orco": "Semiorco",
+      "semiorco": "Semiorco",
+      "half-orc": "Semiorco",
+      "humano varia.": "Humano variante",
+      "humano varia": "Humano variante",
+      "humano variante": "Humano variante",
+      "draconido": "Dracónido",
+      "dracónido": "Dracónido",
+      "dragonborn": "Dracónido",
+      "kobolt": "Kobold",
+      "angel": "Ángel",
+      "sucubo": "Súcubo",
+      "tiefling": "Tiefling",
+      "goliath": "Goliat",
+      "goliat": "Goliat"
+    },
+    "sexo": {
+      "m": "Masculino",
+      "masculino": "Masculino",
+      "hombre": "Masculino",
+      "male": "Masculino",
+      "f": "Femenino",
+      "femenino": "Femenino",
+      "mujer": "Femenino",
+      "female": "Femenino"
+    },
+    "clase": {
+      "barbaro": "Bárbaro", "barbarian": "Bárbaro",
+      "bardo": "Bardo", "bard": "Bardo",
+      "brujo": "Brujo", "warlock": "Brujo",
+      "clerigo": "Clérigo", "cleric": "Clérigo",
+      "druida": "Druida", "druid": "Druida",
+      "explorador": "Explorador", "ranger": "Explorador",
+      "guerrero": "Guerrero", "fighter": "Guerrero",
+      "hechicero": "Hechicero", "sorcerer": "Hechicero",
+      "mago": "Mago", "wizard": "Mago",
+      "monje": "Monje", "monk": "Monje",
+      "paladin": "Paladín",
+      "picaro": "Pícaro", "rogue": "Pícaro",
+      "artifice": "Artífice", "artificer": "Artífice",
+      "blood hunter": "Blood Hunter", "cazador de sangre": "Blood Hunter"
+    }
+  },
+  "linajes": {
+    "Humano variante": "Humano",
+    "Alto Elfo": "Elfo",
+    "Elfo oscuro": "Elfo",
+    "Drow": "Elfo",
+    "Genasi Tierra": "Genasi",
+    "Genasi Fuego": "Genasi",
+    "Genasi Agua": "Genasi",
+    "Genasi Aire": "Genasi",
+    "Shadar-kai": "Elfo",
+    "Sangre de Elfo": "Elfo"
+  },
+  "clases": {
+    "Bárbaro":      {"dado": 12, "magia": "ninguna", "aptitud": ""},
+    "Bardo":        {"dado": 8,  "magia": "completa", "aptitud": "car"},
+    "Brujo":        {"dado": 8,  "magia": "pacto", "aptitud": "car"},
+    "Clérigo":      {"dado": 8,  "magia": "completa", "aptitud": "sab"},
+    "Druida":       {"dado": 8,  "magia": "completa", "aptitud": "sab"},
+    "Explorador":   {"dado": 10, "magia": "media", "aptitud": "sab"},
+    "Guerrero":     {"dado": 10, "magia": "ninguna", "aptitud": "", "nota": "Solo el Caballero Arcano lanza conjuros (subclase no registrada)."},
+    "Hechicero":    {"dado": 6,  "magia": "completa", "aptitud": "car"},
+    "Mago":         {"dado": 6,  "magia": "completa", "aptitud": "int"},
+    "Monje":        {"dado": 8,  "magia": "ninguna", "aptitud": ""},
+    "Paladín":      {"dado": 10, "magia": "media", "aptitud": "car"},
+    "Pícaro":       {"dado": 8,  "magia": "ninguna", "aptitud": "", "nota": "Solo el Embaucador Arcano lanza conjuros (subclase no registrada)."},
+    "Artífice":     {"dado": 8,  "magia": "media", "aptitud": "int"},
+    "Blood Hunter": {"dado": 10, "magia": "ninguna", "aptitud": "", "nota": "La Orden del Alma Profana usa magia de pacto (subclase no registrada)."}
+  },
+  "roles": [
+    {"id": "frente", "nombre": "Primera línea", "icono": "escudo", "umbral": 2,
+     "explicacion": "Aguanta golpes delante del grupo.",
+     "reglas": [
+       {"tipo": "clase", "valores": ["Bárbaro", "Guerrero", "Paladín", "Blood Hunter"], "puntos": 1},
+       {"tipo": "atributo", "atributo": "con", "min": 14, "puntos": 1},
+       {"tipo": "hoja", "campo": "ca", "min": 17, "puntos": 1}
+     ]},
+    {"id": "cac", "nombre": "Daño cuerpo a cuerpo", "icono": "espadas", "umbral": 2,
+     "explicacion": "Golpea de cerca.",
+     "reglas": [
+       {"tipo": "clase", "valores": ["Bárbaro", "Guerrero", "Paladín", "Monje", "Blood Hunter"], "puntos": 1},
+       {"tipo": "atributo", "atributo": "fue", "min": 15, "puntos": 1},
+       {"tipo": "atributo", "atributo": "des", "min": 16, "puntos": 1, "solo_con_clase": ["Monje", "Guerrero", "Pícaro", "Blood Hunter"]}
+     ]},
+    {"id": "distancia", "nombre": "Daño a distancia", "icono": "arco", "umbral": 2,
+     "explicacion": "Ataca desde lejos con armas o conjuros.",
+     "reglas": [
+       {"tipo": "clase", "valores": ["Explorador", "Brujo", "Hechicero", "Mago", "Pícaro", "Artífice"], "puntos": 1},
+       {"tipo": "atributo", "atributo": "des", "min": 15, "puntos": 1},
+       {"tipo": "aptitud_magica", "min": 15, "puntos": 1}
+     ]},
+    {"id": "control", "nombre": "Control", "icono": "orbe", "umbral": 2,
+     "explicacion": "Limita al enemigo con conjuros de control.",
+     "reglas": [
+       {"tipo": "clase", "valores": ["Mago", "Hechicero", "Druida", "Bardo", "Brujo"], "puntos": 1},
+       {"tipo": "aptitud_magica", "min": 15, "puntos": 1}
+     ]},
+    {"id": "curacion", "nombre": "Curación", "icono": "mas", "umbral": 2,
+     "explicacion": "Recupera puntos de golpe del grupo.",
+     "reglas": [
+       {"tipo": "clase", "valores": ["Clérigo", "Druida", "Bardo", "Paladín"], "puntos": 1},
+       {"tipo": "atributo", "atributo": "sab", "min": 14, "puntos": 1},
+       {"tipo": "habilidad", "habilidad": "Medicina", "competente": true, "puntos": 1},
+       {"tipo": "conjuro", "contiene": ["curar heridas", "palabra curativa", "cure wounds", "healing word", "sanar", "curación"], "puntos": 2}
+     ]},
+    {"id": "apoyo", "nombre": "Apoyo", "icono": "estrella", "umbral": 2,
+     "explicacion": "Mejora a los aliados (inspiración, bendiciones, auras).",
+     "reglas": [
+       {"tipo": "clase", "valores": ["Bardo", "Clérigo", "Paladín", "Artífice"], "puntos": 1},
+       {"tipo": "atributo", "atributo": "car", "min": 14, "puntos": 1}
+     ]},
+    {"id": "exploracion", "nombre": "Exploración", "icono": "brujula", "umbral": 2,
+     "explicacion": "Rastrea, percibe y guía al grupo.",
+     "reglas": [
+       {"tipo": "clase", "valores": ["Explorador", "Druida", "Monje"], "puntos": 1},
+       {"tipo": "atributo", "atributo": "sab", "min": 14, "puntos": 1},
+       {"tipo": "habilidad", "habilidad": "Supervivencia", "competente": true, "puntos": 1},
+       {"tipo": "habilidad", "habilidad": "Percepción", "competente": true, "puntos": 1}
+     ]},
+    {"id": "negociacion", "nombre": "Negociación", "icono": "llave", "umbral": 2,
+     "explicacion": "Convence, engaña o intimida.",
+     "reglas": [
+       {"tipo": "clase", "valores": ["Bardo", "Brujo", "Hechicero", "Paladín"], "puntos": 1},
+       {"tipo": "atributo", "atributo": "car", "min": 15, "puntos": 1},
+       {"tipo": "habilidad", "habilidad": "Persuasión", "competente": true, "puntos": 1},
+       {"tipo": "habilidad", "habilidad": "Engaño", "competente": true, "puntos": 1}
+     ]},
+    {"id": "infiltracion", "nombre": "Infiltración", "icono": "daga", "umbral": 2,
+     "explicacion": "Se mueve sin ser visto, abre cerraduras.",
+     "reglas": [
+       {"tipo": "clase", "valores": ["Pícaro", "Monje", "Explorador"], "puntos": 1},
+       {"tipo": "atributo", "atributo": "des", "min": 15, "puntos": 1},
+       {"tipo": "habilidad", "habilidad": "Sigilo", "competente": true, "puntos": 1},
+       {"tipo": "habilidad", "habilidad": "Juego de Manos", "competente": true, "puntos": 1}
+     ]}
+  ],
+  "salon": {
+    "muestra_minima_misiones": 3
+  }
+}
