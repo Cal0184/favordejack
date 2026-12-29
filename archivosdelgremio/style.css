@@ -1574,3 +1574,11 @@ button.admin-stat-card:hover,button.admin-stat-card:focus-visible{transform:tran
 .folio-stats-rank thead th{font-family:'Cinzel',Georgia,serif;font-size:.7rem;color:#5b3524}
 .folio-stats-more{margin:8px 0 0;font-size:.85rem}
 .folio-stats-more a,.stats-more{color:#7a2e35;font-weight:600}
+
+/* ============================================================
+   V4.5 · Expediente de NPC
+   Solo muestra los datos que existen; sin casillas «?» ni botones
+   de Banca o inventario (los NPC no los usan).
+   ============================================================ */
+.folio-npc-empty{margin:18px 0 6px;color:#7a5d3a;font-style:italic}
+.folio-npc .folio-actions{margin-top:22px}

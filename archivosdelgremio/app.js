@@ -389,7 +389,8 @@
 
     function characterCard(c) {
         const subtitleBase = [c.race, c.class].filter(Boolean).join(' · ') || 'Expediente sin clasificar';
-        const subtitle = c.category === 'NPC' ? `NPC · ${subtitleBase}` : subtitleBase;
+        const npcBase = [c.race, c.class].filter(x => !isUnknownValue(x)).join(' · ');
+        const subtitle = c.category === 'NPC' ? (npcBase ? `NPC · ${npcBase}` : 'NPC') : subtitleBase;
         const inactiveClass = isActiveCharacter(c) ? '' : ' is-inactive';
         return `
             <article class="character-card${inactiveClass}" tabindex="0" role="button" data-character-id="${esc(c.id)}" aria-label="Abrir expediente de ${esc(c.name)}">
@@ -521,12 +522,54 @@
         const r = Number(c?.portraitRatio);
         return r > 0 && r < 5 ? ` style="--retrato:${r.toFixed(3)}"` : '';
     }
+    // Expediente de NPC: solo lo que se sepa. Los NPC no usan Banca ni inventario
+    // (Cal, 29-10-2026), así que su folio no muestra esos botones ni casillas vacías.
+    function npcFolioHtml(c) {
+        const v = value => isUnknownValue(value) ? '' : String(value).trim();
+        const raceLine = [v(c.race), v(c.raceType)].filter(Boolean).join(' · ');
+        const classLine = [v(c.class), v(c.level) ? `Nivel ${v(c.level)}` : ''].filter(Boolean).join(' · ');
+        const subtitle = [raceLine, classLine].filter(Boolean).join(' — ');
+        const linked = v(c.player) && normalize(c.player) !== 'npc' ? c.player : '';
+        const info = [
+            infoBox('Sexo', v(c.sex)), infoBox('Edad', v(c.age)), infoBox('Altura', v(c.height) ? `${v(c.height)} m` : ''),
+            infoBox('Raza', v(c.race)), infoBox('Tipo de raza', v(c.raceType)), infoBox('Clase', v(c.class)), infoBox('Dotes', v(c.feats))
+        ].join('');
+        const stats = ['str','dex','con','int','wis','cha'].some(k => v(c[k]));
+        const text = c.biography || c.description;
+        return `
+            <div class="folio-grid folio-npc"${folioRatioStyle(c)}>
+                <div class="folio-art${isActiveCharacter(c) ? '' : ' is-inactive'}">${imageHtml(c, '', true)}${portraitDownloadLink(c)}</div>
+                <div class="folio-content">
+                    <p class="folio-kicker">Expediente de NPC${linked ? ` · ligado a ${esc(linked)}` : ''}</p>
+                    <h2 class="folio-name" id="characterModalName">${esc(c.name)}</h2>
+                    ${subtitle ? `<p class="folio-subtitle">${esc(subtitle)}</p>` : ''}
+                    ${portraitHistoryButton(c, 'folio-action')}
+                    <div class="status-line">
+                        <span class="wax-label">NPC</span>
+                        ${c.state && c.state !== 'Activo' ? `<span class="wax-label state">${esc(c.state)}</span>` : ''}
+                        ${v(c.threat) ? `<span class="wax-label">Amenaza · ${esc(c.threat)}</span>` : ''}
+                    </div>
+                    ${info ? `<div class="info-grid">${info}</div>` : ''}
+                    ${stats ? `<h3 class="section-title">Características</h3>
+                    <div class="stats-grid">
+                        ${statBox('FUE', v(c.str))}${statBox('DES', v(c.dex))}${statBox('CON', v(c.con))}
+                        ${statBox('INT', v(c.int))}${statBox('SAB', v(c.wis))}${statBox('CAR', v(c.cha))}
+                    </div>` : ''}
+                    ${text ? `<h3 class="section-title">Notas del expediente</h3><div class="folio-text">${esc(text)}</div>` : '<p class="folio-npc-empty">El gremio aún no ha anotado nada sobre este NPC.</p>'}
+                    <div class="folio-actions">
+                        <a class="folio-action" href="relaciones.php?character=${encodeURIComponent(c.id)}">⌁ Relaciones</a>
+                        ${c.hasSheet ? `<a class="folio-action" href="hoja.php?id=${encodeURIComponent(c.id)}">📜 Hoja</a>` : ''}
+                    </div>
+                    ${c.updated ? `<p class="folio-footer">Última anotación: ${esc(c.updated)}</p>` : ''}
+                </div>
+            </div>`;
+    }
     function openCharacter(c) {
         if (!characterModal || !characterModalContent || !c) return;
         const raceLine = [c.race, c.raceType].filter(Boolean).join(' · ');
         const classLine = [c.class, c.level ? `Nivel ${c.level}` : ''].filter(Boolean).join(' · ');
         const text = c.biography || c.description;
-        characterModalContent.innerHTML = `
+        characterModalContent.innerHTML = c.category === 'NPC' ? npcFolioHtml(c) : `
             <div class="folio-grid"${folioRatioStyle(c)}>
                 <div class="folio-art${isActiveCharacter(c) ? '' : ' is-inactive'}">${imageHtml(c, '', true)}${portraitDownloadLink(c)}</div>
                 <div class="folio-content">
@@ -581,7 +624,9 @@
                 if (isAdmin) { closeCharacter(); openCharacterAdminForm(c, {volverAlFolio: true}); }
                 else proposeFile(c);
             };
-            $('.stats-grid', characterModalContent).after(box);
+            const anchor = $('.stats-grid', characterModalContent);
+            if (anchor) anchor.after(box);
+            else $('.folio-actions', characterModalContent)?.before(box);
         }
         // Si el retrato aún no ha llegado, al cargar no debe agrandar el folio
         // (movía "Ir a su Banca" bajo el cursor y sacaba una barra de scroll).
@@ -1071,6 +1116,7 @@
     }
 
     function isIncompleteCharacter(c) {
+        if (c?.category === 'NPC') return false; // a un NPC no le falta nada: sus datos son opcionales
         return !adminCompleteness(c).complete;
     }
 
@@ -1097,10 +1143,12 @@
                         ${c.category === 'NPC' ? '<span class="admin-status-chip npc">NPC</span>' : ''}
                         <span class="admin-status-chip ${adminStatusClass(status)}">${esc(status)}</span>
                     </div>
-                    <p>${esc(c.player || 'Sin jugador')} · ${esc(c.race || 'Sin raza')} · ${esc(c.class || 'Sin clase')}</p>
+                    <p>${c.category === 'NPC'
+                        ? esc([normalize(c.player) === 'npc' || !c.player ? 'NPC del gremio' : `Ligado a ${c.player}`, ...[c.race, c.class].filter(x => !isUnknownValue(x))].join(' · '))
+                        : `${esc(c.player || 'Sin jugador')} · ${esc(c.race || 'Sin raza')} · ${esc(c.class || 'Sin clase')}`}</p>
                     <div class="admin-row-notes">
                         ${missingImage ? '<span class="admin-warning-chip">Sin imagen</span>' : ''}
-                        ${!completeness.complete ? `<span class="admin-warning-chip">Datos ${completeness.known}/${completeness.total}</span>` : '<span class="admin-ok-chip">Ficha base completa</span>'}
+                        ${c.category === 'NPC' ? '<span class="admin-ok-chip">NPC · datos opcionales</span>' : !completeness.complete ? `<span class="admin-warning-chip">Datos ${completeness.known}/${completeness.total}</span>` : '<span class="admin-ok-chip">Ficha base completa</span>'}
                     </div>
                 </div>
                 <div class="admin-row-actions">
@@ -1368,7 +1416,7 @@
                         return values.map(v => `<option value="${esc(v)}" ${model.threat === v ? 'selected' : ''}>${esc(v)}${!ADMIN_THREAT_LEVELS.includes(v) ? ' · valor anterior' : ''}</option>`).join('');
                     })()}</select></div>
                     <div class="form-field"><label>Estado</label><select name="state">${states.map(v => `<option value="${esc(v)}" ${model.state === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
-                    <div class="form-field"><label>Tipo de expediente</label><select name="category"><option value="Personaje" ${model.category !== 'NPC' ? 'selected' : ''}>Personaje</option><option value="NPC" ${model.category === 'NPC' ? 'selected' : ''}>NPC</option></select><span class="help-text">Puedes cambiar un expediente existente, como Lustia, de Personaje a NPC sin perder sus datos.</span></div>
+                    <div class="form-field"><label>Tipo de expediente</label><select name="category"><option value="Personaje" ${model.category !== 'NPC' ? 'selected' : ''}>Personaje</option><option value="NPC" ${model.category === 'NPC' ? 'selected' : ''}>NPC</option></select><span class="help-text">Puedes cambiar un expediente existente, como Lustia, de Personaje a NPC sin perder sus datos. En un NPC todos los datos son opcionales: lo que quede vacío o en «?» no se muestra en su expediente.</span></div>
                 </div>
                 <div class="form-grid three">
                     ${field('FUE', 'str', model.str, 'number')}${field('DES', 'dex', model.dex, 'number')}${field('CON', 'con', model.con, 'number')}
@@ -1501,6 +1549,71 @@
     }
 
     $('#newCharacter')?.addEventListener('click', () => openCharacterAdminForm(null));
+
+    // NPC rápido: nombre e imagen (y, si se quiere, una línea y a quién está ligado).
+    // Usa el mismo guardado que el formulario completo; lo demás se puede añadir después.
+    function npcQuickForm() {
+        const npcGroup = players.find(p => ['npc','npcs'].includes(normalize(p.name)));
+        const special = ['npc','npcs','muertos','personajes fuera'];
+        const options = players.filter(p => p.active && !special.includes(normalize(p.name)))
+            .map(p => `<option value="${esc(p.id)}">NPC de ${esc(p.name)}</option>`).join('');
+        return `
+            <h2 id="adminModalTitle">Nuevo NPC</h2>
+            <p>Basta con el nombre y la imagen. Los demás datos son opcionales y se pueden añadir después con «Editar expediente».</p>
+            <form class="admin-form npc-quick-form" id="npcQuickForm" enctype="multipart/form-data">
+                <div class="admin-edit-summary">
+                    <div class="admin-portrait-preview" id="adminPortraitPreview"><span>Sin imagen</span></div>
+                    <div>
+                        <strong>Imagen del NPC</strong>
+                        <p>Selecciona o arrastra un JPG, PNG o WebP (máximo 12 MB).</p>
+                    </div>
+                </div>
+                <label class="portrait-upload-zone" id="portraitUploadZone" for="adminPortraitFile">
+                    <input id="adminPortraitFile" name="portraitFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                    <span class="portrait-upload-icon">✦</span>
+                    <strong id="portraitUploadTitle">Seleccionar imagen</strong>
+                    <span id="portraitUploadText">Haz clic aquí o arrastra la imagen.</span>
+                </label>
+                <div class="form-grid">
+                    <div class="form-field"><label>Nombre</label><input name="name" required maxlength="150" autocomplete="off"></div>
+                    <div class="form-field"><label>Ligado a</label><select name="playerId" ${npcGroup ? '' : 'required'}>
+                        ${npcGroup ? `<option value="${esc(npcGroup.id)}">Nadie (NPC del gremio)</option>` : '<option value="">Elige un jugador…</option>'}
+                        ${options}
+                    </select></div>
+                </div>
+                <div class="form-field"><label>Una línea sobre el NPC (opcional)</label><input name="description" maxlength="255" placeholder="Tabernero de La Bandera Rota, debe favores a Jack…"></div>
+                <input type="hidden" name="category" value="NPC">
+                <input type="hidden" name="state" value="Activo">
+                <input type="hidden" name="class" value="">
+                <input type="hidden" name="threat" value="">
+                <div class="form-actions"><button type="button" class="ink-button subtle" data-modal-cancel>Cancelar</button><button class="ink-button" type="submit">Crear NPC</button></div>
+            </form>`;
+    }
+    function openNpcQuickForm() {
+        openAdminModal(npcQuickForm());
+        $('[data-modal-cancel]')?.addEventListener('click', closeAdminModal);
+        bindPortraitUpload();
+        $('#npcQuickForm')?.addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const form = ev.currentTarget;
+            const submit = $('button[type="submit"]', form);
+            const fd = new FormData(form);
+            fd.set('action', 'save_character');
+            fd.set('shortName', String(fd.get('name') || '').trim());
+            if (submit) { submit.disabled = true; submit.textContent = 'Creando…'; }
+            try {
+                const data = await postForm(fd);
+                saveAdminFilterState();
+                showToast(data.message || 'NPC creado.');
+                sessionStorage.setItem('guildReturnView', 'admin');
+                location.reload();
+            } catch (err) {
+                showToast(err.message, true);
+                if (submit) { submit.disabled = false; submit.textContent = 'Crear NPC'; }
+            }
+        });
+    }
+    $('#newNpc')?.addEventListener('click', openNpcQuickForm);
 
     $('#adminCharacterList')?.addEventListener('click', e => {
         const view = e.target.closest('[data-view-character]');

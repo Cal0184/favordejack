@@ -110,19 +110,32 @@ function ficha_q(mysqli $db, string $sql, array $params = []): mysqli_stmt
 /** Personajes que este usuario puede actualizar con una ficha. */
 function ficha_editable_characters(mysqli $db, array $user): array
 {
-    $sql = 'SELECT p.ID,p.Jugador,p.Nombre,p.Activo,j.Nombre AS JugadorNombre,pp.NombreCompleto '
-        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID '
+    // «Muertos», «Personajes Fuera» y «NPC» son filas de Jugador que hacen de grupos:
+    // el dueño real está en JugadorOriginal (OriginalNombre) y la lista lo muestra.
+    $sql = 'SELECT p.ID,p.Jugador,p.Nombre,p.Activo,j.Nombre AS JugadorNombre,jo.Nombre AS OriginalNombre,pp.NombreCompleto '
+        . 'FROM Personaje p LEFT JOIN Jugador j ON j.ID=p.Jugador LEFT JOIN Jugador jo ON jo.ID=p.JugadorOriginal LEFT JOIN PersonajePerfil pp ON pp.ID=p.ID '
         . 'WHERE ' . favor_personaje_sql_vigente($db, 'p') . ' ';
     $params = [];
     if (($user['role'] ?? '') !== 'admin') {
         $sql .= 'AND p.Jugador=? ';
         $params[] = (string)$user['playerId'];
     }
-    $sql .= 'ORDER BY COALESCE(j.Orden,9999), j.Nombre, p.Nombre';
+    $sql .= 'ORDER BY COALESCE(jo.Orden,j.Orden,9999), COALESCE(jo.Nombre,j.Nombre), p.Nombre';
     $stmt = ficha_q($db, $sql, $params);
     $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
     return $rows;
+}
+
+/** Texto de la lista «Actualizar un personaje»: «Hernan · Lordo (Muertos)». */
+function ficha_character_label(array $c): string
+{
+    $grupo = trim((string)($c['JugadorNombre'] ?? '')) ?: (string)($c['Jugador'] ?? '');
+    $dueno = trim((string)($c['OriginalNombre'] ?? ''));
+    $label = ($dueno !== '' ? $dueno : $grupo) . ' · ' . (string)$c['Nombre'];
+    if ($dueno !== '' && $dueno !== $grupo) $label .= ' (' . $grupo . ')';
+    elseif ((int)($c['Activo'] ?? 1) !== 1) $label .= ' (inactivo)';
+    return $label;
 }
 
 function ficha_players(mysqli $db, array $user): array
