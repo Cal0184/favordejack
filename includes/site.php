@@ -63,7 +63,6 @@ function favor_page_context(): array
         'inventario/index.php' => ['inventario', $hub, 'bosque'],
         'armeria/index.php' => ['armeria', $hub, 'gremio'],
         'rolldice/index.php' => ['dados', $hub, 'gremio'],
-        'tiradas/index.php' => ['dados', ['rolldice/', 'a Dados'], 'gremio'],
         'tablon/index.php' => ['misiones', $hub, 'gremio'],
         'mapa/index.php' => ['mapa', $hub, 'gremio'],
         'regulaciones/index.php' => ['reglamento', $hub, 'gremio'],

@@ -23,6 +23,8 @@ function tiradas_asset(string $file): string
 }
 $jugadorPedido = isset($_GET['jugador']) && preg_match('/^[A-Za-z0-9_-]{1,5}$/', (string)$_GET['jugador']) ? (string)$_GET['jugador'] : '';
 $base = favor_base_path();
+// «Volver a Dados» en la barra común (sin tocar includes/site.php).
+$GLOBALS['favor_back'] = ['rolldice/', 'a Dados'];
 ?>
 <!DOCTYPE html>
 <html lang="es">
