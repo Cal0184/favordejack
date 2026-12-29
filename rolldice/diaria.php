@@ -6,10 +6,12 @@ declare(strict_types=1);
  *   GET                       → estado de hoy para la cuenta
  *   POST {accion:"lanzar"}    → el servidor tira 6 × 4d6 + reroll y lo guarda
  *   POST {accion:"elegir", cambiar: 0-5 | null} → cierra la tirada y avisa en Discord
+ * Cada paso queda además en el Archivo de Tiradas (includes/tiradas-estadistica.php).
  * Solo con sesión; los POST con la cabecera X-CSRF-Token.
  */
 require_once dirname(__DIR__) . '/includes/auth.php';
 require_once dirname(__DIR__) . '/includes/tirada-diaria.php';
+require_once dirname(__DIR__) . '/includes/tiradas-estadistica.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -52,12 +54,15 @@ $accion = (string)($input['accion'] ?? '');
 try {
     if ($accion === 'lanzar') {
         $tirada = favor_diaria_lanzar($userId, $nombre);
+        // Archivo de Tiradas: se registra en el servidor en el mismo momento (si falla, la recupera la próxima sincronización).
+        favor_tiradas_registrar_diaria($tirada, 'pendiente');
         diaria_out(['ok' => true, 'tirada' => $tirada, 'proxima' => favor_diaria_proxima()]);
     }
     if ($accion === 'elegir') {
         $cambiar = $input['cambiar'] ?? null;
         $cambiar = $cambiar === null || $cambiar === '' ? null : (int)$cambiar;
         $tirada = favor_diaria_elegir($userId, $cambiar);
+        favor_tiradas_registrar_diaria($tirada, 'completa');
         $aviso = favor_diaria_discord($tirada);
         diaria_out(['ok' => true, 'tirada' => $tirada, 'discord' => $aviso === '', 'proxima' => favor_diaria_proxima()]);
     }
