@@ -304,7 +304,7 @@
     function calor(host, filas, cols, celda, o = {}) {
         if (!filas.length || !cols.length) return vacio(host, o.vacio);
         const wrap = document.createElement('div');
-        wrap.className = 'gx-calor-scroll';
+        wrap.className = 'gx-calor-scroll' + (o.completo ? ' completo' : '');
         const t = document.createElement('table');
         t.className = 'gx-calor' + (o.diagonal ? ' diag' : '');
         let max = 0, min = 0;
