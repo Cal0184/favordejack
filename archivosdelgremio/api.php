@@ -383,6 +383,20 @@ try {
         respond(true, ['message' => $keys ? 'Orden de retratos guardado.' : 'Se volvió al orden automático.']);
     }
 
+    // Quitar del historial una imagen subida por error (o volver a mostrarla). No borra
+    // archivos ni versiones: solo se apunta en admin/data/archivos/ocultas-retratos.json.
+    if ($action === 'hide_portrait') {
+        $id = strv($data, 'id', 100);
+        $key = strv($data, 'key', 64);
+        if ($id === '' || $key === '') throw new RuntimeException('Imagen no válida.');
+        $hide = strv($data, 'hide', 5) !== '0';
+        $db = db();
+        try { $id = favor_personaje_resolver($db, $id); } finally { $db->close(); }
+        require_once dirname(__DIR__) . '/includes/historial-imagenes.php';
+        favor_historial_ocultar($id, $key, $hide);
+        respond(true, ['message' => $hide ? 'Imagen quitada del historial. Puedes mostrarla de nuevo cuando quieras.' : 'La imagen vuelve a verse en el historial.']);
+    }
+
     if ($action === 'remove_character_profile') {
         $id = strv($data, 'id', 100);
         if ($id === '') throw new RuntimeException('Personaje no válido.');
