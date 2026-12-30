@@ -368,6 +368,21 @@ try {
         ]);
     }
 
+    // Orden del historial de retratos (de la original a la más nueva). Solo el DM;
+    // se guarda en admin/data/archivos/orden-retratos.json, sin tocar la base de datos.
+    if ($action === 'save_portrait_order') {
+        $id = strv($data, 'id', 100);
+        if ($id === '') throw new RuntimeException('Personaje no válido.');
+        $keys = $data['keys'] ?? [];
+        if (is_string($keys)) $keys = json_decode($keys, true);
+        if (!is_array($keys)) throw new RuntimeException('Orden no válido.');
+        $db = db();
+        try { $id = favor_personaje_resolver($db, $id); } finally { $db->close(); }
+        require_once dirname(__DIR__) . '/includes/historial-imagenes.php';
+        favor_historial_orden_guardar($id, $keys);
+        respond(true, ['message' => $keys ? 'Orden de retratos guardado.' : 'Se volvió al orden automático.']);
+    }
+
     if ($action === 'remove_character_profile') {
         $id = strv($data, 'id', 100);
         if ($id === '') throw new RuntimeException('Personaje no válido.');

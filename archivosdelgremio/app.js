@@ -107,6 +107,39 @@
     const historyNext = $('#portraitHistoryNext');
     let historyItems = [], historyIndex = 0, historyCurrent = -1, historyComparing = false;
     let historyCharacter = '', historyFocus = null, historyLockedScroll = false;
+    // Orden fijado por el DM: la galería va de la imagen original a la más nueva.
+    let historyOrdered = false, historyEditing = false, historyCharacterId = '', historySaved = [];
+    function labelHistoryItems() {
+        let previous = 0;
+        historyItems.forEach((item, i) => {
+            if (historyOrdered || historyEditing) {
+                const base = i === 0 ? 'Original' : `Etapa ${i + 1}`;
+                item.label = item.current ? `${base} · Actual` : base;
+            } else {
+                item.label = item.current ? 'Actual' : `Anterior ${++previous}`;
+            }
+        });
+        historyCurrent = historyItems.findIndex(item => item.current);
+    }
+    function renderHistoryThumbs() {
+        historyThumbs.innerHTML = historyItems.map((item,i) => `<button type="button" class="history-thumb" data-history-index="${i}" aria-pressed="false"><img src="${esc(item.src)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(item.label)}</span></button>`).join('');
+    }
+    const historyOrderBar = $('#portraitHistoryOrder');
+    function renderHistoryOrderBar() {
+        if (!historyOrderBar) return;
+        historyOrderBar.hidden = !isAdmin;
+        if (!isAdmin) return;
+        historyOrderBar.innerHTML = historyEditing
+            ? `<span class="history-order-hint">Ordena de la imagen original a la más nueva. Elige una imagen y muévela:</span>
+               <button class="history-control" type="button" data-history-move="first">Hacer original</button>
+               <button class="history-control" type="button" data-history-move="-1">‹ Antes</button>
+               <button class="history-control" type="button" data-history-move="1">Después ›</button>
+               <button class="history-control primary" type="button" data-history-order="save">Guardar orden</button>
+               <button class="history-control" type="button" data-history-order="cancel">Cancelar</button>
+               ${historyOrdered ? '<button class="history-control" type="button" data-history-order="reset">Volver al orden automático</button>' : ''}`
+            : `<span class="history-order-hint">${historyOrdered ? 'Orden fijado por el DM: de la original a la más nueva.' : 'Orden automático (la actual primero).'}</span>
+               <button class="history-control" type="button" data-history-order="edit">Ordenar imágenes (DM)</button>`;
+    }
 
     function historyFigure(item) {
         const figure = document.createElement('figure');
@@ -150,13 +183,16 @@
         const list = portraitHistory(c);
         if (!historyDialog || !list.length || historyDialog.open) return;
         historyCharacter = c.name || 'Personaje';
-        let previous = 0;
-        historyItems = list.map(item => ({src: resolveAssetSrc(item.url), current: !!item.current, label: item.current ? 'Actual' : `Anterior ${++previous}`}));
-        historyCurrent = historyItems.findIndex(item => item.current);
+        historyCharacterId = c.id;
+        historyItems = list.map(item => ({src: resolveAssetSrc(item.url), current: !!item.current, key: item.key || '', label: ''}));
+        historyOrdered = list.some(item => item.ordenDm);
+        historyEditing = false;
+        labelHistoryItems();
         historyComparing = false;
         historyFocus = trigger || document.activeElement;
         $('#portraitHistoryName').textContent = historyCharacter;
-        historyThumbs.innerHTML = historyItems.map((item,i) => `<button type="button" class="history-thumb" data-history-index="${i}" aria-pressed="false"><img src="${esc(item.src)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(item.label)}</span></button>`).join('');
+        renderHistoryThumbs();
+        renderHistoryOrderBar();
         historyLockedScroll = !document.body.classList.contains('modal-open');
         if (historyLockedScroll) setModalOpen(true);
         historyDialog.showModal();
@@ -167,6 +203,54 @@
     historyThumbs?.addEventListener('click', e => {
         const button = e.target.closest('[data-history-index]');
         if (button) renderHistorySelection(Number(button.dataset.historyIndex));
+    });
+    historyOrderBar?.addEventListener('click', async e => {
+        const move = e.target.closest('[data-history-move]')?.dataset.historyMove;
+        const action = e.target.closest('[data-history-order]')?.dataset.historyOrder;
+        if (move && historyEditing) {
+            const from = historyIndex;
+            const to = move === 'first' ? 0 : Math.max(0, Math.min(historyItems.length - 1, from + Number(move)));
+            if (to === from) return;
+            const [item] = historyItems.splice(from, 1);
+            historyItems.splice(to, 0, item);
+            labelHistoryItems(); renderHistoryThumbs(); renderHistorySelection(to);
+            return;
+        }
+        if (action === 'edit') {
+            historySaved = historyItems.slice();
+            historyEditing = true;
+            // Al empezar a ordenar desde el orden automático, se propone de la más vieja a la actual.
+            if (!historyOrdered) historyItems.reverse();
+            labelHistoryItems(); renderHistoryThumbs(); renderHistoryOrderBar(); renderHistorySelection(0);
+        } else if (action === 'cancel') {
+            historyItems = historySaved.slice(); historyEditing = false;
+            labelHistoryItems(); renderHistoryThumbs(); renderHistoryOrderBar(); renderHistorySelection(Math.max(0, historyCurrent));
+        } else if (action === 'save' || action === 'reset') {
+            const fd = new FormData();
+            fd.set('action', 'save_portrait_order');
+            fd.set('id', historyCharacterId);
+            fd.set('keys', JSON.stringify(action === 'save' ? historyItems.map(item => item.key).filter(Boolean) : []));
+            e.target.disabled = true;
+            try {
+                const data = await postForm(fd);
+                showToast(data.message || 'Orden guardado.');
+                const c = characters.find(x => x.id === historyCharacterId);
+                if (action === 'save') {
+                    historyOrdered = true;
+                    if (c) c.imageHistory = historyItems.map((item, i) => ({url: item.src, current: item.current, key: item.key, puesto: i + 1, ordenDm: true}));
+                } else {
+                    historyOrdered = false;
+                    // Orden automático: la actual primero y luego las demás de la más nueva a la más vieja.
+                    historyItems.sort((a, b) => (b.current - a.current));
+                    if (c) c.imageHistory = historyItems.map(item => ({url: item.src, current: item.current, key: item.key}));
+                }
+                historyEditing = false;
+                labelHistoryItems(); renderHistoryThumbs(); renderHistoryOrderBar(); renderHistorySelection(Math.max(0, historyCurrent));
+            } catch (err) {
+                showToast(err.message, true);
+                e.target.disabled = false;
+            }
+        }
     });
     historyPrev?.addEventListener('click', () => renderHistorySelection(historyIndex - 1));
     historyNext?.addEventListener('click', () => renderHistorySelection(historyIndex + 1));

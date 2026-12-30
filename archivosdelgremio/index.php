@@ -303,7 +303,7 @@ SQL;
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css<?= favor_v(__DIR__ . '/style.css') ?>&amp;rev=npc-1">
+    <link rel="stylesheet" href="style.css<?= favor_v(__DIR__ . '/style.css') ?>&amp;rev=orden-retratos-1">
     <link rel="stylesheet" href="biblioteca.css<?= favor_v(__DIR__ . '/biblioteca.css') ?>">
     <style>
     /* Visor de imágenes en la capa superior nativa; nunca forma parte del folio. */
@@ -323,6 +323,10 @@ SQL;
     .history-stage img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;filter:none}
     .history-stage figcaption{padding:5px;text-align:center;color:#eddbb7;background:#302116;font-size:.9rem}
     .history-image-unavailable{display:grid;place-items:center;padding:12px;text-align:center}
+    .history-order{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #6e5232}
+    .history-order[hidden]{display:none}
+    .history-order-hint{color:#d8c39a;font-size:.86rem;font-style:italic}
+    .history-control.primary{background:#8a5b25;border-color:#e0b46a}
     .history-tools{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
     .history-counter{min-width:3.6ch;text-align:center;font-variant-numeric:tabular-nums}
     .history-thumbs{position:relative;display:flex;gap:8px;overflow-x:auto;min-width:0;padding:3px 3px 6px;scrollbar-width:thin;scrollbar-color:#98764b #322216}
@@ -658,6 +662,7 @@ SQL;
             <button class="history-control" type="button" id="portraitHistoryCompare" aria-pressed="false">Comparar con la actual</button>
         </div>
         <div class="history-thumbs" id="portraitHistoryThumbs" aria-label="Seleccionar imagen"></div>
+        <?php if ($isAdmin): ?><div class="history-order" id="portraitHistoryOrder" hidden></div><?php endif; ?>
     </div>
 </dialog>
 
@@ -689,7 +694,7 @@ window.GUILD_STATE = <?= json_encode([
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
 <script>window.ARCHIVOS_STATS_V = <?= json_encode((string)@filemtime(__DIR__ . '/estadisticas/motor.js')) ?>;</script>
-<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=npc-1"></script>
+<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=orden-retratos-1"></script>
 <script src="biblioteca.js<?= favor_v(__DIR__ . '/biblioteca.js') ?>"></script>
 </body>
 </html>
