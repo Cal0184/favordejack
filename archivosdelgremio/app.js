@@ -109,7 +109,7 @@
     let historyItems = [], historyIndex = 0, historyCurrent = -1, historyComparing = false;
     let historyCharacter = '', historyFocus = null, historyLockedScroll = false;
     // Orden fijado por el DM: la galería va de la imagen original a la más nueva.
-    let historyOrdered = false, historyEditing = false, historyCharacterId = '', historySaved = [];
+    let historyOrdered = false, historyEditing = false, historyCharacterId = '', historySaved = [], historyConfirmDelete = '';
     function labelHistoryItems() {
         let previous = 0, puesto = 0;
         historyItems.forEach(item => {
@@ -145,9 +145,12 @@
                ${(() => {
                    const item = historyItems[historyIndex];
                    if (!item) return '';
-                   if (item.oculta) return '<button class="history-control" type="button" data-history-hide="0">Mostrar de nuevo</button>';
-                   if (item.current) return '<span class="history-order-hint">Es el retrato actual: para quitarlo, sube antes el correcto.</span>';
-                   return '<button class="history-control danger" type="button" data-history-hide="1">Quitar del historial</button>';
+                   if (item.current) return '<span class="history-order-hint">Es el retrato que se muestra ahora.</span>';
+                   const confirmar = historyConfirmDelete === item.key;
+                   return `${item.oculta ? '<button class="history-control" type="button" data-history-hide="0">Mostrar de nuevo</button>' : ''}
+                       <button class="history-control primary" type="button" data-history-portrait="use">Usar como retrato actual</button>
+                       <button class="history-control danger" type="button" data-history-portrait="delete">${confirmar ? 'Confirmar: eliminar para siempre' : 'Eliminar imagen'}</button>
+                       ${confirmar ? '<button class="history-control" type="button" data-history-portrait="keep">No eliminar</button>' : ''}`;
                })()}`;
     }
 
@@ -180,6 +183,7 @@
         historyCompare.setAttribute('aria-pressed', String(comparison));
         historyCompare.textContent = comparison ? 'Ver una imagen' : 'Comparar con la actual';
         $('#portraitHistoryCounter').textContent = `${historyIndex + 1} / ${historyItems.length}`;
+        if (historyConfirmDelete && historyItems[historyIndex]?.key !== historyConfirmDelete) historyConfirmDelete = '';
         if (isAdmin && !historyEditing) renderHistoryOrderBar();
         $$('.history-thumb', historyThumbs).forEach((button, i) => {
             button.setAttribute('aria-pressed', String(i === historyIndex));
@@ -216,6 +220,30 @@
         if (button) renderHistorySelection(Number(button.dataset.historyIndex));
     });
     historyOrderBar?.addEventListener('click', async e => {
+        const portraitAction = e.target.closest('[data-history-portrait]')?.dataset.historyPortrait;
+        if (portraitAction && !historyEditing) {
+            const item = historyItems[historyIndex];
+            if (!item?.key || item.current) return;
+            if (portraitAction === 'keep') { historyConfirmDelete = ''; renderHistoryOrderBar(); return; }
+            // Eliminar pide un segundo clic: no se puede deshacer desde la web.
+            if (portraitAction === 'delete' && historyConfirmDelete !== item.key) { historyConfirmDelete = item.key; renderHistoryOrderBar(); return; }
+            const fd = new FormData();
+            fd.set('action', portraitAction === 'use' ? 'use_portrait' : 'delete_portrait');
+            fd.set('id', historyCharacterId);
+            fd.set('key', item.key);
+            e.target.disabled = true;
+            try {
+                const data = await postForm(fd);
+                showToast(data.message || 'Listo.');
+                // Recarga con el historial abierto para ver el retrato y la galería al día.
+                setTimeout(() => { location.href = `${location.pathname}?character=${encodeURIComponent(historyCharacterId)}&imagenes=1`; }, 600);
+            } catch (err) {
+                showToast(err.message, true);
+                historyConfirmDelete = '';
+                renderHistoryOrderBar();
+            }
+            return;
+        }
         const hide = e.target.closest('[data-history-hide]')?.dataset.historyHide;
         if (hide !== undefined && !historyEditing) {
             const item = historyItems[historyIndex];

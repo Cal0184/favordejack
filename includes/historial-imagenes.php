@@ -35,7 +35,7 @@ function favor_historial_imagen_ref(string $path, string $root): ?array {
     // Mismo contenido en distintas rutas = una sola imagen, no una evolución.
     $hash = @hash_file('sha256', $absolute);
     if (!$hash) return null;
-    return ['key'=>'sha256:'.$hash, 'url'=>favor_asset_url($path), 'clave'=>substr($hash, 0, 20)];
+    return ['key'=>'sha256:'.$hash, 'url'=>favor_asset_url($path), 'clave'=>substr($hash, 0, 20), 'abs'=>$absolute, 'rel'=>$rel];
 }
 
 /** Los candidatos llegan con la versión actual primero. No cuenta cambios de nivel/ficha. */
@@ -198,4 +198,137 @@ function favor_historial_orden_guardar(string $id, array $claves): void {
         if ($claves) $data[$id] = $claves; else unset($data[$id]);
         return $data;
     });
+}
+
+/* ------------------------------------------------------------------
+   Acciones del DM sobre una imagen del historial (por su clave).
+   ------------------------------------------------------------------ */
+
+/** Todas las rutas de retrato que el historial de un personaje conoce (actual, versiones y cambios). */
+function favor_historial_rutas_personaje(mysqli $db, string $id): array {
+    $rutas = [];
+    $p = favor_version_fila($db, 'SELECT PortraitUrl,IconUrl FROM Personaje WHERE ID=? AND FusionadoEn IS NULL', [$id]);
+    if (!$p) throw new RuntimeException('Personaje no encontrado.');
+    foreach ([$p['PortraitUrl'], $p['IconUrl']] as $r) if (trim((string)$r) !== '') $rutas[] = (string)$r;
+    $st = favor_version_q($db, "SELECT Retrato FROM PersonajeVersion WHERE PersonajeID=? AND Retrato IS NOT NULL AND Retrato<>''", [$id]);
+    foreach ($st->get_result()->fetch_all(MYSQLI_ASSOC) as $row) $rutas[] = (string)$row['Retrato'];
+    $st->close();
+    $st = favor_version_q($db, "SELECT c.Antes,c.Despues FROM PersonajeCambio c JOIN PersonajeVersion v ON v.ID=c.VersionID WHERE v.PersonajeID=? AND c.Campo='Retrato'", [$id]);
+    foreach ($st->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
+        foreach (['Antes','Despues'] as $f) { $r = json_decode((string)$row[$f], true); if (is_string($r) && $r !== '') $rutas[] = $r; }
+    }
+    $st->close();
+    return array_values(array_unique($rutas));
+}
+
+/** Las rutas (con archivo) de ese personaje cuya imagen tiene esta clave. */
+function favor_historial_buscar(mysqli $db, string $id, string $clave): array {
+    if (!preg_match('/^[a-f0-9]{8,64}$/', $clave)) throw new RuntimeException('Imagen no válida.');
+    $root = dirname(__DIR__);
+    $out = [];
+    foreach (favor_historial_rutas_personaje($db, $id) as $ruta) {
+        $ref = favor_historial_imagen_ref($ruta, $root);
+        if ($ref && ($ref['clave'] ?? '') === $clave && !empty($ref['abs'])) $out[$ref['abs']] = $ref + ['ruta' => $ruta];
+    }
+    return array_values($out);
+}
+
+/**
+ * El DM elige qué imagen del historial es el retrato que se muestra. Es una acción
+ * explícita, así que queda como versión nueva («Retrato elegido por el DM») y las
+ * versiones anteriores conservan sus imágenes. No toca el icono de la Banca.
+ */
+function favor_historial_usar(mysqli $db, string $id, string $clave, string $autor): void {
+    $refs = favor_historial_buscar($db, $id, $clave);
+    if (!$refs) throw new RuntimeException('Esa imagen ya no está en el servidor.');
+    $ruta = (string)$refs[0]['rel'];
+    $db->begin_transaction();
+    try {
+        favor_version_preparar($db, $id, $autor);
+        favor_version_q($db, 'UPDATE Personaje SET PortraitUrl=? WHERE ID=? AND FusionadoEn IS NULL', [$ruta, $id])->close();
+        favor_version_registrar($db, $id, 'archivos', $autor, 'Retrato elegido por el DM', true);
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollback();
+        throw $e;
+    }
+}
+
+/**
+ * Elimina una imagen del historial (subida por error): sus archivos salen de la web
+ * (se mueven a respaldos/imagenes-retiradas-<fecha>/, que no se publica y se vacía con
+ * la limpieza de respaldos) y se borra su miniatura. Nunca toca el retrato actual, el
+ * icono de la Banca ni un archivo que use otro personaje. La base de datos no cambia:
+ * las versiones antiguas quedan apuntando a un archivo que ya no existe y el historial
+ * simplemente deja de mostrarlo.
+ */
+function favor_historial_eliminar(mysqli $db, string $id, string $clave): int {
+    $root = dirname(__DIR__);
+    $refs = favor_historial_buscar($db, $id, $clave);
+    if (!$refs) throw new RuntimeException('Esa imagen ya no está en el servidor.');
+    $p = favor_version_fila($db, 'SELECT PortraitUrl,IconUrl FROM Personaje WHERE ID=?', [$id]);
+    $ref = favor_historial_imagen_ref((string)($p['PortraitUrl'] ?? ''), $root);
+    if ($ref && ($ref['clave'] ?? '') === $clave) throw new RuntimeException('Es el retrato que se muestra ahora: elige otra imagen como actual antes de eliminarla.');
+    // Si esa imagen también hacía de icono (pasa cuando el personaje no tenía icono propio
+    // y se usó el primer retrato), el icono pasa a ser el retrato actual.
+    $iconRef = favor_historial_imagen_ref((string)($p['IconUrl'] ?? ''), $root);
+    $cambiarIcono = $iconRef && ($iconRef['clave'] ?? '') === $clave;
+    // Archivos que usa cualquier otro personaje (retrato, icono o versiones): no se tocan.
+    $ajenos = [];
+    $res = $db->query("SELECT ID,PortraitUrl,IconUrl FROM Personaje");
+    while ($row = $res->fetch_assoc()) {
+        foreach (['PortraitUrl','IconUrl'] as $col) {
+            if ((string)$row['ID'] === $id) continue; // los suyos ya se revisaron arriba
+            $a = favor_historial_abs((string)$row[$col], $root);
+            if ($a) $ajenos[$a] = true;
+        }
+    }
+    $res->free();
+    $st = favor_version_q($db, "SELECT Retrato FROM PersonajeVersion WHERE PersonajeID<>? AND Retrato IS NOT NULL AND Retrato<>''", [$id]);
+    foreach ($st->get_result()->fetch_all(MYSQLI_ASSOC) as $row) { $a = favor_historial_abs((string)$row['Retrato'], $root); if ($a) $ajenos[$a] = true; }
+    $st->close();
+
+    $permitidas = array_filter(array_map(fn($d) => realpath($root.'/'.$d), ['media/characters','media/icons','media/profiles','bancadigital/characters','bancadigital/icons']));
+    $destino = $root.'/respaldos/imagenes-retiradas-'.date('Y-m-d');
+    $movidas = 0; $compartidas = 0;
+    foreach ($refs as $ref) {
+        $abs = (string)$ref['abs'];
+        $ok = false;
+        foreach ($permitidas as $base) if (str_starts_with($abs, $base.DIRECTORY_SEPARATOR)) { $ok = true; break; }
+        if (!$ok) continue;
+        if (isset($ajenos[$abs])) { $compartidas++; continue; }
+        $rel = ltrim(substr($abs, strlen((string)realpath($root))), '/\\');
+        $to = $destino.'/'.$rel;
+        if (!is_dir(dirname($to)) && !@mkdir(dirname($to), 0755, true)) throw new RuntimeException('No pude crear la carpeta de respaldos. Revisa los permisos.');
+        if (is_file($to)) $to .= '.'.bin2hex(random_bytes(3));
+        if (!@rename($abs, $to)) throw new RuntimeException('No pude eliminar la imagen. Revisa los permisos de media/.');
+        $movidas++;
+        // La miniatura es una copia de caché: se borra.
+        if (preg_match('#^media/((?:characters|icons|profiles)/.+)\.(?:webp|png|jpe?g)$#i', str_replace('\\', '/', $rel), $m)) {
+            $mini = $root.'/media/mini/'.$m[1].'.webp';
+            if (is_file($mini)) @unlink($mini);
+        }
+    }
+    if (!$movidas) throw new RuntimeException($compartidas ? 'Esa imagen también la usa otro personaje: no se eliminó.' : 'No se pudo eliminar esa imagen.');
+    if ($cambiarIcono) favor_version_q($db, 'UPDATE Personaje SET IconUrl=PortraitUrl WHERE ID=?', [$id])->close();
+    // Limpia sus marcas de orden y de «quitada».
+    foreach ([favor_historial_orden_ruta(), favor_historial_ocultas_ruta()] as $ruta) {
+        if (!is_file($ruta)) continue;
+        favor_historial_json_actualizar($ruta, function (array $data) use ($id, $clave): array {
+            if (isset($data[$id]) && is_array($data[$id])) {
+                $data[$id] = array_values(array_filter($data[$id], fn($k) => $k !== $clave));
+                if (!$data[$id]) unset($data[$id]);
+            }
+            return $data;
+        });
+    }
+    return $movidas;
+}
+
+/** Ruta absoluta real de un archivo local de imagen (o null). */
+function favor_historial_abs(string $ruta, string $root): ?string {
+    $ruta = trim($ruta);
+    if ($ruta === '' || preg_match('~^[a-z][a-z0-9+.-]*:~i', $ruta)) return null;
+    $abs = realpath($root.'/'.rawurldecode((string)strtok(favor_asset_db_path($ruta), '?#')));
+    return $abs && is_file($abs) ? $abs : null;
 }
