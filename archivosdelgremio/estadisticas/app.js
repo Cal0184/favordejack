@@ -93,10 +93,14 @@
         const ps = ids.map(porId).filter(Boolean);
         return `<div class="est-pjs">${ps.slice(0, max).map(p => chip(p)).join('')}${ps.length > max ? `<button type="button" class="est-mas-pj" data-cajon='${esc(JSON.stringify(ids))}'>+${ps.length - max} más</button>` : ''}</div>`;
     }
-    function cob(n, total, que = 'personajes') {
+    /* faltanIds (opcional): los personajes que no entran en el cálculo; «faltan N» se vuelve un botón que los muestra. */
+    function cob(n, total, que = 'personajes', faltanIds = null, faltanT = 'Les falta el dato') {
         if (total == null) return '';
         const p = total ? Math.round((n / total) * 100) : 0;
-        return `<p class="est-cob${p < 50 ? ' baja' : ''}" title="Cobertura de la información"><span class="est-cob-barra"><i style="width:${p}%"></i></span>Calculado con <strong>${fmt(n, 0)}</strong> de ${fmt(total, 0)} ${esc(que)}${p < 100 ? ` · faltan ${fmt(total - n, 0)}` : ''}</p>`;
+        const faltan = p < 100 ? (faltanIds && faltanIds.length
+            ? ` · <button type="button" class="est-link est-cob-faltan" data-cajon='${esc(JSON.stringify(faltanIds))}' data-cajon-t="${esc(faltanT)}">faltan ${fmt(total - n, 0)}: ver cuáles</button>`
+            : ` · faltan ${fmt(total - n, 0)}`) : '';
+        return `<p class="est-cob${p < 50 ? ' baja' : ''}" title="Cobertura de la información"><span class="est-cob-barra"><i style="width:${p}%"></i></span><span>Calculado con <strong>${fmt(n, 0)}</strong> de ${fmt(total, 0)} ${esc(que)}${faltan}</span></p>`;
     }
     function tarjeta(titulo, cuerpo, o = {}) {
         return `<article class="est-card${o.ancha ? ' ancha' : ''}${o.avanzado ? ' avanzado' : ''}${o.clase ? ' ' + o.clase : ''}"${o.id ? ` id="${o.id}"` : ''}>
@@ -704,6 +708,7 @@
     SECCIONES.habilidades = host => {
         const L = lista(), habs = Object.keys(st.ds.base.habilidades || {});
         const H = L.filter(p => p.hoja?.hab);
+        const sinHoja = L.filter(p => !p.hoja?.hab);
         const h = habs.includes(st.habilidad) ? st.habilidad : habs[0];
         const pericia = (p, n) => { const x = p.hoja.hab[n]; const ab = st.ds.base.habilidades[n]; const b = p.hoja.bc ?? M.bonComp(p.nivel); if (!x?.c || x.v == null || b == null || p.ab?.[ab] == null) return false; return x.v >= M.mod(p.ab[ab]) + 2 * b; };
         const filas = habs.map(n => {
@@ -717,7 +722,7 @@
         const sel = filas.find(f => f.n === h);
         host.innerHTML = encabezado('V', 'Las 18 habilidades', 'Habilidades y competencias', `Salen de las hojas importadas: ${H.length} de ${L.length} personajes del filtro. La pericia se <em>deduce</em> cuando el bonificador llega a modificador + 2 × competencia.`) + `
             <div class="est-grid">
-                ${tarjeta('Mapa de calor del gremio', '<div id="hbCalor"></div>', {icono: '', ancha: true, cob: cob(H.length, L.length), sub: 'Filas: personajes con hoja · columnas: habilidades. El color es el bonificador; las cifras subrayadas son competencias.'})}
+                ${tarjeta('Mapa de calor del gremio', `<div id="hbCalor"></div>${sinHoja.length ? `<details class="est-faltan"${sinHoja.length <= 40 ? ' open' : ''}><summary>Faltan ${sinHoja.length}: personajes sin hoja importada (o sin habilidades en ella)</summary><p class="est-mini-nota">Clic en uno para abrir su folio e importar su ficha.</p>${chips(sinHoja.map(p => p.id), 60)}</details>` : ''}`, {icono: '', ancha: true, cob: cob(H.length, L.length, 'personajes', sinHoja.map(p => p.id), 'Sin hoja importada'), sub: 'Filas: personajes con hoja · columnas: habilidades. El color es el bonificador; las cifras subrayadas son competencias.'})}
                 ${tarjeta('Qué domina el gremio', '<div id="hbComp"></div>', {icono: 'libro', sub: 'Cuántos son competentes en cada habilidad (de los que tienen hoja).'})}
                 ${tarjeta('Buscar al mejor en…', `<label class="est-sel-hab">Habilidad <select id="hbSel">${habs.map(n => `<option${n === h ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
                     ${sel ? `<div class="est-kpis mini">${kpi('Promedio', sel.r.media, {dec: 1})}${kpi('Mejor', sel.r.max == null ? null : M.signo(sel.r.max), {ids: sel.mejor.map(p => p.id)})}${kpi('Peor', sel.r.min == null ? null : M.signo(sel.r.min), {ids: sel.peor.map(p => p.id)})}${kpi('Competentes', sel.comp.length, {ids: sel.comp.map(p => p.id)})}${kpi('Con pericia', sel.per.length, {ids: sel.per.map(p => p.id), nota: 'deducida'})}</div>
@@ -729,7 +734,7 @@
         G.calor($('#hbCalor'), H.map(p => ({label: p.nombre, img: p.mini})), habs.map(n => ({label: n})), (i, k) => {
             const x = H[i].hoja.hab[habs[k]];
             return x && x.v != null ? {v: x.v, texto: M.signo(x.v), marca: !!x.c, tip: `${M.signo(x.v)}${x.c ? (pericia(H[i], habs[k]) ? ' · pericia' : ' · competente') : ''}`, ids: [H[i].id]} : {v: null};
-        }, {onClick: it => abrirCajon('Personaje', it.ids), vacio: 'Ninguna hoja importada tiene habilidades.'});
+        }, {onClick: it => abrirCajon('Personaje', it.ids), vacio: 'Ninguna hoja importada tiene habilidades.', completo: true});
         barrasDe($('#hbComp'), filas.map(f => ({label: f.n, value: f.comp.length, ids: f.comp.map(p => p.id)})).sort((a, b) => b.value - a.value), {titulo: 'Competentes en', compacto: true, color: '#16866f', porcentaje: false, max: Math.max(1, H.length)});
         $('#hbSel')?.addEventListener('change', e => { st.habilidad = e.target.value; SECCIONES.habilidades(host); });
         if (sel && sel.con.length) { const b = {}; sel.con.forEach(p => { (b[p.hoja.hab[h].v] ??= []).push(p.id); }); G.columnas($('#hbDist'), Object.keys(b).map(Number).sort((x, y) => x - y).map(v => ({label: M.signo(v), value: b[v].length, ids: b[v]})), {onClick: clic(h), alto: 150}); }

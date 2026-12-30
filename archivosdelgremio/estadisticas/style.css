@@ -343,6 +343,16 @@
 .gx-calor tbody th img{width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;margin-right:5px}
 .gx-calor td{min-width:34px;height:28px;padding:0 3px;text-align:center;border-radius:4px;font-weight:600;transition:transform .15s,box-shadow .15s}
 .gx-calor td.nada{background:rgba(201,175,123,.14);color:#b5a07a;font-weight:400}
+/* «completo»: sin altura máxima ni barra para bajar; las columnas se reparten el ancho de la tarjeta */
+.gx-calor-scroll.completo{max-height:none;overflow-x:auto;overflow-y:visible}
+.gx-calor-scroll.completo .gx-calor{width:100%;table-layout:fixed}
+.gx-calor-scroll.completo .gx-calor thead th:first-child{width:170px}
+.gx-calor-scroll.completo .gx-calor td{min-width:0;padding:0 1px}
+@media (max-width:760px){.gx-calor-scroll.completo .gx-calor{width:auto;table-layout:auto}.gx-calor-scroll.completo .gx-calor td{min-width:30px}}
+.est-cob-faltan{font-size:inherit}
+.est-faltan{margin-top:12px;padding:8px 10px;border:1px dashed #c4a873;border-radius:6px;background:rgba(248,239,214,.6)}
+.est-faltan summary{cursor:pointer;font-weight:600;color:#5b4129;font-size:.86rem}
+.est-faltan .est-pjs{margin-top:6px}
 .gx-calor td.gx-mark:hover{transform:scale(1.12);box-shadow:0 0 0 2px #efe2c0,0 0 0 3px #7a2e35;position:relative;z-index:1}
 /* dispersión, cajas, árbol, calendario */
 .gx-punto{transition:r .2s,filter .2s}
