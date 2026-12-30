@@ -303,7 +303,7 @@ SQL;
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css<?= favor_v(__DIR__ . '/style.css') ?>&amp;rev=elegir-retrato-1">
+    <link rel="stylesheet" href="style.css<?= favor_v(__DIR__ . '/style.css') ?>&amp;rev=sin-ficha-2">
     <link rel="stylesheet" href="biblioteca.css<?= favor_v(__DIR__ . '/biblioteca.css') ?>">
     <style>
     /* Visor de imágenes en la capa superior nativa; nunca forma parte del folio. */
@@ -584,6 +584,7 @@ SQL;
                             <div class="admin-filter-flags">
                                 <label class="admin-check"><input id="adminMissingImage" type="checkbox"> <span>Solo sin imagen</span></label>
                                 <label class="admin-check"><input id="adminIncomplete" type="checkbox"> <span>Solo datos incompletos</span></label>
+                                <label class="admin-check"><input id="adminNoSheet" type="checkbox"> <span>Solo sin ficha importada</span></label>
                                 <button class="ink-button subtle" id="adminClearFilters" type="button">Limpiar filtros</button>
                             </div>
                             </details>
@@ -696,7 +697,7 @@ window.GUILD_STATE = <?= json_encode([
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
 <script>window.ARCHIVOS_STATS_V = <?= json_encode((string)@filemtime(__DIR__ . '/estadisticas/motor.js')) ?>;</script>
-<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=elegir-retrato-1"></script>
+<script src="app.js<?= favor_v(__DIR__ . '/app.js') ?>&amp;rev=sin-ficha-2"></script>
 <script src="biblioteca.js<?= favor_v(__DIR__ . '/biblioteca.js') ?>"></script>
 </body>
 </html>

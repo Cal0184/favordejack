@@ -384,6 +384,8 @@
     stateFilter.append(new Option('Estado del personaje',''));
     for(const value of [...new Set(characters.map(c=>c.state).filter(Boolean))].sort())stateFilter.append(new Option(value,value));
     categoryFilter.after(stateFilter);
+    // Ficha PDF importada: los NPC no la necesitan, así que no cuentan como «sin ficha».
+    const needsSheet = c => (c.category || 'Personaje') !== 'NPC';
 
     const archiveLabels={shortName:'Nombre corto',name:'Nombre completo',race:'Raza',raceType:'Tipo de raza',age:'Edad',sex:'Sexo',height:'Altura (m)',class:'Clase',level:'Nivel',feats:'Dotes',threat:'Nivel de amenaza',state:'Estado',str:'Fuerza',dex:'Destreza',con:'Constitución',int:'Inteligencia',wis:'Sabiduría',cha:'Carisma',description:'Descripción corta',biography:'Biografía y notas',portrait:'Retrato'};
     const archiveDialog=document.createElement('dialog');
@@ -712,6 +714,13 @@
                 </div>
             </div>`;
     }
+    // Sin ficha importada: el DM y el dueño ven el atajo para importarla.
+    function sheetMissingHtml(c) {
+        const canImport = isAdmin || (isLogged && S.user?.playerId && c.playerId === S.user.playerId);
+        return canImport
+            ? `<a class="folio-action sheet-missing" href="importar-ficha.php?character=${encodeURIComponent(c.id)}" title="Este personaje aún no tiene ficha PDF importada">📜 Importar su ficha</a>`
+            : '';
+    }
     function openCharacter(c) {
         if (!characterModal || !characterModalContent || !c) return;
         const raceLine = [c.race, c.raceType].filter(Boolean).join(' · ');
@@ -750,7 +759,7 @@
                         <a class="folio-action primary" href="${FAVOR_BASE}bancadigital/?character=${encodeURIComponent(c.id)}">◈ Ir a su Banca</a>
                         <a class="folio-action" href="${FAVOR_BASE}inventario/?character=${encodeURIComponent(c.id)}">▣ Inventario</a>
                         <a class="folio-action" href="relaciones.php?character=${encodeURIComponent(c.id)}">⌁ Relaciones</a>
-                        ${c.hasSheet ? `<a class="folio-action" href="hoja.php?id=${encodeURIComponent(c.id)}">📜 Hoja</a>` : ''}
+                        ${c.hasSheet ? `<a class="folio-action" href="hoja.php?id=${encodeURIComponent(c.id)}">📜 Hoja</a>` : sheetMissingHtml(c)}
                         <a class="folio-action" href="estadisticas/#comparador=${encodeURIComponent(c.id)}">⚖ Comparar</a>
                     </div>
                     <details class="folio-stats" data-character="${esc(c.id)}">
@@ -1205,6 +1214,7 @@
             sort: $('#adminSort')?.value || 'name-asc',
             missingImage: !!$('#adminMissingImage')?.checked,
             incomplete: !!$('#adminIncomplete')?.checked,
+            noSheet: !!$('#adminNoSheet')?.checked,
             pageSize: $('#adminPageSize')?.value || '24',
             page: adminPage
         };
@@ -1240,9 +1250,10 @@
 
         if ($('#adminMissingImage')) $('#adminMissingImage').checked = !!saved.missingImage;
         if ($('#adminIncomplete')) $('#adminIncomplete').checked = !!saved.incomplete;
+        if ($('#adminNoSheet')) $('#adminNoSheet').checked = !!saved.noSheet;
 
         const more = $('#adminMoreFilters');
-        if (more && (saved.player || saved.state || saved.className || saved.category || saved.missingImage || saved.incomplete || (saved.sort && saved.sort !== 'name-asc'))) more.open = true;
+        if (more && (saved.player || saved.state || saved.className || saved.category || saved.missingImage || saved.incomplete || saved.noSheet || (saved.sort && saved.sort !== 'name-asc'))) more.open = true;
         const savedPage = Number(saved.page);
         adminPage = Number.isFinite(savedPage) && savedPage > 0 ? savedPage : 1;
     }
@@ -1296,12 +1307,14 @@
                         : `${esc(c.player || 'Sin jugador')} · ${esc(c.race || 'Sin raza')} · ${esc(c.class || 'Sin clase')}`}</p>
                     <div class="admin-row-notes">
                         ${missingImage ? '<span class="admin-warning-chip">Sin imagen</span>' : ''}
+                        ${needsSheet(c) && !c.hasSheet ? '<span class="admin-warning-chip">Sin ficha importada</span>' : ''}
                         ${c.category === 'NPC' ? '<span class="admin-ok-chip">NPC · datos opcionales</span>' : !completeness.complete ? `<span class="admin-warning-chip">Datos ${completeness.known}/${completeness.total}</span>` : '<span class="admin-ok-chip">Ficha base completa</span>'}
                     </div>
                 </div>
                 <div class="admin-row-actions">
                     <button class="mini-button admin-edit-button" type="button" data-edit-character="${esc(c.id)}">Editar expediente</button>
                     <button class="mini-button" type="button" data-view-character="${esc(c.id)}">Ver expediente</button>
+                    ${needsSheet(c) && !c.hasSheet ? `<a class="mini-button" href="importar-ficha.php?character=${encodeURIComponent(c.id)}">📜 Importar ficha</a>` : ''}
                     ${portraitDownloadLink(c, 'mini-button')}
                     ${portraitHistory(c).length ? `<button class="mini-button" type="button" data-image-history="${esc(c.id)}">Historial de imágenes (${portraitHistory(c).length})</button>` : ''}
                 </div>
@@ -1345,7 +1358,7 @@
             renderAdminCharacters();
         };
         $('#adminCharacterSearch')?.addEventListener('input', rerender);
-        ['#adminPlayerFilter','#adminStateFilter','#adminClassFilter','#adminCategoryFilter','#adminSort','#adminMissingImage','#adminIncomplete','#adminPageSize']
+        ['#adminPlayerFilter','#adminStateFilter','#adminClassFilter','#adminCategoryFilter','#adminSort','#adminMissingImage','#adminIncomplete','#adminNoSheet','#adminPageSize']
             .forEach(sel => $(sel)?.addEventListener('change', rerender));
         $('#adminClearFilters')?.addEventListener('click', () => {
             const search = $('#adminCharacterSearch');
@@ -1354,6 +1367,7 @@
             if ($('#adminSort')) $('#adminSort').value = 'name-asc';
             if ($('#adminMissingImage')) $('#adminMissingImage').checked = false;
             if ($('#adminIncomplete')) $('#adminIncomplete').checked = false;
+            if ($('#adminNoSheet')) $('#adminNoSheet').checked = false;
             if ($('#adminPageSize')) $('#adminPageSize').value = '24';
             adminPage = 1;
             try { sessionStorage.removeItem(ADMIN_FILTER_STORAGE_KEY); } catch (_) {}
@@ -1386,6 +1400,7 @@
             ['NPC', characters.filter(c => (c.category || 'Personaje') === 'NPC').length, 'Expedientes no jugadores', 'npc'],
             ['Sin imagen', characters.filter(c => !hasCharacterImage(c)).length, 'Pendientes de retrato', 'noimage'],
             ['Incompletos', characters.filter(isIncompleteCharacter).length, 'Faltan datos base', 'incomplete'],
+            ['Sin ficha', characters.filter(c => needsSheet(c) && !c.hasSheet).length, 'Sin ficha PDF importada', 'nosheet'],
         ];
         el.innerHTML = stats.map(([label, value, note, filter]) => `
             <button class="admin-stat-card" type="button" data-quick-filter="${esc(filter)}" title="Mostrar: ${esc(label.toLowerCase())}">
@@ -1409,8 +1424,8 @@
         } else if (f === 'npc') {
             const select = $('#adminCategoryFilter');
             if (select) { select.value = 'NPC'; select.dispatchEvent(new Event('change')); }
-        } else if (f === 'noimage' || f === 'incomplete') {
-            const box = $(f === 'noimage' ? '#adminMissingImage' : '#adminIncomplete');
+        } else if (f === 'noimage' || f === 'incomplete' || f === 'nosheet') {
+            const box = $({noimage: '#adminMissingImage', incomplete: '#adminIncomplete', nosheet: '#adminNoSheet'}[f]);
             if (box) { box.checked = true; box.dispatchEvent(new Event('change')); }
         }
         if (f !== 'all') { const more = $('#adminMoreFilters'); if (more) more.open = true; }
@@ -1425,6 +1440,7 @@
         const category = $('#adminCategoryFilter')?.value || '';
         const missingImage = !!$('#adminMissingImage')?.checked;
         const incomplete = !!$('#adminIncomplete')?.checked;
+        const noSheet = !!$('#adminNoSheet')?.checked;
         const sort = $('#adminSort')?.value || 'name-asc';
 
         const rows = characters.filter(c => {
@@ -1434,6 +1450,7 @@
             if (category && (c.category || 'Personaje') !== category) return false;
             if (missingImage && hasCharacterImage(c)) return false;
             if (incomplete && !isIncompleteCharacter(c)) return false;
+            if (noSheet && (c.hasSheet || !needsSheet(c))) return false;
             if (!q) return true;
             return normalize([c.name,c.shortName,c.player,c.handle,c.race,c.raceType,c.class,c.state,c.threat,c.category].join(' ')).includes(q);
         });
