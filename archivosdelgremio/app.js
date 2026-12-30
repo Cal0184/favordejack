@@ -384,6 +384,19 @@
     stateFilter.append(new Option('Estado del personaje',''));
     for(const value of [...new Set(characters.map(c=>c.state).filter(Boolean))].sort())stateFilter.append(new Option(value,value));
     categoryFilter.after(stateFilter);
+    // Ficha PDF importada: los NPC no la necesitan, así que no cuentan como «sin ficha».
+    const needsSheet = c => (c.category || 'Personaje') !== 'NPC';
+    const sheetFilter = document.createElement('select');
+    sheetFilter.id = 'sheetFilter';
+    sheetFilter.setAttribute('aria-label', 'Ficha importada');
+    const withSheetCount = characters.filter(c => c.hasSheet).length;
+    const withoutSheetCount = characters.filter(c => needsSheet(c) && !c.hasSheet).length;
+    sheetFilter.append(
+        new Option('Ficha importada', ''),
+        new Option(`Con ficha importada (${withSheetCount})`, 'con'),
+        new Option(`Sin ficha importada (${withoutSheetCount})`, 'sin')
+    );
+    stateFilter.after(sheetFilter);
 
     const archiveLabels={shortName:'Nombre corto',name:'Nombre completo',race:'Raza',raceType:'Tipo de raza',age:'Edad',sex:'Sexo',height:'Altura (m)',class:'Clase',level:'Nivel',feats:'Dotes',threat:'Nivel de amenaza',state:'Estado',str:'Fuerza',dex:'Destreza',con:'Constitución',int:'Inteligencia',wis:'Sabiduría',cha:'Carisma',description:'Descripción corta',biography:'Biografía y notas',portrait:'Retrato'};
     const archiveDialog=document.createElement('dialog');
@@ -555,6 +568,8 @@
         if (classFilter?.value && c.class !== classFilter.value) return false;
         if (playerFilter?.value && c.player !== playerFilter.value) return false;
         if (stateFilter.value && c.state!==stateFilter.value) return false;
+        if (sheetFilter.value === 'con' && !c.hasSheet) return false;
+        if (sheetFilter.value === 'sin' && (c.hasSheet || !needsSheet(c))) return false;
         if (categoryFilter?.value && (c.category || 'Personaje') !== categoryFilter.value) return false;
         if (!q) return true;
         return normalize([c.name, c.shortName, c.player, c.handle, c.race, c.raceType, c.class, c.threat, c.state, c.category].join(' ')).includes(q);
@@ -610,21 +625,23 @@
             const filterType = categoryFilter?.value || '';
             const singular = filterType === 'NPC' ? 'NPC' : (filterType === 'Personaje' ? 'personaje' : 'expediente');
             const plural = filterType === 'NPC' ? 'NPC' : (filterType === 'Personaje' ? 'personajes' : 'expedientes');
+            const sheetNote = sheetFilter.value === 'sin' ? ' sin ficha importada' : (sheetFilter.value === 'con' ? ' con ficha importada' : '');
             resultCount.textContent = visible.length
-                ? `${visible.length} ${visible.length === 1 ? singular : plural} · mostrando ${shownFrom}–${shownTo}`
-                : `0 ${plural} en el índice`;
+                ? `${visible.length} ${visible.length === 1 ? singular : plural}${sheetNote} · mostrando ${shownFrom}–${shownTo}`
+                : `0 ${plural}${sheetNote} en el índice`;
         }
         if (emptyState) emptyState.hidden = visible.length > 0;
         renderCharacterPager(visible.length, pageCount);
     }
 
-    [searchInput, classFilter, playerFilter, categoryFilter, stateFilter].forEach(control => control?.addEventListener(control.tagName === 'INPUT' ? 'input' : 'change', () => renderCharacters(0, true)));
+    [searchInput, classFilter, playerFilter, categoryFilter, stateFilter, sheetFilter].forEach(control => control?.addEventListener(control.tagName === 'INPUT' ? 'input' : 'change', () => renderCharacters(0, true)));
     $('#clearFilters')?.addEventListener('click', () => {
         if (searchInput) searchInput.value = '';
         if (classFilter) classFilter.value = '';
         if (playerFilter) playerFilter.value = '';
         if (categoryFilter) categoryFilter.value = '';
         stateFilter.value='';
+        sheetFilter.value = '';
         renderCharacters(0, true);
     });
 
@@ -712,6 +729,13 @@
                 </div>
             </div>`;
     }
+    // Sin ficha importada: el DM y el dueño ven el atajo para importarla; el resto, solo el aviso.
+    function sheetMissingHtml(c) {
+        const canImport = isAdmin || (isLogged && S.user?.playerId && c.playerId === S.user.playerId);
+        return canImport
+            ? `<a class="folio-action sheet-missing" href="importar-ficha.php?character=${encodeURIComponent(c.id)}" title="Este personaje aún no tiene ficha PDF importada">📜 Importar su ficha</a>`
+            : '<span class="folio-action sheet-missing" title="Este personaje aún no tiene ficha PDF importada">📜 Sin ficha importada</span>';
+    }
     function openCharacter(c) {
         if (!characterModal || !characterModalContent || !c) return;
         const raceLine = [c.race, c.raceType].filter(Boolean).join(' · ');
@@ -750,7 +774,7 @@
                         <a class="folio-action primary" href="${FAVOR_BASE}bancadigital/?character=${encodeURIComponent(c.id)}">◈ Ir a su Banca</a>
                         <a class="folio-action" href="${FAVOR_BASE}inventario/?character=${encodeURIComponent(c.id)}">▣ Inventario</a>
                         <a class="folio-action" href="relaciones.php?character=${encodeURIComponent(c.id)}">⌁ Relaciones</a>
-                        ${c.hasSheet ? `<a class="folio-action" href="hoja.php?id=${encodeURIComponent(c.id)}">📜 Hoja</a>` : ''}
+                        ${c.hasSheet ? `<a class="folio-action" href="hoja.php?id=${encodeURIComponent(c.id)}">📜 Hoja</a>` : sheetMissingHtml(c)}
                         <a class="folio-action" href="estadisticas/#comparador=${encodeURIComponent(c.id)}">⚖ Comparar</a>
                     </div>
                     <details class="folio-stats" data-character="${esc(c.id)}">

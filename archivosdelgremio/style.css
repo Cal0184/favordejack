@@ -1582,3 +1582,8 @@ button.admin-stat-card:hover,button.admin-stat-card:focus-visible{transform:tran
    ============================================================ */
 .folio-npc-empty{margin:18px 0 6px;color:#7a5d3a;font-style:italic}
 .folio-npc .folio-actions{margin-top:22px}
+
+/* Ficha importada: aviso en el folio cuando el personaje aún no la tiene. */
+.folio-action.sheet-missing{background:transparent;border-style:dashed;color:#7a5a34}
+span.folio-action.sheet-missing{cursor:default}
+span.folio-action.sheet-missing:hover{transform:none;box-shadow:none;background:transparent;border-color:#8b6737}
