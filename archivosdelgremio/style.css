@@ -1511,7 +1511,8 @@ html.keep-gutter{scrollbar-gutter:stable}
 .admin-tab-count[hidden]{display:none}
 .book-tab .admin-tab-count{margin-left:8px;vertical-align:middle}
 
-.admin-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+/* 9 cifras (con «Sin ficha»): 3×3 sin huecos. */
+.admin-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
 button.admin-stat-card{font:inherit;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
 button.admin-stat-card:hover,button.admin-stat-card:focus-visible{transform:translateY(-2px);border-color:#6f4b24;box-shadow:0 6px 12px #43281430,inset 0 0 0 2px #f7ebcd88}
 .admin-desk-note{position:relative;z-index:2;margin:-4px 0 16px;color:#7a6142;font-style:italic;font-size:.88rem}
@@ -1583,7 +1584,5 @@ button.admin-stat-card:hover,button.admin-stat-card:focus-visible{transform:tran
 .folio-npc-empty{margin:18px 0 6px;color:#7a5d3a;font-style:italic}
 .folio-npc .folio-actions{margin-top:22px}
 
-/* Ficha importada: aviso en el folio cuando el personaje aún no la tiene. */
+/* Ficha importada: atajo en el folio cuando el personaje aún no la tiene. */
 .folio-action.sheet-missing{background:transparent;border-style:dashed;color:#7a5a34}
-span.folio-action.sheet-missing{cursor:default}
-span.folio-action.sheet-missing:hover{transform:none;box-shadow:none;background:transparent;border-color:#8b6737}
