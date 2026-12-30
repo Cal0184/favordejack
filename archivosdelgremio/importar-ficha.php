@@ -291,7 +291,7 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
                     <select class="fx-select" name="characterId" data-replan aria-label="Personaje a actualizar">
                         <option value="">— Elige un personaje —</option>
                         <?php foreach ($characters as $c): ?>
-                            <option value="<?= h($c['ID']) ?>" <?= $c['ID'] === $selectedId ? 'selected' : '' ?>><?= h(($c['JugadorNombre'] ?? $c['Jugador']) . ' · ' . $c['Nombre'] . ((int)$c['Activo'] === 1 ? '' : ' (inactivo)')) ?></option>
+                            <option value="<?= h($c['ID']) ?>" <?= $c['ID'] === $selectedId ? 'selected' : '' ?>><?= h(ficha_character_label($c)) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>

@@ -1466,6 +1466,23 @@ html.keep-gutter{scrollbar-gutter:stable}
     }
     .folio-grid,.folio-content{min-height:max(520px,calc(90vh - 24px))}
 }
+
+/* ============================================================
+   V4.4 · Marco del retrato que se adapta a la imagen
+   El marco era siempre del 38 % del folio (≈ 0,44 de ancho por 1 de
+   alto). Los retratos más anchos se encogían para caber a lo ancho y
+   quedaba un hueco arriba (Lordo, Julieta…). Ahora la columna se
+   ensancha según la proporción del retrato (--retrato = ancho/alto,
+   la manda index.php) hasta un 52 % del folio: el retrato llena el
+   alto, entero y sin recortes. Los angostos siguen igual que antes.
+   ============================================================ */
+@media(min-width:901px){
+    .folio-grid[style*="--retrato"]{
+        grid-template-columns:
+            clamp(max(270px,38%), calc(max(520px,calc(90vh - 24px)) * var(--retrato)), max(270px,52%))
+            minmax(0,1fr);
+    }
+}
 @media(max-width:900px){
     .folio-art{height:min(54vh,430px);min-height:0;max-height:none}
 }
@@ -1557,3 +1574,11 @@ button.admin-stat-card:hover,button.admin-stat-card:focus-visible{transform:tran
 .folio-stats-rank thead th{font-family:'Cinzel',Georgia,serif;font-size:.7rem;color:#5b3524}
 .folio-stats-more{margin:8px 0 0;font-size:.85rem}
 .folio-stats-more a,.stats-more{color:#7a2e35;font-weight:600}
+
+/* ============================================================
+   V4.5 · Expediente de NPC
+   Solo muestra los datos que existen; sin casillas «?» ni botones
+   de Banca o inventario (los NPC no los usan).
+   ============================================================ */
+.folio-npc-empty{margin:18px 0 6px;color:#7a5d3a;font-style:italic}
+.folio-npc .folio-actions{margin-top:22px}

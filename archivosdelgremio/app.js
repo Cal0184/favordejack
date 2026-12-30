@@ -97,7 +97,8 @@
     }
     function portraitHistoryButton(c, buttonClass = 'mini-button') {
         const list = portraitHistory(c);
-        return list.length ? `<button type="button" class="${buttonClass}" data-image-history="${esc(c.id)}" aria-haspopup="dialog">Historial de imágenes (${list.length})</button>` : '';
+        const visibles = list.filter(item => !item.oculta).length;
+        return list.length ? `<button type="button" class="${buttonClass}" data-image-history="${esc(c.id)}" aria-haspopup="dialog">Historial de imágenes (${visibles})</button>` : '';
     }
     const historyDialog = $('#portraitHistoryDialog');
     const historyThumbs = $('#portraitHistoryThumbs');
@@ -107,6 +108,51 @@
     const historyNext = $('#portraitHistoryNext');
     let historyItems = [], historyIndex = 0, historyCurrent = -1, historyComparing = false;
     let historyCharacter = '', historyFocus = null, historyLockedScroll = false;
+    // Orden fijado por el DM: la galería va de la imagen original a la más nueva.
+    let historyOrdered = false, historyEditing = false, historyCharacterId = '', historySaved = [], historyConfirmDelete = '';
+    function labelHistoryItems() {
+        let previous = 0, puesto = 0;
+        historyItems.forEach(item => {
+            // Las quitadas del historial solo las ve el DM y no cuentan en la numeración.
+            if (item.oculta) { item.label = 'Quitada (solo DM)'; return; }
+            if (historyOrdered || historyEditing) {
+                const base = ++puesto === 1 ? 'Original' : `Etapa ${puesto}`;
+                item.label = item.current ? `${base} · Actual` : base;
+            } else {
+                item.label = item.current ? 'Actual' : `Anterior ${++previous}`;
+            }
+        });
+        historyCurrent = historyItems.findIndex(item => item.current);
+    }
+    function renderHistoryThumbs() {
+        historyThumbs.innerHTML = historyItems.map((item,i) => `<button type="button" class="history-thumb${item.oculta ? ' is-hidden' : ''}" data-history-index="${i}" aria-pressed="false"><img src="${esc(item.src)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(item.label)}</span></button>`).join('');
+    }
+    const historyOrderBar = $('#portraitHistoryOrder');
+    function renderHistoryOrderBar() {
+        if (!historyOrderBar) return;
+        historyOrderBar.hidden = !isAdmin;
+        if (!isAdmin) return;
+        historyOrderBar.innerHTML = historyEditing
+            ? `<span class="history-order-hint">Ordena de la imagen original a la más nueva. Elige una imagen y muévela:</span>
+               <button class="history-control" type="button" data-history-move="first">Hacer original</button>
+               <button class="history-control" type="button" data-history-move="-1">‹ Antes</button>
+               <button class="history-control" type="button" data-history-move="1">Después ›</button>
+               <button class="history-control primary" type="button" data-history-order="save">Guardar orden</button>
+               <button class="history-control" type="button" data-history-order="cancel">Cancelar</button>
+               ${historyOrdered ? '<button class="history-control" type="button" data-history-order="reset">Volver al orden automático</button>' : ''}`
+            : `<span class="history-order-hint">${historyOrdered ? 'Orden fijado por el DM: de la original a la más nueva.' : 'Orden automático (la actual primero).'}</span>
+               <button class="history-control" type="button" data-history-order="edit">Ordenar imágenes (DM)</button>
+               ${(() => {
+                   const item = historyItems[historyIndex];
+                   if (!item) return '';
+                   if (item.current) return '<span class="history-order-hint">Es el retrato que se muestra ahora.</span>';
+                   const confirmar = historyConfirmDelete === item.key;
+                   return `${item.oculta ? '<button class="history-control" type="button" data-history-hide="0">Mostrar de nuevo</button>' : ''}
+                       <button class="history-control primary" type="button" data-history-portrait="use">Usar como retrato actual</button>
+                       <button class="history-control danger" type="button" data-history-portrait="delete">${confirmar ? 'Confirmar: eliminar para siempre' : 'Eliminar imagen'}</button>
+                       ${confirmar ? '<button class="history-control" type="button" data-history-portrait="keep">No eliminar</button>' : ''}`;
+               })()}`;
+    }
 
     function historyFigure(item) {
         const figure = document.createElement('figure');
@@ -137,6 +183,8 @@
         historyCompare.setAttribute('aria-pressed', String(comparison));
         historyCompare.textContent = comparison ? 'Ver una imagen' : 'Comparar con la actual';
         $('#portraitHistoryCounter').textContent = `${historyIndex + 1} / ${historyItems.length}`;
+        if (historyConfirmDelete && historyItems[historyIndex]?.key !== historyConfirmDelete) historyConfirmDelete = '';
+        if (isAdmin && !historyEditing) renderHistoryOrderBar();
         $$('.history-thumb', historyThumbs).forEach((button, i) => {
             button.setAttribute('aria-pressed', String(i === historyIndex));
             if (i === historyIndex && scrollThumb) {
@@ -150,13 +198,16 @@
         const list = portraitHistory(c);
         if (!historyDialog || !list.length || historyDialog.open) return;
         historyCharacter = c.name || 'Personaje';
-        let previous = 0;
-        historyItems = list.map(item => ({src: resolveAssetSrc(item.url), current: !!item.current, label: item.current ? 'Actual' : `Anterior ${++previous}`}));
-        historyCurrent = historyItems.findIndex(item => item.current);
+        historyCharacterId = c.id;
+        historyItems = list.map(item => ({src: resolveAssetSrc(item.url), current: !!item.current, key: item.key || '', oculta: !!item.oculta, label: ''}));
+        historyOrdered = list.some(item => item.ordenDm);
+        historyEditing = false;
+        labelHistoryItems();
         historyComparing = false;
         historyFocus = trigger || document.activeElement;
         $('#portraitHistoryName').textContent = historyCharacter;
-        historyThumbs.innerHTML = historyItems.map((item,i) => `<button type="button" class="history-thumb" data-history-index="${i}" aria-pressed="false"><img src="${esc(item.src)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(item.label)}</span></button>`).join('');
+        renderHistoryThumbs();
+        renderHistoryOrderBar();
         historyLockedScroll = !document.body.classList.contains('modal-open');
         if (historyLockedScroll) setModalOpen(true);
         historyDialog.showModal();
@@ -167,6 +218,103 @@
     historyThumbs?.addEventListener('click', e => {
         const button = e.target.closest('[data-history-index]');
         if (button) renderHistorySelection(Number(button.dataset.historyIndex));
+    });
+    historyOrderBar?.addEventListener('click', async e => {
+        const portraitAction = e.target.closest('[data-history-portrait]')?.dataset.historyPortrait;
+        if (portraitAction && !historyEditing) {
+            const item = historyItems[historyIndex];
+            if (!item?.key || item.current) return;
+            if (portraitAction === 'keep') { historyConfirmDelete = ''; renderHistoryOrderBar(); return; }
+            // Eliminar pide un segundo clic: no se puede deshacer desde la web.
+            if (portraitAction === 'delete' && historyConfirmDelete !== item.key) { historyConfirmDelete = item.key; renderHistoryOrderBar(); return; }
+            const fd = new FormData();
+            fd.set('action', portraitAction === 'use' ? 'use_portrait' : 'delete_portrait');
+            fd.set('id', historyCharacterId);
+            fd.set('key', item.key);
+            e.target.disabled = true;
+            try {
+                const data = await postForm(fd);
+                showToast(data.message || 'Listo.');
+                // Recarga con el historial abierto para ver el retrato y la galería al día.
+                setTimeout(() => { location.href = `${location.pathname}?character=${encodeURIComponent(historyCharacterId)}&imagenes=1`; }, 600);
+            } catch (err) {
+                showToast(err.message, true);
+                historyConfirmDelete = '';
+                renderHistoryOrderBar();
+            }
+            return;
+        }
+        const hide = e.target.closest('[data-history-hide]')?.dataset.historyHide;
+        if (hide !== undefined && !historyEditing) {
+            const item = historyItems[historyIndex];
+            if (!item?.key || item.current) return;
+            const fd = new FormData();
+            fd.set('action', 'hide_portrait');
+            fd.set('id', historyCharacterId);
+            fd.set('key', item.key);
+            fd.set('hide', hide);
+            e.target.disabled = true;
+            try {
+                const data = await postForm(fd);
+                showToast(data.message || 'Listo.');
+                item.oculta = hide === '1';
+                const c = characters.find(x => x.id === historyCharacterId);
+                if (c) c.imageHistory = historyItems.map(i => ({url: i.src, current: i.current, key: i.key, oculta: i.oculta, ordenDm: historyOrdered}));
+                labelHistoryItems(); renderHistoryThumbs(); renderHistorySelection(historyIndex);
+                // El botón del expediente muestra la cuenta de imágenes visibles.
+                document.querySelectorAll(`[data-image-history="${CSS.escape(historyCharacterId)}"]`).forEach(b => { if (c) b.outerHTML = portraitHistoryButton(c, b.className); });
+            } catch (err) {
+                showToast(err.message, true);
+                e.target.disabled = false;
+            }
+            return;
+        }
+        const move = e.target.closest('[data-history-move]')?.dataset.historyMove;
+        const action = e.target.closest('[data-history-order]')?.dataset.historyOrder;
+        if (move && historyEditing) {
+            const from = historyIndex;
+            const to = move === 'first' ? 0 : Math.max(0, Math.min(historyItems.length - 1, from + Number(move)));
+            if (to === from) return;
+            const [item] = historyItems.splice(from, 1);
+            historyItems.splice(to, 0, item);
+            labelHistoryItems(); renderHistoryThumbs(); renderHistorySelection(to);
+            return;
+        }
+        if (action === 'edit') {
+            historySaved = historyItems.slice();
+            historyEditing = true;
+            // Al empezar a ordenar desde el orden automático, se propone de la más vieja a la actual.
+            if (!historyOrdered) historyItems.reverse();
+            labelHistoryItems(); renderHistoryThumbs(); renderHistoryOrderBar(); renderHistorySelection(0);
+        } else if (action === 'cancel') {
+            historyItems = historySaved.slice(); historyEditing = false;
+            labelHistoryItems(); renderHistoryThumbs(); renderHistoryOrderBar(); renderHistorySelection(Math.max(0, historyCurrent));
+        } else if (action === 'save' || action === 'reset') {
+            const fd = new FormData();
+            fd.set('action', 'save_portrait_order');
+            fd.set('id', historyCharacterId);
+            fd.set('keys', JSON.stringify(action === 'save' ? historyItems.map(item => item.key).filter(Boolean) : []));
+            e.target.disabled = true;
+            try {
+                const data = await postForm(fd);
+                showToast(data.message || 'Orden guardado.');
+                const c = characters.find(x => x.id === historyCharacterId);
+                if (action === 'save') {
+                    historyOrdered = true;
+                    if (c) c.imageHistory = historyItems.map((item, i) => ({url: item.src, current: item.current, key: item.key, oculta: item.oculta, puesto: i + 1, ordenDm: true}));
+                } else {
+                    historyOrdered = false;
+                    // Orden automático: la actual primero y luego las demás de la más nueva a la más vieja.
+                    historyItems.sort((a, b) => (b.current - a.current));
+                    if (c) c.imageHistory = historyItems.map(item => ({url: item.src, current: item.current, key: item.key, oculta: item.oculta}));
+                }
+                historyEditing = false;
+                labelHistoryItems(); renderHistoryThumbs(); renderHistoryOrderBar(); renderHistorySelection(Math.max(0, historyCurrent));
+            } catch (err) {
+                showToast(err.message, true);
+                e.target.disabled = false;
+            }
+        }
     });
     historyPrev?.addEventListener('click', () => renderHistorySelection(historyIndex - 1));
     historyNext?.addEventListener('click', () => renderHistorySelection(historyIndex + 1));
@@ -389,7 +537,8 @@
 
     function characterCard(c) {
         const subtitleBase = [c.race, c.class].filter(Boolean).join(' · ') || 'Expediente sin clasificar';
-        const subtitle = c.category === 'NPC' ? `NPC · ${subtitleBase}` : subtitleBase;
+        const npcBase = [c.race, c.class].filter(x => !isUnknownValue(x)).join(' · ');
+        const subtitle = c.category === 'NPC' ? (npcBase ? `NPC · ${npcBase}` : 'NPC') : subtitleBase;
         const inactiveClass = isActiveCharacter(c) ? '' : ' is-inactive';
         return `
             <article class="character-card${inactiveClass}" tabindex="0" role="button" data-character-id="${esc(c.id)}" aria-label="Abrir expediente de ${esc(c.name)}">
@@ -516,13 +665,60 @@
         if (!open) root.classList.remove('keep-gutter');
     }
 
+    // Proporción del retrato (ancho/alto) para que la columna se adapte a la imagen.
+    function folioRatioStyle(c) {
+        const r = Number(c?.portraitRatio);
+        return r > 0 && r < 5 ? ` style="--retrato:${r.toFixed(3)}"` : '';
+    }
+    // Expediente de NPC: solo lo que se sepa. Los NPC no usan Banca ni inventario
+    // (Cal, 29-10-2026), así que su folio no muestra esos botones ni casillas vacías.
+    function npcFolioHtml(c) {
+        const v = value => isUnknownValue(value) ? '' : String(value).trim();
+        const raceLine = [v(c.race), v(c.raceType)].filter(Boolean).join(' · ');
+        const classLine = [v(c.class), v(c.level) ? `Nivel ${v(c.level)}` : ''].filter(Boolean).join(' · ');
+        const subtitle = [raceLine, classLine].filter(Boolean).join(' — ');
+        const linked = v(c.player) && normalize(c.player) !== 'npc' ? c.player : '';
+        const info = [
+            infoBox('Sexo', v(c.sex)), infoBox('Edad', v(c.age)), infoBox('Altura', v(c.height) ? `${v(c.height)} m` : ''),
+            infoBox('Raza', v(c.race)), infoBox('Tipo de raza', v(c.raceType)), infoBox('Clase', v(c.class)), infoBox('Dotes', v(c.feats))
+        ].join('');
+        const stats = ['str','dex','con','int','wis','cha'].some(k => v(c[k]));
+        const text = c.biography || c.description;
+        return `
+            <div class="folio-grid folio-npc"${folioRatioStyle(c)}>
+                <div class="folio-art${isActiveCharacter(c) ? '' : ' is-inactive'}">${imageHtml(c, '', true)}${portraitDownloadLink(c)}</div>
+                <div class="folio-content">
+                    <p class="folio-kicker">Expediente de NPC${linked ? ` · ligado a ${esc(linked)}` : ''}</p>
+                    <h2 class="folio-name" id="characterModalName">${esc(c.name)}</h2>
+                    ${subtitle ? `<p class="folio-subtitle">${esc(subtitle)}</p>` : ''}
+                    ${portraitHistoryButton(c, 'folio-action')}
+                    <div class="status-line">
+                        <span class="wax-label">NPC</span>
+                        ${c.state && c.state !== 'Activo' ? `<span class="wax-label state">${esc(c.state)}</span>` : ''}
+                        ${v(c.threat) ? `<span class="wax-label">Amenaza · ${esc(c.threat)}</span>` : ''}
+                    </div>
+                    ${info ? `<div class="info-grid">${info}</div>` : ''}
+                    ${stats ? `<h3 class="section-title">Características</h3>
+                    <div class="stats-grid">
+                        ${statBox('FUE', v(c.str))}${statBox('DES', v(c.dex))}${statBox('CON', v(c.con))}
+                        ${statBox('INT', v(c.int))}${statBox('SAB', v(c.wis))}${statBox('CAR', v(c.cha))}
+                    </div>` : ''}
+                    ${text ? `<h3 class="section-title">Notas del expediente</h3><div class="folio-text">${esc(text)}</div>` : '<p class="folio-npc-empty">El gremio aún no ha anotado nada sobre este NPC.</p>'}
+                    <div class="folio-actions">
+                        <a class="folio-action" href="relaciones.php?character=${encodeURIComponent(c.id)}">⌁ Relaciones</a>
+                        ${c.hasSheet ? `<a class="folio-action" href="hoja.php?id=${encodeURIComponent(c.id)}">📜 Hoja</a>` : ''}
+                    </div>
+                    ${c.updated ? `<p class="folio-footer">Última anotación: ${esc(c.updated)}</p>` : ''}
+                </div>
+            </div>`;
+    }
     function openCharacter(c) {
         if (!characterModal || !characterModalContent || !c) return;
         const raceLine = [c.race, c.raceType].filter(Boolean).join(' · ');
         const classLine = [c.class, c.level ? `Nivel ${c.level}` : ''].filter(Boolean).join(' · ');
         const text = c.biography || c.description;
-        characterModalContent.innerHTML = `
-            <div class="folio-grid">
+        characterModalContent.innerHTML = c.category === 'NPC' ? npcFolioHtml(c) : `
+            <div class="folio-grid"${folioRatioStyle(c)}>
                 <div class="folio-art${isActiveCharacter(c) ? '' : ' is-inactive'}">${imageHtml(c, '', true)}${portraitDownloadLink(c)}</div>
                 <div class="folio-content">
                     <p class="folio-kicker">Archivo de ${esc(c.player || 'miembro desconocido')}</p>
@@ -576,7 +772,9 @@
                 if (isAdmin) { closeCharacter(); openCharacterAdminForm(c, {volverAlFolio: true}); }
                 else proposeFile(c);
             };
-            $('.stats-grid', characterModalContent).after(box);
+            const anchor = $('.stats-grid', characterModalContent);
+            if (anchor) anchor.after(box);
+            else $('.folio-actions', characterModalContent)?.before(box);
         }
         // Si el retrato aún no ha llegado, al cargar no debe agrandar el folio
         // (movía "Ir a su Banca" bajo el cursor y sacaba una barra de scroll).
@@ -1066,6 +1264,7 @@
     }
 
     function isIncompleteCharacter(c) {
+        if (c?.category === 'NPC') return false; // a un NPC no le falta nada: sus datos son opcionales
         return !adminCompleteness(c).complete;
     }
 
@@ -1092,10 +1291,12 @@
                         ${c.category === 'NPC' ? '<span class="admin-status-chip npc">NPC</span>' : ''}
                         <span class="admin-status-chip ${adminStatusClass(status)}">${esc(status)}</span>
                     </div>
-                    <p>${esc(c.player || 'Sin jugador')} · ${esc(c.race || 'Sin raza')} · ${esc(c.class || 'Sin clase')}</p>
+                    <p>${c.category === 'NPC'
+                        ? esc([normalize(c.player) === 'npc' || !c.player ? 'NPC del gremio' : `Ligado a ${c.player}`, ...[c.race, c.class].filter(x => !isUnknownValue(x))].join(' · '))
+                        : `${esc(c.player || 'Sin jugador')} · ${esc(c.race || 'Sin raza')} · ${esc(c.class || 'Sin clase')}`}</p>
                     <div class="admin-row-notes">
                         ${missingImage ? '<span class="admin-warning-chip">Sin imagen</span>' : ''}
-                        ${!completeness.complete ? `<span class="admin-warning-chip">Datos ${completeness.known}/${completeness.total}</span>` : '<span class="admin-ok-chip">Ficha base completa</span>'}
+                        ${c.category === 'NPC' ? '<span class="admin-ok-chip">NPC · datos opcionales</span>' : !completeness.complete ? `<span class="admin-warning-chip">Datos ${completeness.known}/${completeness.total}</span>` : '<span class="admin-ok-chip">Ficha base completa</span>'}
                     </div>
                 </div>
                 <div class="admin-row-actions">
@@ -1363,7 +1564,7 @@
                         return values.map(v => `<option value="${esc(v)}" ${model.threat === v ? 'selected' : ''}>${esc(v)}${!ADMIN_THREAT_LEVELS.includes(v) ? ' · valor anterior' : ''}</option>`).join('');
                     })()}</select></div>
                     <div class="form-field"><label>Estado</label><select name="state">${states.map(v => `<option value="${esc(v)}" ${model.state === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
-                    <div class="form-field"><label>Tipo de expediente</label><select name="category"><option value="Personaje" ${model.category !== 'NPC' ? 'selected' : ''}>Personaje</option><option value="NPC" ${model.category === 'NPC' ? 'selected' : ''}>NPC</option></select><span class="help-text">Puedes cambiar un expediente existente, como Lustia, de Personaje a NPC sin perder sus datos.</span></div>
+                    <div class="form-field"><label>Tipo de expediente</label><select name="category"><option value="Personaje" ${model.category !== 'NPC' ? 'selected' : ''}>Personaje</option><option value="NPC" ${model.category === 'NPC' ? 'selected' : ''}>NPC</option></select><span class="help-text">Puedes cambiar un expediente existente, como Lustia, de Personaje a NPC sin perder sus datos. En un NPC todos los datos son opcionales: lo que quede vacío o en «?» no se muestra en su expediente.</span></div>
                 </div>
                 <div class="form-grid three">
                     ${field('FUE', 'str', model.str, 'number')}${field('DES', 'dex', model.dex, 'number')}${field('CON', 'con', model.con, 'number')}
@@ -1496,6 +1697,71 @@
     }
 
     $('#newCharacter')?.addEventListener('click', () => openCharacterAdminForm(null));
+
+    // NPC rápido: nombre e imagen (y, si se quiere, una línea y a quién está ligado).
+    // Usa el mismo guardado que el formulario completo; lo demás se puede añadir después.
+    function npcQuickForm() {
+        const npcGroup = players.find(p => ['npc','npcs'].includes(normalize(p.name)));
+        const special = ['npc','npcs','muertos','personajes fuera'];
+        const options = players.filter(p => p.active && !special.includes(normalize(p.name)))
+            .map(p => `<option value="${esc(p.id)}">NPC de ${esc(p.name)}</option>`).join('');
+        return `
+            <h2 id="adminModalTitle">Nuevo NPC</h2>
+            <p>Basta con el nombre y la imagen. Los demás datos son opcionales y se pueden añadir después con «Editar expediente».</p>
+            <form class="admin-form npc-quick-form" id="npcQuickForm" enctype="multipart/form-data">
+                <div class="admin-edit-summary">
+                    <div class="admin-portrait-preview" id="adminPortraitPreview"><span>Sin imagen</span></div>
+                    <div>
+                        <strong>Imagen del NPC</strong>
+                        <p>Selecciona o arrastra un JPG, PNG o WebP (máximo 12 MB).</p>
+                    </div>
+                </div>
+                <label class="portrait-upload-zone" id="portraitUploadZone" for="adminPortraitFile">
+                    <input id="adminPortraitFile" name="portraitFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                    <span class="portrait-upload-icon">✦</span>
+                    <strong id="portraitUploadTitle">Seleccionar imagen</strong>
+                    <span id="portraitUploadText">Haz clic aquí o arrastra la imagen.</span>
+                </label>
+                <div class="form-grid">
+                    <div class="form-field"><label>Nombre</label><input name="name" required maxlength="150" autocomplete="off"></div>
+                    <div class="form-field"><label>Ligado a</label><select name="playerId" ${npcGroup ? '' : 'required'}>
+                        ${npcGroup ? `<option value="${esc(npcGroup.id)}">Nadie (NPC del gremio)</option>` : '<option value="">Elige un jugador…</option>'}
+                        ${options}
+                    </select></div>
+                </div>
+                <div class="form-field"><label>Una línea sobre el NPC (opcional)</label><input name="description" maxlength="255" placeholder="Tabernero de La Bandera Rota, debe favores a Jack…"></div>
+                <input type="hidden" name="category" value="NPC">
+                <input type="hidden" name="state" value="Activo">
+                <input type="hidden" name="class" value="">
+                <input type="hidden" name="threat" value="">
+                <div class="form-actions"><button type="button" class="ink-button subtle" data-modal-cancel>Cancelar</button><button class="ink-button" type="submit">Crear NPC</button></div>
+            </form>`;
+    }
+    function openNpcQuickForm() {
+        openAdminModal(npcQuickForm());
+        $('[data-modal-cancel]')?.addEventListener('click', closeAdminModal);
+        bindPortraitUpload();
+        $('#npcQuickForm')?.addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const form = ev.currentTarget;
+            const submit = $('button[type="submit"]', form);
+            const fd = new FormData(form);
+            fd.set('action', 'save_character');
+            fd.set('shortName', String(fd.get('name') || '').trim());
+            if (submit) { submit.disabled = true; submit.textContent = 'Creando…'; }
+            try {
+                const data = await postForm(fd);
+                saveAdminFilterState();
+                showToast(data.message || 'NPC creado.');
+                sessionStorage.setItem('guildReturnView', 'admin');
+                location.reload();
+            } catch (err) {
+                showToast(err.message, true);
+                if (submit) { submit.disabled = false; submit.textContent = 'Crear NPC'; }
+            }
+        });
+    }
+    $('#newNpc')?.addEventListener('click', openNpcQuickForm);
 
     $('#adminCharacterList')?.addEventListener('click', e => {
         const view = e.target.closest('[data-view-character]');

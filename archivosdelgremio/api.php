@@ -368,6 +368,56 @@ try {
         ]);
     }
 
+    // Orden del historial de retratos (de la original a la más nueva). Solo el DM;
+    // se guarda en admin/data/archivos/orden-retratos.json, sin tocar la base de datos.
+    if ($action === 'save_portrait_order') {
+        $id = strv($data, 'id', 100);
+        if ($id === '') throw new RuntimeException('Personaje no válido.');
+        $keys = $data['keys'] ?? [];
+        if (is_string($keys)) $keys = json_decode($keys, true);
+        if (!is_array($keys)) throw new RuntimeException('Orden no válido.');
+        $db = db();
+        try { $id = favor_personaje_resolver($db, $id); } finally { $db->close(); }
+        require_once dirname(__DIR__) . '/includes/historial-imagenes.php';
+        favor_historial_orden_guardar($id, $keys);
+        respond(true, ['message' => $keys ? 'Orden de retratos guardado.' : 'Se volvió al orden automático.']);
+    }
+
+    // Quitar del historial una imagen subida por error (o volver a mostrarla). No borra
+    // archivos ni versiones: solo se apunta en admin/data/archivos/ocultas-retratos.json.
+    if ($action === 'hide_portrait') {
+        $id = strv($data, 'id', 100);
+        $key = strv($data, 'key', 64);
+        if ($id === '' || $key === '') throw new RuntimeException('Imagen no válida.');
+        $hide = strv($data, 'hide', 5) !== '0';
+        $db = db();
+        try { $id = favor_personaje_resolver($db, $id); } finally { $db->close(); }
+        require_once dirname(__DIR__) . '/includes/historial-imagenes.php';
+        favor_historial_ocultar($id, $key, $hide);
+        respond(true, ['message' => $hide ? 'Imagen quitada del historial. Puedes mostrarla de nuevo cuando quieras.' : 'La imagen vuelve a verse en el historial.']);
+    }
+
+    // Elegir qué imagen del historial se muestra, o eliminar una subida por error.
+    if ($action === 'use_portrait' || $action === 'delete_portrait') {
+        $id = strv($data, 'id', 100);
+        $key = strv($data, 'key', 64);
+        if ($id === '' || $key === '') throw new RuntimeException('Imagen no válida.');
+        require_once dirname(__DIR__) . '/includes/historial-imagenes.php';
+        $db = db();
+        try {
+            $id = favor_personaje_resolver($db, $id);
+            if (!favor_versiones_disponibles($db)) throw new RuntimeException('El historial de retratos necesita la migración 006.');
+            if ($action === 'use_portrait') {
+                favor_historial_usar($db, $id, $key, (string)($admin['username'] ?? 'admin'));
+                $message = 'Listo: esa imagen es ahora el retrato del personaje.';
+            } else {
+                favor_historial_eliminar($db, $id, $key);
+                $message = 'Imagen eliminada del historial.';
+            }
+        } finally { $db->close(); }
+        respond(true, ['message' => $message]);
+    }
+
     if ($action === 'remove_character_profile') {
         $id = strv($data, 'id', 100);
         if ($id === '') throw new RuntimeException('Personaje no válido.');
