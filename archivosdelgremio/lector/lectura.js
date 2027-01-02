@@ -1,4 +1,4 @@
-import {groups,labels,long,identify,lines} from './campos.js';
+import {groups,labels,long,identify,lines} from './campos.js?v=2';
 const $=id=>document.getElementById(id), form=$('uploadForm'),input=$('fileInput'),drop=$('drop');
 const base=new URL('.',import.meta.url).href;
 let documentPDF,page=1,serial=0,renderId=0,worker=null,dirty=new Set(), busy=false;

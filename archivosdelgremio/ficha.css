@@ -275,3 +275,20 @@ details.fx-more .inner{padding:0 14px 14px}
  #reader .front:has(+[hidden]) p{display:none}
  #reader .front:has(+[hidden]) h1{font-size:1.5rem}
 }
+/* Lectura por contexto (importar-ficha.php) y sus secciones en hoja.php */
+.fx-ctx-field>summary .fx-muted{font-family:"EB Garamond",Georgia,serif;font-weight:400}
+.fx-ctx-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:12px;align-items:start;padding:10px 12px;margin-top:8px;border-radius:10px;background:rgba(255,248,226,.45);border:1px solid var(--line)}
+.fx-ctx-row.conf-baja{background:#f6e6bd;border-color:#c49a4c;border-left:4px solid #b07a2a}
+.fx-ctx-row .txt{min-width:0}
+.fx-ctx-row .txt b{display:block;font-family:Cinzel,Georgia,serif;font-size:.95rem}
+.fx-ctx-row .txt .fx-text{max-height:9.5em;overflow:auto}
+.fx-ctx-row .txt details>summary{cursor:pointer;color:var(--ink)}
+.fx-ctx-row .why{display:block;margin-top:4px;color:var(--ink-soft);font-style:italic;font-size:.88rem}
+.fx-ctx-row .dest .fx-select{font-size:.92rem}
+.fx-pares{width:100%;border-collapse:collapse}
+.fx-pares td{padding:6px 8px;border-bottom:1px dashed var(--line)}
+.fx-pares td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.fx-fold{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.fx-fold>summary{cursor:pointer;font-weight:600}
+.fx-fold .fx-text{margin-top:6px}
+@media(max-width:700px){.fx-ctx-row{grid-template-columns:1fr}}

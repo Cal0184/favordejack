@@ -75,6 +75,14 @@ $block = static function (string $title, ?string $text, string $icon = '✦'): s
     $text = trim((string)$text);
     return $text === '' ? '' : '<section class="fx-card"><div class="fx-head"><span class="ico" aria-hidden="true">' . $icon . '</span><h2>' . h($title) . '</h2></div><div class="fx-text">' . h($text) . '</div></section>';
 };
+// Lectura por contexto (fichas importadas desde 2027-01): trozos de texto libre ya clasificados.
+$lect = is_array($s['lectura'] ?? null) ? $s['lectura'] : [];
+$deTipo = static function (string $tipo) use ($lect): array {
+    return array_values(array_filter($lect, static fn($b) => is_array($b) && ($b['tipo'] ?? '') === $tipo));
+};
+$bloquesTexto = static function (array $list): string {
+    return trim(implode("\n\n", array_map(static fn($b) => (($b['titulo'] ?? '') !== '' ? $b['titulo'] . ":\n" : '') . (string)($b['texto'] ?? ''), $list)));
+};
 $base = favor_base_path();
 $mod = static fn(?int $v): string => $v === null ? '' : (($m = intdiv($v - 10 + 20, 2) - 10) >= 0 ? '+' . $m : (string)$m);
 ?>
@@ -161,7 +169,25 @@ $mod = static fn(?int $v): string => $v === null ? '' : (($m = intdiv($v - 10 + 
             <?php $info = array_filter([($c['clase'] ?? '') !== '' ? 'Clase: ' . $c['clase'] : '', ($c['aptitud'] ?? '') !== '' ? 'Aptitud: ' . $c['aptitud'] : '', ($c['cd'] ?? '') !== '' ? 'CD: ' . $c['cd'] : '', ($c['ataque'] ?? '') !== '' ? 'Ataque: ' . $c['ataque'] : '']); ?>
             <?php if ($info): ?><div class="fx-pills" style="margin:0 0 12px"><?php foreach ($info as $i): ?><span class="fx-pill gold"><?= h($i) ?></span><?php endforeach; ?></div><?php endif; ?>
             <?php if (!empty($c['lista'])): ?><div class="fx-chips"><?php foreach ($c['lista'] as $sp): ?><span class="fx-chip"><?= h($sp) ?></span><?php endforeach; ?></div><?php endif; ?>
+            <?php foreach ((array)($c['detalle'] ?? []) as $d): ?>
+                <details class="fx-fold"><summary><?= h($d['nombre'] ?? '') ?><?= ($d['seccion'] ?? '') !== '' ? ' · ' . h($d['seccion']) : '' ?></summary><div class="fx-text"><?= h($d['texto'] ?? '') ?></div></details>
+            <?php endforeach; ?>
         </section>
+    <?php endif; ?>
+    <?php if ($pg = $deTipo('vida_temporal')): ?>
+        <section class="fx-card"><div class="fx-head"><span class="ico" aria-hidden="true">♥</span><h2>PG temporales por conjuro o rasgo</h2></div>
+            <table class="fx-pares">
+                <?php foreach ($pg as $b): foreach (ficha_ctx_pares((($b['titulo'] ?? '') !== '' ? $b['titulo'] . ': ' : '') . (string)($b['texto'] ?? '')) as $par): ?>
+                    <tr><td><?= h($par['nombre']) ?></td><td><?= h($par['valor']) ?></td></tr>
+                <?php endforeach; endforeach; ?>
+            </table>
+        </section>
+    <?php endif; ?>
+    <?php if ($lect): ?>
+        <div class="fx-cols">
+            <?= $block('Bonificadores y pericias', $bloquesTexto($deTipo('bonificador')), '✚') ?>
+            <?= $block('Recursos con usos', $bloquesTexto($deTipo('recurso')), '⌛') ?>
+        </div>
     <?php endif; ?>
 
     <div class="fx-cols">
@@ -171,16 +197,47 @@ $mod = static fn(?int $v): string => $v === null ? '' : (($m = intdiv($v - 10 + 
         <?= $block('Defectos', $s['defectos'] ?? '', '☠') ?>
     </div>
     <div style="height:18px"></div>
+    <?php if (!$lect): ?>
     <?= $block('Rasgos y atributos', $s['rasgos'] ?? '', '✦') ?>
     <?= $block('Rasgos y atributos adicionales', $s['rasgosAdicionales'] ?? '', '✧') ?>
+    <?php elseif ($rasgos = $deTipo('rasgo')): ?>
+        <section class="fx-card"><div class="fx-head"><span class="ico" aria-hidden="true">✦</span><h2>Rasgos y habilidades</h2></div>
+            <?php foreach ($rasgos as $b): ?>
+                <?php if (($b['titulo'] ?? '') !== ''): ?>
+                    <details class="fx-fold" open><summary><?= h($b['titulo']) ?></summary><div class="fx-text"><?= h($b['texto'] ?? '') ?></div></details>
+                <?php else: ?>
+                    <div class="fx-fold fx-text"><?= h($b['texto'] ?? '') ?></div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
     <?= $block('Otras competencias e idiomas', $s['competenciasIdiomas'] ?? '', '✎') ?>
     <?php if (!empty($s['aspecto'])): ?>
         <section class="fx-card"><div class="fx-head"><span class="ico" aria-hidden="true">◐</span><h2>Aspecto</h2></div><div class="fx-grid">
             <?php foreach ($s['aspecto'] as $k => $v): ?><div class="fx-box"><b><?= h($k) ?></b><span style="font-size:1rem"><?= h($v) ?></span></div><?php endforeach; ?>
         </div></section>
     <?php endif; ?>
+    <?php if (!$lect): ?>
     <?= $block('Aliados y organizaciones', $s['aliados'] ?? '', '⚑') ?>
+    <?php else: ?>
+        <?= $block('Marcas y cicatrices', $bloquesTexto($deTipo('apariencia')), '◐') ?>
+        <?= $block('Notas del jugador', $bloquesTexto($deTipo('nota')), '✎') ?>
+        <?php $links = []; foreach ($deTipo('enlace') as $b) { preg_match_all('~https://[^\s<>"\']+~u', (string)($b['texto'] ?? ''), $m); array_push($links, ...$m[0]); } ?>
+        <?php if ($links): ?>
+            <section class="fx-card"><div class="fx-head"><span class="ico" aria-hidden="true">🔗</span><h2>Enlaces</h2></div>
+                <ul class="fx-list"><?php foreach (array_unique($links) as $u): ?><li><a href="<?= h($u) ?>" target="_blank" rel="noopener noreferrer nofollow"><?= h($u) ?></a></li><?php endforeach; ?></ul>
+            </section>
+        <?php endif; ?>
+    <?php endif; ?>
     <?= $block('Historia del personaje', $p['Biografia'] ?? '', '📜') ?>
+    <?php if ($lect): $orig = []; foreach ($lect as $b) if (is_array($b)) $orig[(string)($b['casilla'] ?? '')][] = $b; ?>
+        <section class="fx-card"><div class="fx-head"><span class="ico" aria-hidden="true">❦</span><h2>Texto original de cada casilla</h2></div>
+            <p class="fx-muted">Así estaba escrito en la ficha, antes de ordenarlo por contexto.</p>
+            <?php foreach ($orig as $casilla => $list): ?>
+                <details class="fx-fold"><summary><?= h($casilla) ?></summary><div class="fx-text"><?= h($bloquesTexto($list)) ?></div></details>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
     <p class="fx-foot">Ficha importada el <?= h(substr((string)$row['Importado'], 0, 16)) ?> (UTC)<?= $row['ImportadoPor'] ? ' por ' . h($row['ImportadoPor']) : '' ?>.</p>
 <?php endif; ?>
 </main>

@@ -581,9 +581,11 @@ function ficha_item_category(string $name): string
 /**
  * Convierte los campos crudos en una ficha normalizada.
  * 'profile' = columnas de PersonajePerfil, 'items' = objetos para Inventario,
- * 'coins' = monedas, 'sheet' = todo lo demás para la pestaña "Hoja".
+ * 'coins' = monedas, 'sheet' = todo lo demás para la pestaña "Hoja",
+ * 'blocks' = lectura por contexto de las casillas libres (ver ficha-contexto.php).
+ * $reglas = correcciones recordadas del personaje; $forzar = tipos elegidos en la vista previa.
  */
-function ficha_interpret(array $f): array
+function ficha_interpret(array $f, array $reglas = [], array $forzar = []): array
 {
     $g = static fn(string $k): string => trim((string)($f[$k] ?? ''));
     if ($g('CharacterName') === '' && $g('ClassLevel') === '' && $g('STRscore') === '') {
@@ -596,6 +598,12 @@ function ficha_interpret(array $f): array
         $abilities[$col] = ficha_int($g($code . 'score'), 1, 30);
     }
 
+    // Lectura por contexto: cada trozo de texto libre va adonde corresponde por lo que dice,
+    // no por la casilla donde el jugador lo escribió.
+    $blocks = ficha_ctx_leer($f, $reglas, $forzar);
+    $hasBackstory = false;
+    foreach (['Backstory', 'Backstory 1', 'Backstory 2', 'Backstory 3'] as $k) if ($g($k) !== '') $hasBackstory = true;
+
     $profile = [
         'NombreCompleto' => mb_substr($g('CharacterName'), 0, 150, 'UTF-8'),
         'Raza' => mb_substr($g('Race'), 0, 100, 'UTF-8'),
@@ -603,7 +611,8 @@ function ficha_interpret(array $f): array
         'Nivel' => $classLevel['level'],
         'Edad' => mb_substr($g('Age'), 0, 50, 'UTF-8'),
         'Altura' => ficha_height_m($g('Height')),
-        'Biografia' => trim($g('Backstory') . "\n\n" . $g('Backstory 1') . "\n" . $g('Backstory 2') . "\n" . $g('Backstory 3')),
+        // Solo lo que se lee como historia (antes se copiaba la casilla entera, conjuros incluidos).
+        'Biografia' => $hasBackstory ? ficha_ctx_texto($blocks, 'historia') : '',
     ] + $abilities;
     $profile['Biografia'] = trim(preg_replace("~\n{3,}~", "\n\n", $profile['Biografia']) ?? '');
 
@@ -626,15 +635,12 @@ function ficha_interpret(array $f): array
     if ($g('shieldyes') !== '') {
         $items[] = ['name' => 'Escudo', 'quantity' => 1, 'category' => 'Arma / Armadura', 'equipped' => true, 'description' => '', 'source' => 'Armadura', 'kind' => 'item'];
     }
+    // Objetos: los trozos leídos como objeto u objeto equipado, estén en la casilla que estén
+    // (Equipo, Tesoro, Rasgos adicionales…).
     $detectedSpells = [];
-    foreach (['Equipo' => $g('Equipment'), 'Tesoro' => trim($g('Treasure') . "\n" . $g('Treasure 2'))] as $source => $text) {
-        foreach (ficha_split_items($text) as $it) {
-            if ($it['kind'] === 'spell') $detectedSpells[] = $it['name'];
-            $category = ficha_item_category($it['name']);
-            if ($it['kind'] === 'spell') $category = 'Objeto mágico';
-            elseif ($source === 'Tesoro' && $category === 'Utilidad') $category = 'Vanidad';
-            $items[] = $it + ['category' => $category, 'equipped' => false, 'description' => '', 'source' => $source];
-        }
+    foreach (ficha_ctx_objetos($blocks) as $it) {
+        if ($it['kind'] === 'spell') $detectedSpells[] = $it['name'];
+        $items[] = $it;
     }
     // Quita duplicados por nombre dentro de la misma ficha (sumando cantidades).
     $unique = [];
@@ -681,10 +687,8 @@ function ficha_interpret(array $f): array
         if ($g('Attack' . $i) === '') continue;
         $attacks[] = ['name' => $g('Attack' . $i), 'bonus' => $g('AtkBonus' . $i), 'damage' => $g('Damage' . $i)];
     }
-    $spells = [];
-    foreach ($f as $k => $v) {
-        if (preg_match('~^Spells? ?\d+$~', (string)$k) && trim((string)$v) !== '') $spells[] = trim((string)$v);
-    }
+    $ctxSpells = ficha_ctx_conjuros($blocks);
+    $spells = $ctxSpells['lista'];
 
     $sheet = array_filter([
         'claseNivel' => $g('ClassLevel'),
@@ -698,7 +702,8 @@ function ficha_interpret(array $f): array
         'velocidad' => $g('Speed'),
         'pgMax' => $g('HPMax'),
         'pgActuales' => $g('CurrentHP'),
-        'pgTemporales' => $g('TempHP'),
+        // La casilla de PG temporales solo es un número si el jugador la usa para eso.
+        'pgTemporales' => ficha_ctx_es_numero($g('TempHP')) ? $g('TempHP') : '',
         'dadosGolpe' => $g('HitDiceTotal') !== '' ? $g('HitDiceTotal') : $g('Text1'),
         'competencia' => ficha_signed($g('ProfBonus')),
         'percepcionPasiva' => $g('PWP'),
@@ -718,7 +723,10 @@ function ficha_interpret(array $f): array
         'conjuros' => array_filter([
             'clase' => $g('SpellClass'), 'aptitud' => $g('SpellAbility'), 'cd' => $g('SpellSaveDC'), 'ataque' => $g('SAB'),
             'lista' => array_values(array_unique(array_merge($spells, $detectedSpells))),
+            'detalle' => $ctxSpells['detalle'],
         ]),
+        'lectura' => ficha_ctx_para_hoja($blocks),
+        'lecturaReglas' => ficha_ctx_reglas($blocks, $reglas),
     ], static fn($v) => $v !== '' && $v !== [] && $v !== null);
 
     return [
@@ -728,6 +736,7 @@ function ficha_interpret(array $f): array
         'items' => array_values($unique),
         'coins' => $coins,
         'sheet' => $sheet,
+        'blocks' => $blocks,
     ];
 }
 
@@ -737,3 +746,5 @@ function ficha_signed(string $value): string
     if ($value === '' || !preg_match('~^[+-]?\d+$~', $value)) return $value;
     return ((int)$value > 0 ? '+' : '') . (int)$value;
 }
+
+require_once __DIR__ . '/ficha-contexto.php';

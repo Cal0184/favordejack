@@ -59,6 +59,8 @@ jobs:
         run: php herramientas/pruebas/fusion.php
       - name: Límite de 5 personajes también al importar ficha
         run: php herramientas/pruebas/limite-personajes.php
+      - name: Lectura por contexto de fichas (casillas usadas para otra cosa)
+        run: php herramientas/pruebas/lectura-contexto.php
       - name: Errores de PHP durante las pruebas
         if: always()
         run: |

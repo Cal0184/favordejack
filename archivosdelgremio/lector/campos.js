@@ -9,7 +9,8 @@ export const groups = {
  'Habilidades':{Acrobatics:'Acrobacias',Athletics:'Atletismo',Arcana:'Conocimiento arcano',Deception:'Engaño',History:'Historia',Performance:'Interpretación',Intimidation:'Intimidación',Investigation:'Investigación',SleightofHand:'Juego de manos',Medicine:'Medicina',Nature:'Naturaleza',Perception:'Percepción',Insight:'Perspicacia',Persuasion:'Persuasión',Religion:'Religión',Stealth:'Sigilo',Survival:'Supervivencia',AnHan:'Trato con animales'}
 };
 export const labels=Object.assign({},...Object.values(groups));
-export const long=new Set([...Object.keys(groups['Historia y rasgos']),'Equipment','Treasure']);
+// PG temporales también es de varias líneas: hay quien apunta ahí lo que da cada conjuro de vida temporal.
+export const long=new Set([...Object.keys(groups['Historia y rasgos']),'Equipment','Treasure','TempHP']);
 const other={
  CharacterName:'nombre|nombre de personaje|character name|personaje|name',ClassLevel:'clase|class|class & level|class and level|class level|clase / nivel|clase nivel',Level:'nivel|level|lvl|nv',
  PlayerName:'nombre del jugador|nombre de jugador|player name|player',Race:'especie|raza|species|race|linaje',Alignment:'alignment',Background:'background',

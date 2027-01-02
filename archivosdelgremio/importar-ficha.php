@@ -95,6 +95,8 @@ try {
             if ($selectedId === '' || !in_array($selectedId, array_column($characters, 'ID'), true)) $selectedId = (string)($_POST['character'] ?? '');
             if ($selectedId === '' || !in_array($selectedId, array_column($characters, 'ID'), true)) $selectedId = (string)$guess;
             $target = $selectedId !== '' || $characters ? 'existing' : 'new';
+            // Con el personaje ya elegido, se vuelve a leer recordando lo que se corrigió la última vez.
+            if ($selectedId !== '') $parsed = ficha_interpret(array_replace(FichaPdfReader::fields($bytes, (bool)$review), $review), ficha_ctx_reglas_previas($db, $selectedId));
             $step = 'preview';
         } elseif ($action === 'preview' || $action === 'apply') {
             $token = (string)($_POST['token'] ?? '');
@@ -103,10 +105,15 @@ try {
                 throw new RuntimeException('La subida caducó. Vuelve a elegir el PDF.');
             }
             $review = $pending[$token]['review'] ?? [];
-            $parsed = ficha_interpret(array_replace(FichaPdfReader::fields((string)file_get_contents($path), (bool)$review), $review));
             $target = ($_POST['target'] ?? '') === 'new' ? 'new' : 'existing';
             $selectedId = (string)($_POST['characterId'] ?? '');
             if (!in_array($selectedId, array_column($characters, 'ID'), true)) $selectedId = '';
+            // Lectura por contexto: reglas recordadas del personaje + lo elegido a mano en esta vista previa.
+            $parsed = ficha_interpret(
+                array_replace(FichaPdfReader::fields((string)file_get_contents($path), (bool)$review), $review),
+                $target === 'existing' ? ficha_ctx_reglas_previas($db, $selectedId) : [],
+                ficha_ctx_forzar_post($_POST['lectura'] ?? [])
+            );
             $selectedPlayer = (string)($_POST['playerId'] ?? $selectedPlayer);
             $step = 'preview';
 
@@ -156,6 +163,12 @@ $groups = ['nuevo' => [], 'distinto' => [], 'igual' => [], 'conjuro' => [], 'din
 foreach ($plan['items'] ?? [] as $it) $groups[$it['status']][] = $it;
 $fieldsNew = array_filter($plan['fields'] ?? [], static fn($f) => $f['isNew']);
 $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew']);
+$ctxTipos = ficha_ctx_tipos();
+$ctxBlocks = $parsed['blocks'] ?? [];
+$ctxByField = [];
+foreach ($ctxBlocks as $b) $ctxByField[$b['casilla']][] = $b;
+$ctxReview = count(array_filter($ctxBlocks, static fn($b) => $b['confianza'] === 'baja'));
+$ctxRemembered = count(array_filter($ctxBlocks, static fn($b) => $b['origen'] === 'recordado'));
 ?>
 <!doctype html>
 <html lang="es">
@@ -348,6 +361,47 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
             <?php endif; ?>
         </section>
 
+        <?php if ($ctxBlocks): ?>
+        <section class="fx-card fx-ctx" id="lectura">
+            <div class="fx-head"><span class="ico" aria-hidden="true">🔍</span><h2>Lectura por contexto</h2></div>
+            <p class="fx-lead">Cada jugador usa las casillas a su manera. Leí cada trozo de texto por lo que dice, no por la casilla donde está, y lo mandé a su sitio. Si alguno no está bien, cámbialo: <?= $target === 'existing' ? 'la próxima vez que importes la ficha de este personaje lo recordaré.' : 'al guardar se recuerda para la próxima importación.' ?></p>
+            <div class="fx-summary">
+                <?php foreach (ficha_ctx_resumen($ctxBlocks) as $tipo => $n): ?><span class="fx-pill mute"><?= h($ctxTipos[$tipo][0]) ?> <?= (int)$n ?></span><?php endforeach; ?>
+                <?php if ($ctxReview): ?><span class="fx-pill warn"><?= $ctxReview ?> para revisar</span><?php endif; ?>
+                <?php if ($ctxRemembered): ?><span class="fx-pill gold"><?= $ctxRemembered ?> como la última vez</span><?php endif; ?>
+            </div>
+            <?php foreach ($ctxByField as $casilla => $list): $dudas = count(array_filter($list, static fn($b) => $b['confianza'] === 'baja')); ?>
+                <details class="fx-more fx-ctx-field"<?= $dudas ? ' open' : '' ?>>
+                    <summary><?= h($casilla) ?> <span class="fx-muted">· <?= count($list) ?> trozo(s)<?= $dudas ? ' · ' . $dudas . ' para revisar' : '' ?></span></summary>
+                    <div class="inner">
+                        <?php foreach ($list as $b): $excerpt = ($b['titulo'] !== '' ? $b['titulo'] . ': ' : '') . $b['texto']; $long = mb_strlen($excerpt) > 220; ?>
+                            <div class="fx-ctx-row conf-<?= h($b['confianza']) ?>">
+                                <div class="txt">
+                                    <?php if ($b['titulo'] !== ''): ?><b><?= h($b['titulo']) ?></b><?php endif; ?>
+                                    <?php if ($long): ?>
+                                        <details><summary><?= h(mb_strimwidth(str_replace("\n", ' · ', $b['texto']), 0, 200, '…', 'UTF-8')) ?></summary><div class="fx-text"><?= h($b['texto']) ?></div></details>
+                                    <?php else: ?>
+                                        <div class="fx-text"><?= h($b['texto']) ?></div>
+                                    <?php endif; ?>
+                                    <small class="why"><?= $b['confianza'] === 'baja' ? '¿Seguro? ' : '' ?><?= h($b['motivo'] !== '' ? ucfirst($b['motivo']) : 'Sin pistas claras') ?>.</small>
+                                </div>
+                                <label class="dest">
+                                    <span class="sr-only">Destino de este trozo</span>
+                                    <select class="fx-select" name="lectura[<?= h($b['id']) ?>]" data-ctx data-was="<?= h($b['tipo']) ?>">
+                                        <?php foreach ($ctxTipos as $k => [$label, $dest]): ?>
+                                            <option value="<?= h($k) ?>" <?= $k === $b['tipo'] ? 'selected' : '' ?>><?= h($label . ' → ' . $dest) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
+            <?php endforeach; ?>
+            <p class="fx-muted" style="margin-top:12px">Nada se pierde: el texto original de cada casilla también queda guardado en la Hoja.</p>
+        </section>
+        <?php endif; ?>
+
         <section class="fx-card">
             <div class="fx-head"><span class="ico" aria-hidden="true">▣</span><h2>Inventario</h2></div>
             <p class="fx-lead">Elige los objetos que quieres añadir. El dinero permanece en la Banca.</p>
@@ -358,9 +412,9 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
                     <div class="fx-items">
                         <?php foreach ($groups['nuevo'] as $it): ?>
                             <label class="fx-item">
-                                <input type="checkbox" name="items[]" value="<?= (int)$it['index'] ?>" aria-label="Añadir <?= h($it['name']) ?>">
+                                <input type="checkbox" name="items[]" value="<?= (int)$it['index'] ?>" data-key="<?= h(ficha_fold($it['name'])) ?>" aria-label="Añadir <?= h($it['name']) ?>">
                                 <img src="<?= h(category_image($it['category'])) ?>" alt="" loading="lazy">
-                                <span><span class="nm"><?= h($it['name']) ?></span><?php if ($it['description'] !== ''): ?><span class="ds"><?= h($it['description']) ?></span><?php endif; ?></span>
+                                <span><span class="nm"><?= h($it['name']) ?></span><?php if ($it['description'] !== ''): ?><span class="ds"><?= h(mb_strimwidth($it['description'], 0, 240, '…', 'UTF-8')) ?></span><?php endif; ?><?php if (!in_array($it['source'], ['Equipo', 'Ataques', 'Armadura'], true)): ?><span class="ds">Leído en «<?= h($it['source']) ?>»</span><?php endif; ?></span>
                                 <span class="meta"><span class="fx-qty">×<?= (int)$it['quantity'] ?></span><span class="fx-pill mute"><?= h($it['category']) ?></span><?php if ($it['equipped']): ?><span class="fx-pill">Equipado</span><?php endif; ?></span>
                             </label>
                         <?php endforeach; ?>
@@ -408,7 +462,7 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
                             <div class="fx-items">
                                 <?php foreach ($groups['conjuro'] as $it): ?>
                                     <label class="fx-item off">
-                                        <input type="checkbox" name="items[]" value="<?= (int)$it['index'] ?>" aria-label="Añadir <?= h($it['name']) ?> como objeto">
+                                        <input type="checkbox" name="items[]" value="<?= (int)$it['index'] ?>" data-key="<?= h(ficha_fold($it['name'])) ?>" aria-label="Añadir <?= h($it['name']) ?> como objeto">
                                         <img src="<?= h(category_image('Objeto mágico')) ?>" alt="" loading="lazy">
                                         <span class="nm"><?= h($it['name']) ?></span>
                                         <span class="meta"><span class="fx-pill">Conjuro</span></span>
@@ -435,6 +489,9 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
                     <?php if (!empty($sheet[$k])): ?><span class="fx-chip"><?= h($label) ?></span><?php endif; ?>
                 <?php endforeach; ?>
                 <?php if (!empty($sheet['conjuros']['lista'])): ?><span class="fx-chip">Conjuros <small><?= count($sheet['conjuros']['lista']) ?></small></span><?php endif; ?>
+                <?php foreach (['vida_temporal' => 'PG temporales por conjuro', 'bonificador' => 'Bonificadores', 'recurso' => 'Recursos', 'nota' => 'Notas', 'apariencia' => 'Aspecto y cicatrices', 'enlace' => 'Enlaces'] as $k => $label): $n = ficha_ctx_resumen($ctxBlocks)[$k] ?? 0; ?>
+                    <?php if ($n): ?><span class="fx-chip"><?= h($label) ?> <small><?= (int)$n ?></small></span><?php endif; ?>
+                <?php endforeach; ?>
                 <span class="fx-chip">PDF original</span>
             </div>
             <p class="fx-muted" style="margin-top:12px">El dinero de la ficha no se toca: cada jugador lo lleva en la Banca Digital.</p>
@@ -466,6 +523,29 @@ $fieldsDiff = array_filter($plan['fields'] ?? [], static fn($f) => !$f['isNew'])
                 if (n) parts.push(n + ' objeto(s) nuevos');
                 document.getElementById('actionSummary').textContent = parts.length ? 'Se guardarán ' + parts.join(' y ') + ', más la Hoja.' : 'Solo se guardará la Hoja del personaje.';
             }
+            // Lectura por contexto: si un trozo entra o sale del inventario, se recalcula la lista de objetos
+            // conservando los objetos ya marcados.
+            var memo = 'ficha-marcados-' + form.querySelector('[name=token]').value;
+            try {
+                var prev = JSON.parse(sessionStorage.getItem(memo) || 'null');
+                if (prev) {
+                    form.querySelectorAll('input[name="items[]"][data-key]').forEach(function (el) { el.checked = prev.indexOf(el.dataset.key) !== -1; });
+                    sessionStorage.removeItem(memo);
+                }
+            } catch (e) {}
+            form.querySelectorAll('[data-ctx]').forEach(function (el) {
+                el.addEventListener('change', function () {
+                    var inv = ['objeto', 'equipado'];
+                    if (inv.indexOf(el.dataset.was) === -1 && inv.indexOf(el.value) === -1) return;
+                    try {
+                        var keys = [];
+                        form.querySelectorAll('input[name="items[]"]:checked[data-key]').forEach(function (c) { keys.push(c.dataset.key); });
+                        sessionStorage.setItem(memo, JSON.stringify(keys));
+                    } catch (e) {}
+                    form.action = location.pathname + location.search + '#lectura';
+                    replan();
+                });
+            });
             form.addEventListener('change', count); count();
             form.addEventListener('submit', function (ev) {
                 if (document.getElementById('stepField').value !== 'apply') return;
