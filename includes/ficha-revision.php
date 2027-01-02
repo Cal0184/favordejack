@@ -13,7 +13,7 @@ function ficha_review(mixed $raw): array {
         if (str_ends_with($key,'score') && $v!=='' && (!ctype_digit($v)||(int)$v<1||(int)$v>30)) throw new RuntimeException('Las características deben estar entre 1 y 30.');
         $max=match($key){
             'Equipment','Treasure','Backstory','PersonalityTraits','Ideals','Bonds','Flaws','FeaturesTraits','ProfsLangs','Allies'=>60000,
-            'Age'=>50, 'Race'=>100, default=>150
+            'TempHP'=>2000, 'Age'=>50, 'Race'=>100, default=>150
         };
         if (mb_strlen($v)>$max) throw new RuntimeException('Un dato de la ficha excede el tamaño permitido.');
     }

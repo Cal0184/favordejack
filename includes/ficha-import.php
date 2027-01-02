@@ -138,6 +138,35 @@ function ficha_character_label(array $c): string
     return $label;
 }
 
+/**
+ * Correcciones de lectura por contexto que se guardaron con la última ficha del personaje
+ * («en esta casilla, este trozo era…»). Se aplican solas en la siguiente importación.
+ */
+function ficha_ctx_reglas_previas(mysqli $db, ?string $characterId): array
+{
+    if ($characterId === null || $characterId === '') return [];
+    $characterId = favor_personaje_resolver($db, $characterId);
+    $stmt = ficha_q($db, 'SELECT Datos FROM PersonajeFicha WHERE PersonajeID=?', [$characterId]);
+    $row = $stmt->get_result()->fetch_row();
+    $stmt->close();
+    $data = $row ? json_decode((string)$row[0], true) : null;
+    $rules = is_array($data['hoja']['lecturaReglas'] ?? null) ? $data['hoja']['lecturaReglas'] : [];
+    $tipos = ficha_ctx_tipos();
+    return array_filter($rules, static fn($v, $k) => is_string($k) && is_string($v) && isset($tipos[$v]), ARRAY_FILTER_USE_BOTH);
+}
+
+/** Tipos elegidos a mano en la vista previa: lectura[<id>] = tipo. */
+function ficha_ctx_forzar_post(mixed $raw): array
+{
+    $out = [];
+    $tipos = ficha_ctx_tipos();
+    foreach (is_array($raw) ? $raw : [] as $id => $tipo) {
+        if (is_string($id) && preg_match('~^[a-f0-9]{6}-\d{1,4}$~', $id) && is_string($tipo) && isset($tipos[$tipo])) $out[$id] = $tipo;
+        if (count($out) >= 600) break;
+    }
+    return $out;
+}
+
 function ficha_players(mysqli $db, array $user): array
 {
     if (($user['role'] ?? '') === 'admin') {
