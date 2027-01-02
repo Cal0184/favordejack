@@ -1,0 +1,4751 @@
+{
+ "version": 1,
+ "generado": "2027-01-02",
+ "fuente": {
+  "canal_id": "1195963777393369088",
+  "conversaciones": 143,
+  "mensajes": 153
+ },
+ "seudonimos": true,
+ "pesos_valoracion": {
+  "utilidad": 0.25,
+  "impacto": 0.2,
+  "viabilidad": 0.15,
+  "facilidad": 0.15,
+  "compatibilidad": 0.15,
+  "mantenimiento": 0.1
+ },
+ "cifras": {
+  "conversaciones": 143,
+  "mensajes": 153,
+  "mensajes_con_sugerencia": 119,
+  "mensajes_complemento": 22,
+  "mensajes_sin_propuesta": 12,
+  "propuestas_unicas": 70,
+  "propuestas_de_la_comunidad": 69,
+  "propuestas_derivadas": 1,
+  "mensajes_fusionados_como_duplicado": 50,
+  "estados": {
+   "IMPLEMENTADA": 16,
+   "PARCIALMENTE IMPLEMENTADA": 15,
+   "PENDIENTE": 7,
+   "OBSOLETA": 1,
+   "DESCARTADA": 1,
+   "REQUIERE ACLARACIÓN": 4,
+   "FUERA DEL PROYECTO": 25,
+   "NO VERIFICABLE": 1
+  },
+  "primer_mensaje": "2024-01-14",
+  "ultimo_mensaje": "2026-12-31"
+ },
+ "propuestas": [
+  {
+   "id": "SUG-001",
+   "titulo": "Rediseño del lanzador de dados (modos, controles, dados visuales)",
+   "categoria": "Dados",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-05",
+   "mensajes": [
+    "1578624495969763449",
+    "1582191954274418769",
+    "1583200481768120503"
+   ],
+   "mensajes_num": [
+    123,
+    131,
+    140
+   ],
+   "relacionados": [
+    "1541884648727121930"
+   ],
+   "reacciones": 3,
+   "interpretacion": "Que tirar sea claro y bonito: modo Normal/Ventaja/Desventaja visible, sin botones confusos y con dados que se vean rodar (como el lanzador de Google).",
+   "estado_bonfyr": "El lanzador V3 quitó «Lanzar de nuevo» y «Cambiar dados» y colocó el modo de tirada junto al resultado; la mesa 3D con física y la «mano de dados» llegaron con el PR #34. En la web en vivo se ve «Modo de tirada: Normal / Ventaja / Desventaja» y no aparecen los botones retirados. El #84 (mover «Lanzar de nuevo») quedó obsoleto: ver SUG-070.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "docs/TRASPASO-CODEX-2026-12-14.md",
+     "linea": null,
+     "nota": "V1–V3 del lanzador"
+    },
+    {
+     "ref": "#34",
+     "ruta": "rolldice/mesa.js",
+     "linea": null,
+     "nota": "mesa 3D con física"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/rolldice/",
+     "linea": null,
+     "nota": "modo de tirada visible, sin «Lanzar de nuevo»"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida. Solo falta fusionar el PR #34 (y su cadena #42/#52) en main para que GitHub refleje lo que ya está en vivo."
+  },
+  {
+   "id": "SUG-002",
+   "titulo": "Tirada de estadísticas controlada (una al día)",
+   "categoria": "Dados",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-18",
+   "mensajes": [
+    "1583605113778475223",
+    "1436337707524816926",
+    "1436344084447887383"
+   ],
+   "mensajes_num": [
+    144,
+    57,
+    58
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Bajo la broma («restringirle al Cal las tiradas… una vez a la semana») hay una necesidad real: que las tiradas de estadísticas no se repitan hasta que salga una buena. Cal lo pidió después en serio como «Tirada diaria».",
+   "estado_bonfyr": "La tirada diaria de stats (4d6, mínimo 8, una al día en hora de Chile, aviso a Discord) existe en el PR #42 y el 29-12-2026 se comprobó que los archivos de rolldice/ del servidor son idénticos a esa rama. El PR #50/#51 (Archivo de Tiradas) guarda el historial pero no está subido (/tiradas/ no responde en vivo).",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#42",
+     "ruta": "includes/tirada-diaria.php",
+     "linea": null,
+     "nota": "regla de una tirada al día"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/rolldice/",
+     "linea": null,
+     "nota": "«Tirada diaria de stats» con sesión"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida con cadencia diaria (no semanal). Si la mesa quiere semanal es un cambio de una constante, pero es decisión de Cal."
+  },
+  {
+   "id": "SUG-003",
+   "titulo": "Sugerir sucesos y nota de discrepancias en la Línea de Tiempo",
+   "categoria": "Crónicas",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-11-23",
+   "mensajes": [
+    "1574551102786113679",
+    "1565717009273196648"
+   ],
+   "mensajes_num": [
+    117,
+    106
+   ],
+   "relacionados": [],
+   "reacciones": 3,
+   "interpretacion": "Que los jugadores aporten acontecimientos sin poder publicar directo, y que la crónica advierta con humor que las fechas pueden no cuadrar.",
+   "estado_bonfyr": "«Sugerir acontecimiento» con bandeja del DM (aprobar, corregir, rechazar) y el aviso animado con el texto exacto pedido por Cal.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "cronicas/propuestas.php",
+     "linea": null,
+     "nota": "propuestas en FavorMeta (crp:)"
+    },
+    {
+     "ref": "main",
+     "ruta": "cronicas/index.php",
+     "linea": 82,
+     "nota": "aviso de discrepancias"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida. La otra mitad del #107 (eras sin fecha) está en SUG-030."
+  },
+  {
+   "id": "SUG-004",
+   "titulo": "Tarot de Per-Favore",
+   "categoria": "Juegos y cartas",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2026-11-14",
+   "mensajes": [
+    "1571008315754815601"
+   ],
+   "mensajes_num": [
+    114
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Un simulador de tarot en la web, con el mazo propio del gremio.",
+   "estado_bonfyr": "Módulo tarot/ (78 cartas, mesa, 21 tiradas, biblioteca, diario, carta del día). Enlazado desde el Hub en vivo. El PR #45 sigue abierto: el código en vivo no está en main.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#45",
+     "ruta": "tarot/js/app.js",
+     "linea": null,
+     "nota": "módulo"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/tarot/",
+     "linea": null,
+     "nota": "enlace en el Hub"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida. Fusionar #45."
+  },
+  {
+   "id": "SUG-005",
+   "titulo": "Las notas de Biscochos",
+   "categoria": "Contenido oculto",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2026-11-14",
+   "mensajes": [
+    "1571009169719427153"
+   ],
+   "mensajes_num": [
+    115
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Una página escondida con las notas de un personaje (Biscochos).",
+   "estado_bonfyr": "Página oculta biscochos/ con visibilidad por nota; el Hub en vivo tiene el enlace discreto «Un cuaderno olvidado bajo la mesa».",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#31",
+     "ruta": "biscochos/biscochos.js",
+     "linea": null,
+     "nota": "módulo"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/biscochos/",
+     "linea": null,
+     "nota": "enlace oculto en el Hub"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida. Fusionar #31."
+  },
+  {
+   "id": "SUG-006",
+   "titulo": "Varias versiones del mismo personaje sin duplicarlo",
+   "categoria": "Archivos / identidad",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-11-26",
+   "mensajes": [
+    "1575330154794975245"
+   ],
+   "mensajes_num": [
+    121
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Un personaje único con historial (versiones, retratos) en vez de varias fichas sueltas.",
+   "estado_bonfyr": "Operación Bonfyr: identidad única (51 fusiones hechas), versiones históricas con la migración 006 (esquema v6) e historial de retratos. El PR #53 añade historial a las fusiones.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "includes/versiones.php",
+     "linea": 7,
+     "nota": "versiones disponibles desde esquema 6"
+    },
+    {
+     "ref": "main",
+     "ruta": "instalar/migraciones/006-versiones-personajes.php",
+     "linea": null,
+     "nota": "tabla de versiones"
+    },
+    {
+     "ref": "main",
+     "ruta": "includes/historial-imagenes.php",
+     "linea": null,
+     "nota": "historial de retratos"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida."
+  },
+  {
+   "id": "SUG-007",
+   "titulo": "Apartado para los personajes muertos",
+   "categoria": "Archivos",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-05",
+   "mensajes": [
+    "1578628661123350561"
+   ],
+   "mensajes_num": [
+    125
+   ],
+   "relacionados": [],
+   "reacciones": 2,
+   "interpretacion": "Un lugar digno para recordar a los caídos.",
+   "estado_bonfyr": "«Memorial de los Caídos» (libro con carteles, recuerdos y categorías) enlazado como pestaña en Archivos en vivo.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "archivosdelgremio/memorial.php",
+     "linea": null,
+     "nota": "Memorial"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/archivosdelgremio/",
+     "linea": null,
+     "nota": "pestaña Memorial de los Caídos"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida."
+  },
+  {
+   "id": "SUG-008",
+   "titulo": "Que los jugadores añadan datos de sus personajes (stats, fichas)",
+   "categoria": "Archivos",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-11",
+   "mensajes": [
+    "1580776880741548164"
+   ],
+   "mensajes_num": [
+    126
+   ],
+   "relacionados": [],
+   "reacciones": 2,
+   "interpretacion": "Que el jugador no dependa del DM para cargar sus datos, pero con control del DM.",
+   "estado_bonfyr": "Importar ficha PDF V4 (formulario, texto y OCR) y «Modificar archivo» con aprobación del DM. El PR #38 añade «Sugerir o enviar información» en cada folio y el #57 marca quién no tiene ficha importada.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "archivosdelgremio/importar-ficha.php",
+     "linea": null,
+     "nota": "importador"
+    },
+    {
+     "ref": "main",
+     "ruta": "archivosdelgremio/caracteristicas.php",
+     "linea": null,
+     "nota": "propuestas de edición con revisión"
+    },
+    {
+     "ref": "#57",
+     "ruta": "archivosdelgremio/app.js",
+     "linea": null,
+     "nota": "«Sin ficha» en la Mesa del Archivero"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida. Falta solo que la comunidad lo sepa (ver OPO-04)."
+  },
+  {
+   "id": "SUG-009",
+   "titulo": "Diario de personajes",
+   "categoria": "Inventario / personaje",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "rama",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-14",
+   "mensajes": [
+    "1581836204641615915",
+    "1582122280538869882"
+   ],
+   "mensajes_num": [
+    127,
+    128
+   ],
+   "relacionados": [],
+   "reacciones": 2,
+   "interpretacion": "Un diario por personaje para escribir lo vivido (el #128 adjunta capturas de referencia).",
+   "estado_bonfyr": "Diarios con migración 007 en el PR #33. No pude comprobar en vivo (requiere sesión) y las notas del proyecto dicen que el paquete «inventario-privado» no estaba subido.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#33",
+     "ruta": "includes/diarios.php",
+     "linea": null,
+     "nota": "diarios"
+    },
+    {
+     "ref": "#33",
+     "ruta": "instalar/migraciones/007-diarios-personaje.php",
+     "linea": null,
+     "nota": "migración 007"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Hecha en código. Pendiente de subir y fusionar."
+  },
+  {
+   "id": "SUG-010",
+   "titulo": "Foto de perfil con tu personaje",
+   "categoria": "Cuenta",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "rama",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-14",
+   "mensajes": [
+    "1582125014357119028"
+   ],
+   "mensajes_num": [
+    129
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Elegir uno de tus personajes como imagen de la cuenta.",
+   "estado_bonfyr": "perfil.php del PR #33 permite usar el retrato de un personaje propio.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#33",
+     "ruta": "perfil.php",
+     "linea": null,
+     "nota": "foto desde personaje propio"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Hecha en código. Pendiente de subir y fusionar."
+  },
+  {
+   "id": "SUG-011",
+   "titulo": "Inventario privado y solicitudes para ver el de otros",
+   "categoria": "Inventario / personaje",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "rama",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-15",
+   "mensajes": [
+    "1582191730172760156"
+   ],
+   "mensajes_num": [
+    130
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Privacidad del inventario (no espiar objetos ajenos) con acceso pedido y concedido.",
+   "estado_bonfyr": "PR #33 con la migración 010 (accesos) e includes/inventario-acceso.php. Estadísticas (#54) ya respeta esa privacidad.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#33",
+     "ruta": "includes/inventario-acceso.php",
+     "linea": null,
+     "nota": "accesos"
+    },
+    {
+     "ref": "#33",
+     "ruta": "instalar/migraciones/010-accesos-inventario.php",
+     "linea": null,
+     "nota": "migración 010"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Hecha en código. Pendiente de subir y fusionar."
+  },
+  {
+   "id": "SUG-012",
+   "titulo": "Imágenes de NPC importantes y retratos en grande en Crónicas",
+   "categoria": "Crónicas",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "rama",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-15",
+   "mensajes": [
+    "1582192216468627511",
+    "1582192386409500715"
+   ],
+   "mensajes_num": [
+    132,
+    133
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Ver la cara de los NPC clave (Javier, Skamos…) y ampliar cualquier retrato de la crónica.",
+   "estado_bonfyr": "PR #28: clic en un personaje del evento abre su retrato grande; «figures» da imagen a nombres libres. El PR #55 añade expediente propio para NPC en Archivos. Faltan las imágenes, que tiene que subir Cal.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#28",
+     "ruta": "cronicas/assets/cronicas.js",
+     "linea": 74,
+     "nota": "imágenes para nombres libres"
+    },
+    {
+     "ref": "#55",
+     "ruta": "archivosdelgremio/app.js",
+     "linea": null,
+     "nota": "NPC con expediente"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Hecha en código; falta contenido (imágenes) y subir el paquete."
+  },
+  {
+   "id": "SUG-013",
+   "titulo": "Dama de las Llamas vende armas, fotos de productos y «Volver arriba»",
+   "categoria": "Tiendas",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-15",
+   "mensajes": [
+    "1582192629842710570",
+    "1582192872307032115",
+    "1582193072605761669"
+   ],
+   "mensajes_num": [
+    134,
+    135,
+    136
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Comprar armas del compendio, ver qué se compra y no perderse en catálogos largos.",
+   "estado_bonfyr": "PR #30 (mostrador de la Dama con las armas de Armas y Armaduras, fotos de producto del admin, botón «Volver arriba»); en vivo como parte del paquete acumulado de Caza de Pieles según las notas del proyecto. El mapa en vivo muestra la Dama como herrería.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#30",
+     "ruta": "tiendas/ladamadelasllamas/index.php",
+     "linea": null,
+     "nota": "mostrador"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/mapa/",
+     "linea": null,
+     "nota": "tiendas activas"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida. Las fotos dependen de que Cal las suba."
+  },
+  {
+   "id": "SUG-014",
+   "titulo": "Wikidot / compendio 5e del gremio y su diseño",
+   "categoria": "Wikidot",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-17",
+   "mensajes": [
+    "1583006915577909349",
+    "1583201233324220638"
+   ],
+   "mensajes_num": [
+    138,
+    141
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Tener las reglas a mano en español, dentro de Bonfyr, con estética propia.",
+   "estado_bonfyr": "wikidot/ (SRD 2014 en español, bestiario, Ctrl+K, tarjetas flotantes, diseño «Índice del erudito», biblioteca privada del DM) en la barra en vivo. Repartido en la cadena #36 → #41 → #44 → #46, ninguno en main.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#36",
+     "ruta": "wikidot/index.php",
+     "linea": null,
+     "nota": "compendio"
+    },
+    {
+     "ref": "#41",
+     "ruta": "wikidot/assets/wikidot.css",
+     "linea": null,
+     "nota": "diseño 03"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/wikidot/",
+     "linea": null,
+     "nota": "en la barra"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida. La parte «D&D Beyond propio» sigue en SUG-021."
+  },
+  {
+   "id": "SUG-015",
+   "titulo": "Pantalla de inicio por secciones y botón «Tiendas»",
+   "categoria": "Navegación",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-28",
+   "mensajes": [
+    "1587257955039056054",
+    "1587257982016553134"
+   ],
+   "mensajes_num": [
+    151,
+    152
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Que el inicio no sea un muro de botones.",
+   "estado_bonfyr": "En vivo: pestañas Personaje / Gremio / Biblioteca / Taberna y sección Tiendas con buscador. Es el PR #56 (abierto).",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "#56",
+     "ruta": "index.php",
+     "linea": null,
+     "nota": "lista única de pestañas"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/",
+     "linea": null,
+     "nota": "pestañas y Tiendas"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida. Fusionar #56."
+  },
+  {
+   "id": "SUG-016",
+   "titulo": "Buff de Blood Hunter: todos los estilos de combate",
+   "categoria": "Reglas de la casa",
+   "estado": "IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-09-11",
+   "mensajes": [
+    "1548036496110395442"
+   ],
+   "mensajes_num": [
+    104
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Regla de la casa para la clase Blood Hunter.",
+   "estado_bonfyr": "En el reglamento en vivo hay un Buff «Desbloquenado Estilo Combate» (parche v1.9). El título tiene una errata («Desbloquenado»). Es dato vivo (regulations.json), no está en Git.",
+   "mvp": null,
+   "evidencia": [
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/regulaciones/",
+     "linea": null,
+     "nota": "Buff en vivo"
+    }
+   ],
+   "criterios": [],
+   "veredicto": "Cumplida como regla. Corregir la errata desde el editor de Regulaciones."
+  },
+  {
+   "id": "SUG-017",
+   "titulo": "Enciclopedia del mundo para jugadores (wiki de lore)",
+   "categoria": "Lore y mundo",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P1",
+   "complejidad": "M",
+   "valoracion": 8.1,
+   "puntuaciones": {
+    "utilidad": 9,
+    "impacto": 9,
+    "viabilidad": 8,
+    "facilidad": 6,
+    "compatibilidad": 9,
+    "mantenimiento": 6
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-28",
+   "mensajes": [
+    "1587184794071204034"
+   ],
+   "mensajes_num": [
+    150
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "«Hacer una wiki del mundo porque soy wn y se me olvidan cosas»: necesidad de consultar quién es quién, qué pasó, dónde y qué relación hay. La pide el propio DM, así que la usarían jugadores y DM. Interpretación mía: no es una wiki en blanco, es juntar lo que ya está repartido.",
+   "estado_bonfyr": "La información existe pero está dispersa o cerrada: (1) timetoplay/ es una «Wiki de Waterdeep» estática, escrita a mano en HTML y **solo para el admin**; (2) Archivos tiene personajes, NPC, relaciones y misiones; (3) Crónicas tiene los acontecimientos; (4) el Mapa tiene «La ciudad» con distritos y lugares; (5) la biblioteca de Wikidot tiene fichas «Varios». No hay una vista única, ni búsqueda que cruce todo, ni páginas de facciones/lugares para jugadores.",
+   "mvp": "enciclopedia/index.php con lista + ficha de entrada; tipos Lugar y Facción; edición solo admin con el editor visual de Regulaciones; búsqueda por nombre; enlaces a Archivos y Crónicas. Sin migración (JSON vivo en enciclopedia/data/ con su regla Nginx).",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "timetoplay/index.php",
+     "linea": 23,
+     "nota": "solo admin"
+    },
+    {
+     "ref": "main",
+     "ruta": "timetoplay/contenido.php",
+     "linea": 11,
+     "nota": "wiki estática del DM"
+    },
+    {
+     "ref": "#30",
+     "ruta": "mapa/ciudad.js",
+     "linea": null,
+     "nota": "guía «La ciudad»"
+    },
+    {
+     "ref": "#36",
+     "ruta": "wikidot/assets/consulta.js",
+     "linea": null,
+     "nota": "Ctrl+K y tarjetas flotantes reutilizables"
+    }
+   ],
+   "criterios": [
+    "Un jugador sin sesión ve solo entradas públicas; una entrada «solo DM» da 403 aunque se pida por API.",
+    "Buscar el nombre de un lugar desde Ctrl+K devuelve su entrada.",
+    "Una entrada de Facción enlaza a los personajes de Archivos que la tienen, sin copiar sus datos.",
+    "El JSON vivo queda fuera de Git y de los paquetes (datos-vivos.txt) y su carpeta da 403/404 desde el navegador."
+   ],
+   "veredicto": "La mejor oportunidad de la auditoría: la pide el DM, resuelve olvidos de todos y casi todo el material ya existe."
+  },
+  {
+   "id": "SUG-018",
+   "titulo": "Tablas oficiales de críticos y pifias (y tirarlas desde Dados)",
+   "categoria": "Reglas de la casa",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P1",
+   "complejidad": "S",
+   "valoracion": 8.1,
+   "puntuaciones": {
+    "utilidad": 8,
+    "impacto": 7,
+    "viabilidad": 9,
+    "facilidad": 8,
+    "compatibilidad": 9,
+    "mantenimiento": 8
+   },
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2026-08-25",
+   "mensajes": [
+    "1541884712115507344",
+    "1317697361929179197",
+    "1333990902875815936",
+    "1371282912137187360",
+    "1477864970883563550",
+    "1479288729654001765",
+    "1538734845256273961",
+    "1546312094654275584",
+    "1565410675277172817"
+   ],
+   "mensajes_num": [
+    85,
+    31,
+    33,
+    47,
+    62,
+    64,
+    82,
+    103,
+    105
+   ],
+   "relacionados": [],
+   "reacciones": 6,
+   "interpretacion": "Es el tema que más vuelve (9 mensajes entre dic-2024 y oct-2026, casi todos de Cal): la mesa usa críticos y pifias propias («las pifias del Cal») y efectos como «Rotura de armadura» o «Desarme», pero no están escritas en un lugar oficial. «Hacer oficial las pifias del cal» (💖) pide exactamente eso. Las propuestas concretas (pifia de 4 y 6, crítico 4–6 sin armas, el 20 de 20, pifias de magia, pifia de smite contra uno mismo) son decisiones de mesa.",
+   "estado_bonfyr": "El lanzador avisa a Discord de un 20 o un 1 natural, pero no hay ninguna tabla de críticos ni pifias en la web. El reglamento en vivo no tiene regla de críticos ni de pifias (solo menciones de pasada). Regulaciones ya tiene editor, categorías y pestañas Buff/Nerf/Baneo.",
+   "mvp": "Solo el paso 1: las tablas publicadas y enlazadas desde Dados.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "rolldice/jack-features.js",
+     "linea": 111,
+     "nota": "aviso de 20/1 natural"
+    },
+    {
+     "ref": "main",
+     "ruta": "regulaciones/data/regulations.semilla.json",
+     "linea": null,
+     "nota": "sin reglas de pifia"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/regulaciones/",
+     "linea": null,
+     "nota": "sin críticos ni pifias"
+    }
+   ],
+   "criterios": [
+    "Existe en Regulaciones una regla con las tablas aprobadas, visible sin sesión.",
+    "Con el paso 2: un 1 natural en 1d20 muestra «Tirar en la tabla» y el resultado sale de la tabla publicada.",
+    "Una tirada normal no muestra el botón."
+   ],
+   "veredicto": "Ganancia rápida de verdad: mucho uso en mesa, casi sin desarrollo. Bloqueada solo por decidir las tablas."
+  },
+  {
+   "id": "SUG-019",
+   "titulo": "Proponer y registrar reglas de la casa desde la web",
+   "categoria": "Reglas de la casa",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P2",
+   "complejidad": "M",
+   "valoracion": 7.3,
+   "puntuaciones": {
+    "utilidad": 7,
+    "impacto": 7,
+    "viabilidad": 8,
+    "facilidad": 6,
+    "compatibilidad": 9,
+    "mantenimiento": 7
+   },
+   "origen": "derivada",
+   "autor": "Propuesta del auditor (derivada)",
+   "fecha": "2025-01-16",
+   "mensajes": [],
+   "mensajes_num": [],
+   "relacionados": [
+    "1568445190832787487",
+    "1348123585461358644",
+    "1378185060922036224",
+    "1525712042219143329",
+    "1568445267831951462",
+    "1568445204850278455",
+    "1568445278107992104",
+    "1329286557403713547",
+    "1500905724816130068",
+    "1387603977352511610"
+   ],
+   "reacciones": 0,
+   "interpretacion": "Propuesta mía a partir del patrón: más de un tercio de las sugerencias reales son cambios de reglas (Silvery Barbs, dotes, paladines, monjes, caída, Tasha…). Se discuten en Discord y se pierden. La necesidad es un proceso: proponer → votar → decidir → registrar.",
+   "estado_bonfyr": "La mitad final existe: Regulaciones tiene pestañas Reglas/Buffs/Nerfs/Baneos y Patch Notes editables. Falta la mitad inicial (proponer y ver el estado de cada propuesta).",
+   "mvp": "Formulario + bandeja del DM + lista de estados. Sin votos.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "regulaciones/data/regulations.semilla.json",
+     "linea": null,
+     "nota": "pestañas buff/nerf/ban"
+    },
+    {
+     "ref": "main",
+     "ruta": "regulaciones/parches.php",
+     "linea": null,
+     "nota": "Patch Notes"
+    },
+    {
+     "ref": "main",
+     "ruta": "cronicas/propuestas.php",
+     "linea": null,
+     "nota": "patrón de propuestas reutilizable"
+    }
+   ],
+   "criterios": [
+    "Un jugador con sesión envía una propuesta y la ve como «Pendiente».",
+    "El DM la aprueba y aparece en la pestaña correspondiente + entrada en Patch Notes.",
+    "Sin sesión no se puede enviar (403) y la API exige CSRF."
+   ],
+   "veredicto": "Útil y barato; ordena la fuente principal de sugerencias. No urgente."
+  },
+  {
+   "id": "SUG-020",
+   "titulo": "Calidad de la piel con tirada de desollar (piel «exquisita»)",
+   "categoria": "Tiendas",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P2",
+   "complejidad": "S",
+   "valoracion": 7.4,
+   "puntuaciones": {
+    "utilidad": 6,
+    "impacto": 6,
+    "viabilidad": 9,
+    "facilidad": 8,
+    "compatibilidad": 9,
+    "mantenimiento": 8
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-18",
+   "mensajes": [
+    "1583283956651130961"
+   ],
+   "mensajes_num": [
+    142
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Que la calidad de una piel salga de una tirada (con una categoría superior «exquisita»), no solo del criterio del DM.",
+   "estado_bonfyr": "Caza de Pieles está en vivo con carteles, compra y trofeos. La calidad existe (Destrozada → Excelente, con multiplicador de precio), pero la elige quien ofrece/tasa; no hay tirada ni categoría «Exquisita». Los productos de la tienda hablan de «tiradas de desollar» que la web no hace.",
+   "mvp": "Tirada + tabla + nueva calidad «Exquisita» (×2, por ejemplo) guardada en la oferta.",
+   "evidencia": [
+    {
+     "ref": "#37",
+     "ruta": "includes/caza.php",
+     "linea": 40,
+     "nota": "calidades fijas sin tirada"
+    },
+    {
+     "ref": "#37",
+     "ruta": "tiendas/cazadepieles/productos.json",
+     "linea": null,
+     "nota": "objetos que mejoran la tirada"
+    }
+   ],
+   "criterios": [
+    "Una oferta guarda la tirada y la calidad resultante; no se puede tirar dos veces para la misma pieza.",
+    "Con la herramienta en el inventario la tirada es con ventaja.",
+    "El DM puede cambiar la calidad antes de pagar."
+   ],
+   "veredicto": "Buena relación valor/esfuerzo; completa una tienda que ya gusta."
+  },
+  {
+   "id": "SUG-021",
+   "titulo": "«D&D Beyond propio»: hoja viva, creador y texto editable con el original",
+   "categoria": "Fichas",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "rama",
+   "prioridad": "P2",
+   "complejidad": "XL",
+   "valoracion": 6.7,
+   "puntuaciones": {
+    "utilidad": 9,
+    "impacto": 8,
+    "viabilidad": 6,
+    "facilidad": 3,
+    "compatibilidad": 7,
+    "mantenimiento": 4
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-17",
+   "mensajes": [
+    "1583006668269289584",
+    "1584256053653016660"
+   ],
+   "mensajes_num": [
+    137,
+    146
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Una ficha online que calcule sola y donde el jugador pueda reescribir el texto de sus habilidades y conjuros sin perder el original (#146: «habiendo un botón para ver el texto original»).",
+   "estado_bonfyr": "Hay hoja de ruta de 6 fases aprobada por Cal. Fase 1 (Consulta rápida) hecha en #36. Fase 2 (Hoja viva) con modelo y prototipo fuera del repositorio; Fase 3 (Creador) con prototipo v7 en archivos del proyecto y solo creador/biblioteca.php en #36. Ninguna guarda en la cuenta todavía. La hoja actual (hoja.php) muestra lo importado, no permite reescribir textos.",
+   "mvp": "En hoja.php, para cada rasgo/conjuro importado: «Editar mi versión» / «Ver original». Solo el dueño o el DM.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "archivosdelgremio/hoja.php",
+     "linea": null,
+     "nota": "hoja de solo lectura"
+    },
+    {
+     "ref": "#36",
+     "ruta": "creador/biblioteca.php",
+     "linea": null,
+     "nota": "datos para el creador"
+    }
+   ],
+   "criterios": [
+    "El dueño guarda su texto; el original sigue disponible con un clic.",
+    "Otro jugador no puede editarlo (403).",
+    "Borrar la personalización vuelve al texto original."
+   ],
+   "veredicto": "Vale la pena, pero como proyecto por fases y con la Fase 2 como única prioridad del bloque."
+  },
+  {
+   "id": "SUG-022",
+   "titulo": "Archivos del Gremio cómodo en el celular",
+   "categoria": "Archivos",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P2",
+   "complejidad": "S",
+   "valoracion": 7.7,
+   "puntuaciones": {
+    "utilidad": 7,
+    "impacto": 7,
+    "viabilidad": 9,
+    "facilidad": 7,
+    "compatibilidad": 9,
+    "mantenimiento": 8
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-18",
+   "mensajes": [
+    "1583593656131264687"
+   ],
+   "mensajes_num": [
+    143
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "La mayoría consulta desde el teléfono en la mesa; Archivos es lo que más se abre.",
+   "estado_bonfyr": "archivosdelgremio/style.css tiene 30 reglas @media, pero el historial de Git no muestra ninguna pasada de diseño móvil de Archivos después del pedido (18-12-2026); las últimas son de octubre (barra común, móvil de Dados/Regulaciones/Inventario). Los PR #38/#54/#55/#57/#58 cambian mucho Archivos y no he comprobado su vista móvil en un teléfono real.",
+   "mvp": "Sin desbordamiento horizontal y botones de ≥ 44 px en índice y folio.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "archivosdelgremio/style.css",
+     "linea": null,
+     "nota": "30 reglas @media"
+    }
+   ],
+   "criterios": [
+    "A 390 px no hay scroll horizontal en índice, folio y Mesa del Archivero.",
+    "Los botones principales miden al menos 44 × 44 px.",
+    "Cal aprueba las capturas."
+   ],
+   "veredicto": "Barato y de uso diario. Hacerlo justo después de consolidar Archivos."
+  },
+  {
+   "id": "SUG-023",
+   "titulo": "Encargos: conseguir objetos a cambio de dinero u objetos",
+   "categoria": "Tablón",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P3",
+   "complejidad": "M",
+   "valoracion": 6.1,
+   "puntuaciones": {
+    "utilidad": 6,
+    "impacto": 5,
+    "viabilidad": 7,
+    "facilidad": 5,
+    "compatibilidad": 8,
+    "mantenimiento": 6
+   },
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2024-01-14",
+   "mensajes": [
+    "1195964272757461134"
+   ],
+   "mensajes_num": [
+    1
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Misiones de recolección con recompensa, además de las misiones narrativas.",
+   "estado_bonfyr": "El Tablón publica misiones con recompensa (texto y monedas con pago automático al completar) y avisa en Discord. Caza de Pieles ya hace «encargos de Mathius» con entrega y compra. Lo que falta es genérico: entregar un objeto concreto del Inventario y recibir la recompensa en objetos.",
+   "mvp": "Publicar encargos como misión normal con etiqueta «Encargo» y recompensa en texto (ya posible hoy, sin código).",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "includes/tablon.php",
+     "linea": 111,
+     "nota": "recompensas"
+    },
+    {
+     "ref": "main",
+     "ruta": "includes/recompensas.php",
+     "linea": null,
+     "nota": "pago automático"
+    },
+    {
+     "ref": "#37",
+     "ruta": "includes/caza.php",
+     "linea": 38,
+     "nota": "encargos con entrega"
+    }
+   ],
+   "criterios": [
+    "Entregar un objeto lo quita del Inventario y la recompensa entra una sola vez.",
+    "Deshacer desde el panel del DM restaura ambas cosas."
+   ],
+   "veredicto": "La necesidad ya se cubre a mano; automatizarla es secundario."
+  },
+  {
+   "id": "SUG-024",
+   "titulo": "Imagen propia para objetos del Inventario",
+   "categoria": "Inventario / personaje",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P3",
+   "complejidad": "S",
+   "valoracion": 7.2,
+   "puntuaciones": {
+    "utilidad": 6,
+    "impacto": 5,
+    "viabilidad": 9,
+    "facilidad": 8,
+    "compatibilidad": 9,
+    "mantenimiento": 8
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-19",
+   "mensajes": [
+    "1583765911259578409"
+   ],
+   "mensajes_num": [
+    145
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Ver el objeto, no solo su nombre.",
+   "estado_bonfyr": "InventarioItem ya tiene ImageUrl: el formulario acepta «Imagen propia» como enlace o ruta, y las compras copian la imagen del producto. Sin imagen se usa la de su categoría. Lo que falta: subir una imagen desde el teléfono y elegir una del catálogo (tiendas, Armas y Armaduras) sin copiar rutas a mano.",
+   "mvp": "Elegir del catálogo (sin subidas, sin nuevas carpetas).",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "inventario/index.php",
+     "linea": 265,
+     "nota": "campo de imagen"
+    },
+    {
+     "ref": "main",
+     "ruta": "includes/compras.php",
+     "linea": 134,
+     "nota": "la compra copia la imagen"
+    },
+    {
+     "ref": "main",
+     "ruta": "includes/assets.php",
+     "linea": 60,
+     "nota": "rutas permitidas"
+    }
+   ],
+   "criterios": [
+    "Elegir «Espada larga» del catálogo guarda su imagen en el objeto.",
+    "Una subida de más de 2 MB o que no sea imagen se rechaza."
+   ],
+   "veredicto": "Mejora de calidad de vida barata, sobre todo el selector de catálogo."
+  },
+  {
+   "id": "SUG-025",
+   "titulo": "Pantallas de carga con consejos (y «Limpa comiendo maní»)",
+   "categoria": "Experiencia",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P3",
+   "complejidad": "S",
+   "valoracion": 6.5,
+   "puntuaciones": {
+    "utilidad": 4,
+    "impacto": 5,
+    "viabilidad": 9,
+    "facilidad": 8,
+    "compatibilidad": 8,
+    "mantenimiento": 8
+   },
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2026-11-23",
+   "mensajes": [
+    "1574556585639022683",
+    "1574551684007600280"
+   ],
+   "mensajes_num": [
+    119,
+    118
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Aprovechar la espera para enseñar reglas o curiosidades y dar personalidad (el #118 pide una ilustración concreta de un personaje).",
+   "estado_bonfyr": "Hay pantallas de carga por módulo (vela del Memorial, portada de Crónicas, animación de Banca) pero no un componente común ni consejos. En el traspaso de Codex las «pantallas de carga personalizadas» quedaron fuera de alcance.",
+   "mvp": "Consejo aleatorio en los cargadores ya existentes.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "cronicas/index.php",
+     "linea": 78,
+     "nota": "portada de Crónicas"
+    },
+    {
+     "ref": "#32",
+     "ruta": "archivosdelgremio/memorial/libro.js",
+     "linea": 174,
+     "nota": "vela del Memorial"
+    }
+   ],
+   "criterios": [
+    "Durante una carga existente se ve un consejo distinto en cada visita.",
+    "No aumenta el tiempo de carga."
+   ],
+   "veredicto": "Detalle simpático; hacer solo si sobra tiempo."
+  },
+  {
+   "id": "SUG-026",
+   "titulo": "Botón «Ir al inicio» al cambiar la contraseña",
+   "categoria": "Cuenta",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P3",
+   "complejidad": "XS",
+   "valoracion": 7.5,
+   "puntuaciones": {
+    "utilidad": 5,
+    "impacto": 4,
+    "viabilidad": 10,
+    "facilidad": 10,
+    "compatibilidad": 10,
+    "mantenimiento": 10
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-08-25",
+   "mensajes": [
+    "1541944172968419448"
+   ],
+   "mensajes_num": [
+    86
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Tras poner la contraseña nueva (sobre todo la primera vez, con la temporal), el jugador no sabe a dónde ir.",
+   "estado_bonfyr": "La barra común siempre tiene el emblema que lleva al inicio, pero el aviso «Contraseña actualizada.» no ofrece un botón y quien venía obligado desde el login se queda en Mi cuenta.",
+   "mvp": "El botón «Ir al inicio».",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "cuenta.php",
+     "linea": 34,
+     "nota": "aviso sin botón"
+    },
+    {
+     "ref": "main",
+     "ruta": "includes/site.php",
+     "linea": 204,
+     "nota": "enlace al inicio en la barra"
+    }
+   ],
+   "criterios": [
+    "Tras cambiar la contraseña aparece «Ir al inicio» y lleva a /.",
+    "Con contraseña incorrecta no aparece."
+   ],
+   "veredicto": "Ganancia rápida trivial."
+  },
+  {
+   "id": "SUG-027",
+   "titulo": "Guía de lugares del mundo y rutas de personajes (la «guía turística de Capa Roja»)",
+   "categoria": "Lore y mundo",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P3",
+   "complejidad": "M",
+   "valoracion": 6.3,
+   "puntuaciones": {
+    "utilidad": 6,
+    "impacto": 6,
+    "viabilidad": 7,
+    "facilidad": 5,
+    "compatibilidad": 8,
+    "mantenimiento": 6
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-09-01",
+   "mensajes": [
+    "1544169496661467146"
+   ],
+   "mensajes_num": [
+    91
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Ver en el mapa por dónde pasó un personaje (el ejemplo es Capa Roja) y qué ocurrió en cada sitio. Lectura mía: es el cruce mapa × crónica.",
+   "estado_bonfyr": "El mapa en vivo tiene «La ciudad» con distritos y lugares; Crónicas tiene eventos con personajes. Pero un evento no tiene lugar y un lugar no tiene eventos.",
+   "mvp": "Campo lugar + lista de eventos en el lugar del mapa.",
+   "evidencia": [
+    {
+     "ref": "#30",
+     "ruta": "mapa/waterdeep.json",
+     "linea": null,
+     "nota": "lugares por distrito"
+    },
+    {
+     "ref": "main",
+     "ruta": "cronicas/assets/cronicas.js",
+     "linea": 250,
+     "nota": "eventos sin campo de lugar"
+    }
+   ],
+   "criterios": [
+    "Un evento con lugar aparece al abrir ese lugar en el mapa.",
+    "«Ver su ruta» muestra solo eventos publicados."
+   ],
+   "veredicto": "Buena idea mal planteada como «guía turística»; hacerla junto a la enciclopedia."
+  },
+  {
+   "id": "SUG-028",
+   "titulo": "Tablón de misiones visible en Roll20",
+   "categoria": "Integraciones",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "DESCARTAR",
+   "complejidad": "L",
+   "valoracion": 3.5,
+   "puntuaciones": {
+    "utilidad": 5,
+    "impacto": 4,
+    "viabilidad": 2,
+    "facilidad": 2,
+    "compatibilidad": 4,
+    "mantenimiento": 2
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-11-23",
+   "mensajes": [
+    "1574550847562711213"
+   ],
+   "mensajes_num": [
+    116
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Ver las misiones sin salir de la mesa virtual.",
+   "estado_bonfyr": "El Tablón ya publica cada misión en Discord (evento «misiones») y ahora exige sesión. Roll20 solo se enlaza.",
+   "mvp": "Botón «Copiar cartel» (texto) en cada misión.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "tablon/api.php",
+     "linea": 89,
+     "nota": "aviso a Discord"
+    },
+    {
+     "ref": "main",
+     "ruta": "docs/ARQUITECTURA.md",
+     "linea": null,
+     "nota": "solo enlaces"
+    }
+   ],
+   "criterios": [
+    "«Copiar cartel» copia título, recompensa y descripción en texto plano."
+   ],
+   "veredicto": "Descartar la integración; como mucho el botón de copiar (XS)."
+  },
+  {
+   "id": "SUG-029",
+   "titulo": "Cartas del Favor de Jack (mazo propio y cartas de personaje con fusiones)",
+   "categoria": "Juegos y cartas",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P4",
+   "complejidad": "M",
+   "valoracion": 5.3,
+   "puntuaciones": {
+    "utilidad": 4,
+    "impacto": 5,
+    "viabilidad": 7,
+    "facilidad": 5,
+    "compatibilidad": 7,
+    "mantenimiento": 5
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-01-01",
+   "mensajes": [
+    "1456114269996454022",
+    "1421651608290201630",
+    "1421652705344098304",
+    "1421974791501516953",
+    "1460074041095491746"
+   ],
+   "mensajes_num": [
+    60,
+    51,
+    52,
+    53,
+    61
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Cal propone un mazo del Favor de Jack y cartas «tipo Yu-Gi-Oh» de personajes con transformaciones y fusiones (el ejemplo es Allon). El #61 pide una carta para su personaje. Es coleccionismo y orgullo de personaje, no una mecánica de la campaña.",
+   "estado_bonfyr": "Existen dos juegos de cartas propios en vivo: Tarot de Per-Favore (PR #45) y «El Ante de los Dragones» en /dragones/, que **no está en el repositorio** (solo en el servidor). No hay cartas de personaje.",
+   "mvp": "Carta PNG descargable desde el folio con retrato, nombre, clase, nivel y 6 atributos.",
+   "evidencia": [
+    {
+     "ref": "#45",
+     "ruta": "tarot/js/app.js",
+     "linea": null,
+     "nota": "mazo propio"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/dragones/",
+     "linea": null,
+     "nota": "juego de cartas en vivo, fuera de Git"
+    }
+   ],
+   "criterios": [
+    "Desde el folio se descarga una carta con los datos actuales del expediente.",
+    "Un personaje sin retrato usa su icono."
+   ],
+   "veredicto": "Diversión de bajo coste si se limita a la carta descargable."
+  },
+  {
+   "id": "SUG-030",
+   "titulo": "Eras y arcos en la Línea de Tiempo (sucesos sin fecha exacta)",
+   "categoria": "Crónicas",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P3",
+   "complejidad": "S",
+   "valoracion": 6.7,
+   "puntuaciones": {
+    "utilidad": 6,
+    "impacto": 5,
+    "viabilidad": 8,
+    "facilidad": 7,
+    "compatibilidad": 8,
+    "mantenimiento": 7
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-10-30",
+   "mensajes": [
+    "1565717030127280310"
+   ],
+   "mensajes_num": [
+    107
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Medir el tiempo por arcos («Arco inicio», «Arco Capucha Roja», «Arco de los dioses») cuando no hay año fiable.",
+   "estado_bonfyr": "Cada evento necesita un año numérico para colocarse; hay líneas paralelas con inicio/fin, que pueden imitar arcos, pero no hay eventos sin fecha ni bandas de arco.",
+   "mvp": "Bandas de arco de color detrás de la línea principal + filtro por arco.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "cronicas/assets/cronicas.js",
+     "linea": 250,
+     "nota": "posición por año obligatoria"
+    },
+    {
+     "ref": "main",
+     "ruta": "cronicas/assets/cronicas.js",
+     "linea": 66,
+     "nota": "líneas paralelas"
+    }
+   ],
+   "criterios": [
+    "Un evento sin año pero con arco se muestra dentro de su banda.",
+    "Los eventos actuales no cambian de posición."
+   ],
+   "veredicto": "Útil para el DM; pequeño."
+  },
+  {
+   "id": "SUG-031",
+   "titulo": "Bestiario propio y generador de bloques de estadísticas",
+   "categoria": "Herramientas del DM",
+   "estado": "PARCIALMENTE IMPLEMENTADA",
+   "despliegue": "produccion",
+   "prioridad": "P3",
+   "complejidad": "M",
+   "valoracion": 6.0,
+   "puntuaciones": {
+    "utilidad": 6,
+    "impacto": 5,
+    "viabilidad": 7,
+    "facilidad": 5,
+    "compatibilidad": 8,
+    "mantenimiento": 5
+   },
+   "origen": "comunidad",
+   "autor": "Miembro E",
+   "fecha": "2025-02-09",
+   "mensajes": [
+    "1337964442750550107",
+    "1337964834985214064",
+    "1203543353472319549"
+   ],
+   "mensajes_num": [
+    34,
+    35,
+    5
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Crear monstruos propios con un bloque de estadísticas bonito (el #34–35 muestra un bot que los genera) y, en 2024, tener criaturas de The Witcher 3.",
+   "estado_bonfyr": "Wikidot tiene bestiario SRD con filtros y bloque de estadísticas, y el DM tiene una biblioteca privada de fichas en texto. No hay editor de monstruos con campos.",
+   "mvp": "Formulario de criatura + vista de bloque, solo DM.",
+   "evidencia": [
+    {
+     "ref": "#36",
+     "ruta": "wikidot/data/monstruos.json",
+     "linea": null,
+     "nota": "bestiario SRD"
+    },
+    {
+     "ref": "#36",
+     "ruta": "wikidot/herramientas/bestiario.py",
+     "linea": null,
+     "nota": "construcción del bestiario"
+    },
+    {
+     "ref": "#44",
+     "ruta": "docs/WIKIDOT.md",
+     "linea": null,
+     "nota": "biblioteca privada del admin"
+    }
+   ],
+   "criterios": [
+    "El DM crea una criatura y se ve con el mismo bloque que las del SRD.",
+    "Sin sesión de DM no aparece."
+   ],
+   "veredicto": "Útil para los DM; después de la enciclopedia."
+  },
+  {
+   "id": "SUG-032",
+   "titulo": "Herramientas del DM: tabla de clima y encuentros aleatorios",
+   "categoria": "Herramientas del DM",
+   "estado": "PENDIENTE",
+   "despliegue": "ninguno",
+   "prioridad": "P2",
+   "complejidad": "M",
+   "valoracion": 7.0,
+   "puntuaciones": {
+    "utilidad": 7,
+    "impacto": 6,
+    "viabilidad": 8,
+    "facilidad": 6,
+    "compatibilidad": 8,
+    "mantenimiento": 7
+   },
+   "origen": "comunidad",
+   "autor": "Miembro B",
+   "fecha": "2024-01-26",
+   "mensajes": [
+    "1200475190346383400",
+    "1200812306695716974"
+   ],
+   "mensajes_num": [
+    2,
+    3
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Generadores rápidos para improvisar: clima del día y encuentros decididos por dado (combate, NPC amistoso, vendedor), pensados para one-shots.",
+   "estado_bonfyr": "No existe. «clima» solo aparece en textos del SRD. La Fase 5 de la hoja de ruta (herramientas del DM) lo tiene previsto sin empezar.",
+   "mvp": "Dos tablas editables por el DM y un botón «Tirar» cada una.",
+   "evidencia": [
+    {
+     "ref": "#36",
+     "ruta": "wikidot/data/monstruos.json",
+     "linea": null,
+     "nota": "criaturas con CR para alimentar encuentros"
+    }
+   ],
+   "criterios": [
+    "El DM tira clima y obtiene un resultado de la tabla de la estación elegida.",
+    "Un encuentro «Combate CR 3» devuelve criaturas del bestiario con ese CR."
+   ],
+   "veredicto": "Buena herramienta para varios DM; tamaño moderado."
+  },
+  {
+   "id": "SUG-033",
+   "titulo": "Compatibilidad de armas con dotes (Polearm Master, Armas gemelas…)",
+   "categoria": "Armas y Armaduras",
+   "estado": "PENDIENTE",
+   "despliegue": "ninguno",
+   "prioridad": "P2",
+   "complejidad": "S",
+   "valoracion": 7.8,
+   "puntuaciones": {
+    "utilidad": 7,
+    "impacto": 6,
+    "viabilidad": 9,
+    "facilidad": 9,
+    "compatibilidad": 9,
+    "mantenimiento": 8
+   },
+   "origen": "comunidad",
+   "autor": "Miembro E",
+   "fecha": "2025-03-18",
+   "mensajes": [
+    "1351407132683141222",
+    "1351583917701857280",
+    "1351571270701158512"
+   ],
+   "mensajes_num": [
+    39,
+    40,
+    41
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": "Las armas homebrew del Word (p. ej. Naginata) no dicen con qué dotes funcionan; hoy se discute caso a caso. Se pide una lista oficial por dote.",
+   "estado_bonfyr": "El compendio (185 armas) tiene propiedades, requisitos, notas y atributo de ataque, pero ningún campo de dotes compatibles. El admin ya puede crear propiedades y notas desde la web.",
+   "mvp": "Las propiedades creadas y asignadas desde el admin actual (0 código).",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "armeria/data/armamento.json",
+     "linea": null,
+     "nota": "existe la Naginata, sin dotes"
+    },
+    {
+     "ref": "main",
+     "ruta": "armeria/api.php",
+     "linea": 220,
+     "nota": "el admin crea propiedades"
+    },
+    {
+     "ref": "main",
+     "ruta": "instalar/migraciones/001-esquema-inicial.php",
+     "linea": 297,
+     "nota": "tabla de propiedades"
+    }
+   ],
+   "criterios": [
+    "Filtrar «Polearm Master» lista la Naginata y las armas de asta aprobadas.",
+    "La ficha del arma muestra sus dotes compatibles."
+   ],
+   "veredicto": "Ganancia rápida: resuelve discusiones de mesa con casi nada de desarrollo."
+  },
+  {
+   "id": "SUG-034",
+   "titulo": "Calendario del mundo y paso del tiempo entre partidas",
+   "categoria": "Lore y mundo",
+   "estado": "PENDIENTE",
+   "despliegue": "ninguno",
+   "prioridad": "P3",
+   "complejidad": "M",
+   "valoracion": 6.3,
+   "puntuaciones": {
+    "utilidad": 6,
+    "impacto": 6,
+    "viabilidad": 7,
+    "facilidad": 6,
+    "compatibilidad": 7,
+    "mantenimiento": 6
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-08-30",
+   "mensajes": [
+    "1543770798223794278",
+    "1543771260327305396"
+   ],
+   "mensajes_num": [
+    87,
+    88
+   ],
+   "relacionados": [
+    "1568445687748759575"
+   ],
+   "reacciones": 0,
+   "interpretacion": "Que el tiempo del mundo avance con el real (una semana sin partida = una semana en el mundo, saltos de 5 días) y que los DM se coordinen. El #112 pide eventos locales inventados (p. ej. «Día del pescao con papas»), que encajan en un calendario.",
+   "estado_bonfyr": "No existe fecha del mundo. Crónicas usa años de campaña; Estadísticas documenta que «fecha del mundo» no se registra.",
+   "mvp": "Fecha actual del mundo visible en el Hub + el DM la avanza a mano + lista de festivos.",
+   "evidencia": [
+    {
+     "ref": "#54",
+     "ruta": "docs/ESTADISTICAS.md",
+     "linea": null,
+     "nota": "datos que faltan registrar"
+    }
+   ],
+   "criterios": [
+    "El Hub muestra la fecha del mundo.",
+    "El DM la avanza y queda registro.",
+    "Los festivos del día aparecen."
+   ],
+   "veredicto": "Bueno para la coherencia entre varios DM; después de la enciclopedia."
+  },
+  {
+   "id": "SUG-035",
+   "titulo": "Nuevas tiendas temáticas: baratijas «tipo Temu», ropa para rolear, comida y taberna",
+   "categoria": "Tiendas",
+   "estado": "PENDIENTE",
+   "despliegue": "ninguno",
+   "prioridad": "P3",
+   "complejidad": "S",
+   "valoracion": 6.8,
+   "puntuaciones": {
+    "utilidad": 5,
+    "impacto": 5,
+    "viabilidad": 9,
+    "facilidad": 8,
+    "compatibilidad": 9,
+    "mantenimiento": 7
+   },
+   "origen": "comunidad",
+   "autor": "Miembro E",
+   "fecha": "2024-07-28",
+   "mensajes": [
+    "1266962459655278623",
+    "1587174094078476300",
+    "1545918693429485670",
+    "1203904595273977897",
+    "1256815346086711367",
+    "1266962124672860193",
+    "1266962138728235039",
+    "1266964531670814793",
+    "1266964563585273906",
+    "1270900381613953124",
+    "1270900476153696287"
+   ],
+   "mensajes_num": [
+    11,
+    149,
+    102,
+    7,
+    8,
+    9,
+    10,
+    12,
+    13,
+    16,
+    17
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Tres ideas con el mismo fondo: objetos para rolear que no son de combate. (a) «Tienda mágica de Temu»: baratijas con utilidades pequeñas; (b) ropa para rolear (Cal); (c) las bromas de comida chilena (choripán, churrasco, completos, salchipapas, batidos…) y el «menú de Dungeon Meshi» apuntan, leídas con generosidad, a una carta de taberna y cocina con partes de monstruo. Interpretación mía para (c): son mayormente bromas.",
+   "estado_bonfyr": "Hay 8 tiendas en vivo; ninguna de ropa ni de comida, y no hay baratijas de broma (el Bazar de Scrachy vende equipo 5e y paquetes). El Hub ya tiene una pestaña «Taberna» (juegos).",
+   "mvp": "Tienda con productos.json y 20–30 objetos, registrada en mapa/tiendas.json.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "includes/tiendas.php",
+     "linea": null,
+     "nota": "motor común de tiendas"
+    },
+    {
+     "ref": "#49",
+     "ruta": "tiendas/bazar/productos.json",
+     "linea": null,
+     "nota": "última tienda añadida"
+    },
+    {
+     "ref": "prod",
+     "ruta": "https://bonfyr.cl/mapa/",
+     "linea": null,
+     "nota": "8 tiendas, sin ropa ni comida"
+    }
+   ],
+   "criterios": [
+    "La tienda aparece en el mapa y en la ventana Tiendas.",
+    "Comprar cobra en Banca y entrega en Inventario en una transacción."
+   ],
+   "veredicto": "Barato si Cal aporta el catálogo; no es prioridad."
+  },
+  {
+   "id": "SUG-036",
+   "titulo": "Akinator de personajes",
+   "categoria": "Juegos y cartas",
+   "estado": "PENDIENTE",
+   "despliegue": "ninguno",
+   "prioridad": "P4",
+   "complejidad": "M",
+   "valoracion": 5.5,
+   "puntuaciones": {
+    "utilidad": 4,
+    "impacto": 5,
+    "viabilidad": 7,
+    "facilidad": 5,
+    "compatibilidad": 7,
+    "mantenimiento": 6
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-12-31",
+   "mensajes": [
+    "1588232298153906307"
+   ],
+   "mensajes_num": [
+    153
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Un juego que adivine un personaje del gremio con preguntas («¿es elfo?», «¿está muerto?»).",
+   "estado_bonfyr": "No existe, pero los datos sí: expediente con raza, tipo de raza, clase, nivel, sexo, altura, edad, estado, atributos. Estadísticas muestra que faltan datos en bastantes fichas («calculado con 98 de 141» en un ejemplo de la documentación).",
+   "mvp": "Preguntas sí/no sobre raza, clase, estado y sexo; adivina entre los personajes vigentes.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "includes/versiones.php",
+     "linea": 23,
+     "nota": "campos del expediente"
+    },
+    {
+     "ref": "#54",
+     "ruta": "docs/ESTADISTICAS.md",
+     "linea": null,
+     "nota": "«desconocido ≠ 0», datos incompletos"
+    }
+   ],
+   "criterios": [
+    "Con datos completos adivina en ≤ 10 preguntas en la mayoría de los casos.",
+    "No usa datos privados."
+   ],
+   "veredicto": "Juego divertido y barato sobre datos existentes; de paso motiva a completar fichas. Largo plazo."
+  },
+  {
+   "id": "SUG-037",
+   "titulo": "Selector de personajes tipo videojuego, con música",
+   "categoria": "Experiencia",
+   "estado": "PENDIENTE",
+   "despliegue": "ninguno",
+   "prioridad": "P4",
+   "complejidad": "M",
+   "valoracion": 5.2,
+   "puntuaciones": {
+    "utilidad": 4,
+    "impacto": 5,
+    "viabilidad": 7,
+    "facilidad": 5,
+    "compatibilidad": 6,
+    "mantenimiento": 5
+   },
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-11-26",
+   "mensajes": [
+    "1575337989436080251"
+   ],
+   "mensajes_num": [
+    122
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Una pantalla para «elegir personaje» con retratos que reaccionan y música. Falta saber para qué se elige (¿solo vitrina? ¿personaje activo para Dados e Inventario?). Reinterpretación mía: un selector de «personaje activo» que usen todos los módulos sería útil además de bonito.",
+   "estado_bonfyr": "No existe; quedó fuera de alcance en el traspaso de Codex. La Forja de Héroes (selector-estadisticas/) es otra cosa: tiradas de atributos.",
+   "mvp": "Vitrina con tus personajes y música, que guarda el activo en localStorage.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "docs/TRASPASO-CODEX-2026-12-14.md",
+     "linea": null,
+     "nota": "fuera de alcance"
+    }
+   ],
+   "criterios": [
+    "El personaje elegido aparece preseleccionado en Dados e Inventario."
+   ],
+   "veredicto": "Largo plazo; vale más si sirve como «personaje activo»."
+  },
+  {
+   "id": "SUG-038",
+   "titulo": "Mesa virtual propia («recrear Roll20 en la Banca»)",
+   "categoria": "Integraciones",
+   "estado": "PENDIENTE",
+   "despliegue": "ninguno",
+   "prioridad": "P4",
+   "complejidad": "XXL",
+   "valoracion": 4.2,
+   "puntuaciones": {
+    "utilidad": 6,
+    "impacto": 7,
+    "viabilidad": 3,
+    "facilidad": 1,
+    "compatibilidad": 3,
+    "mantenimiento": 2
+   },
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2026-12-23",
+   "mensajes": [
+    "1585151846077698200"
+   ],
+   "mensajes_num": [
+    147
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Dejar de depender de Roll20. Puede ser broma, pero la necesidad (mesa, mapa y fichas en el mismo lugar) es real.",
+   "estado_bonfyr": "No existe; la hoja de ruta del «D&D Beyond propio» dejó explícitamente fuera un VTT propio (mantener Roll20).",
+   "mvp": "Tablero de una escena, fichas de personajes de Archivos, movimiento por el DM.",
+   "evidencia": [
+    {
+     "ref": "main",
+     "ruta": "docs/ARQUITECTURA.md",
+     "linea": null,
+     "nota": "Roll20 solo con enlaces"
+    }
+   ],
+   "criterios": [
+    "Un jugador ve la posición que dejó el DM en menos de 5 s."
+   ],
+   "veredicto": "No ahora. Experimento solo después de todo lo demás."
+  },
+  {
+   "id": "SUG-039",
+   "titulo": "Monetizar Roll20 desde la Banca",
+   "categoria": "Integraciones",
+   "estado": "DESCARTADA",
+   "despliegue": "ninguno",
+   "prioridad": "DESCARTAR",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2026-12-23",
+   "mensajes": [
+    "1585151921612922891"
+   ],
+   "mensajes_num": [
+    148
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": "Cobrar dinero real por la mesa virtual (probablemente broma).",
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Descartada: la Banca es dinero ficticio de la campaña; mezclar dinero real trae obligaciones legales y de seguridad, y Roll20 no lo permite."
+  },
+  {
+   "id": "SUG-040",
+   "titulo": "Emojis de los personajes para Discord",
+   "categoria": "Discord",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro B",
+   "fecha": "2026-05-10",
+   "mensajes": [
+    "1503120060095398121",
+    "1503120201749762048",
+    "1503170887816446124",
+    "1503120553836282110",
+    "1503120883810697317"
+   ],
+   "mensajes_num": [
+    72,
+    73,
+    74,
+    76,
+    77
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Es administración del servidor de Discord. La web podría exportar retratos a 128 px para hacer emojis (ver OPO-07)."
+  },
+  {
+   "id": "SUG-041",
+   "titulo": "Silvery Barbs: bajarlo de nivel, truco, dote o buffearlo",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2025-03-09",
+   "mensajes": [
+    "1348123585461358644",
+    "1540571443417456754",
+    "1544790072216387723",
+    "1544793494076522677",
+    "1544794511610224730",
+    "1544794836400607284",
+    "1544794990268522577",
+    "1544795281797677117",
+    "1544795300043030638",
+    "1544795429110153236"
+   ],
+   "mensajes_num": [
+    38,
+    83,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100
+   ],
+   "relacionados": [],
+   "reacciones": 2,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión de mesa. La regla existe en Regulaciones (Magia) sin cambios de nivel. Cal aclaró que ya existe como dote en un personaje."
+  },
+  {
+   "id": "SUG-042",
+   "titulo": "Buff del dote Martial Adept (2 dados)",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro E",
+   "fecha": "2025-05-31",
+   "mensajes": [
+    "1378185060922036224"
+   ],
+   "mensajes_num": [
+    49
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión de mesa (registrar en Regulaciones si se aprueba)."
+  },
+  {
+   "id": "SUG-043",
+   "titulo": "Buff del dote Medium Armor Master (+1 FUE o DES)",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro E",
+   "fecha": "2026-07-12",
+   "mensajes": [
+    "1525712042219143329"
+   ],
+   "mensajes_num": [
+    79
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión de mesa; propuesta bien argumentada (💖1), candidata al proceso de SUG-019."
+  },
+  {
+   "id": "SUG-044",
+   "titulo": "Paladines: smite con armas arrojadizas / nerf",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-11-07",
+   "mensajes": [
+    "1568445267831951462",
+    "1568445204850278455"
+   ],
+   "mensajes_num": [
+    110,
+    109
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión de mesa; propuestas opuestas."
+  },
+  {
+   "id": "SUG-045",
+   "titulo": "Banear monjes",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2026-11-07",
+   "mensajes": [
+    "1568445278107992104"
+   ],
+   "mensajes_num": [
+    111
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión de mesa (probable broma; el monje tiene un buff vigente en Regulaciones)."
+  },
+  {
+   "id": "SUG-046",
+   "titulo": "Reglas 2024: traer sus mejoras / «pensar 2024»",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2026-11-07",
+   "mensajes": [
+    "1568445190832787487",
+    "1583194898071298139"
+   ],
+   "mensajes_num": [
+    108,
+    139
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión de Cal. Impacto técnico: Wikidot es SRD 2014 y ya marca reglas 2024 de la casa (monje, PR #46)."
+  },
+  {
+   "id": "SUG-047",
+   "titulo": "Atributos raciales libres (regla de Tasha)",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro E",
+   "fecha": "2025-01-16",
+   "mensajes": [
+    "1329286557403713547"
+   ],
+   "mensajes_num": [
+    32
+   ],
+   "relacionados": [],
+   "reacciones": 2,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión de mesa; recibió 👎2."
+  },
+  {
+   "id": "SUG-048",
+   "titulo": "Aumentar el daño de caída / quitar el máximo",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-05-04",
+   "mensajes": [
+    "1500905724816130068",
+    "1500906754425229385",
+    "1500906909505421445",
+    "1500914887222624358",
+    "1500915054583873736",
+    "1501050142210658424",
+    "1501049123166486558"
+   ],
+   "mensajes_num": [
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71
+   ],
+   "relacionados": [],
+   "reacciones": 2,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión de mesa con debate abierto: un jugador está en contra del aumento pero a favor de quitar el máximo de 20d6."
+  },
+  {
+   "id": "SUG-049",
+   "titulo": "Salvaciones de muerte para NPC importantes y jefes",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro G",
+   "fecha": "2024-11-16",
+   "mensajes": [
+    "1307192537152360519"
+   ],
+   "mensajes_num": [
+    29
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión de mesa."
+  },
+  {
+   "id": "SUG-050",
+   "titulo": "Considerar la magia ofensiva como ataque",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro G",
+   "fecha": "2025-06-26",
+   "mensajes": [
+    "1387603977352511610"
+   ],
+   "mensajes_num": [
+    50
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Aclaración de reglas; podría documentarse en Regulaciones."
+  },
+  {
+   "id": "SUG-051",
+   "titulo": "Discutir Gentle Repose y los conjuros de revivir",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro G",
+   "fecha": "2025-12-06",
+   "mensajes": [
+    "1446678404194631870"
+   ],
+   "mensajes_num": [
+    59
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Debate de reglas."
+  },
+  {
+   "id": "SUG-052",
+   "titulo": "Describir la acción después de conocer el daño",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-03-02",
+   "mensajes": [
+    "1477881069830144031"
+   ],
+   "mensajes_num": [
+    63
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Práctica de mesa."
+  },
+  {
+   "id": "SUG-053",
+   "titulo": "Preguntar si se sigue al llegar a la duración prevista",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-07-12",
+   "mensajes": [
+    "1525785535103242280"
+   ],
+   "mensajes_num": [
+    80
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Organización de sesiones."
+  },
+  {
+   "id": "SUG-054",
+   "titulo": "El DM puede mejorar enemigos «aburridos»",
+   "categoria": "Reglas de la casa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-07-12",
+   "mensajes": [
+    "1525968332887429140"
+   ],
+   "mensajes_num": [
+    81
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Criterio de DM."
+  },
+  {
+   "id": "SUG-055",
+   "titulo": "Puzzles: sin comprensión lectora compleja y sin acertijos de ChatGPT",
+   "categoria": "Organización de partidas",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2025-03-22",
+   "mensajes": [
+    "1352862950708219954",
+    "1354988947301732466"
+   ],
+   "mensajes_num": [
+    45,
+    46
+   ],
+   "relacionados": [],
+   "reacciones": 3,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Práctica de mesa. Señal útil: 💖3, los jugadores se frustran con acertijos generados."
+  },
+  {
+   "id": "SUG-056",
+   "titulo": "Eventos y torneos: sin NPC, sin enfrentar personajes del mismo jugador",
+   "categoria": "Organización de partidas",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro G",
+   "fecha": "2025-10-13",
+   "mensajes": [
+    "1427119177910456380"
+   ],
+   "mensajes_num": [
+    55
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Organización de eventos. Incluye una petición narrativa personal sobre un personaje. Si algún día hay torneos en la web, los datos de dueño real y grupo NPC ya permiten esas reglas."
+  },
+  {
+   "id": "SUG-057",
+   "titulo": "Secciones del gremio (Reconocimiento, Peleadores)",
+   "categoria": "Narrativa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-08-31",
+   "mensajes": [
+    "1543785135940575262"
+   ],
+   "mensajes_num": [
+    90
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Decisión narrativa. Estadísticas recomienda registrar «gremio/facción» como dato futuro; podría ser un campo del expediente."
+  },
+  {
+   "id": "SUG-058",
+   "titulo": "Evento local inventado de Waterdeep (Día del pescao con papas)",
+   "categoria": "Narrativa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro G",
+   "fecha": "2026-11-07",
+   "mensajes": [
+    "1568445687748759575",
+    "1568445718815838262"
+   ],
+   "mensajes_num": [
+    112,
+    113
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Narrativa; encaja en el calendario de SUG-034."
+  },
+  {
+   "id": "SUG-059",
+   "titulo": "Fichas de jefe «Golden Dorcas» (nv. 20) y «Cosmic Dorcas» (nv. 25)",
+   "categoria": "Narrativa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro E",
+   "fecha": "2024-08-04",
+   "mensajes": [
+    "1269481342647799990",
+    "1297039727777546376"
+   ],
+   "mensajes_num": [
+    14,
+    15
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Contenido de partidas no canon; el creador de criaturas de SUG-031 serviría para hacerlas."
+  },
+  {
+   "id": "SUG-060",
+   "titulo": "Arco de Odiseo como arma legendaria",
+   "categoria": "Narrativa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro B",
+   "fecha": "2025-05-30",
+   "mensajes": [
+    "1377839028124123196"
+   ],
+   "mensajes_num": [
+    48
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Contenido. El admin ya puede añadir armas desde Armas y Armaduras o el Emporio."
+  },
+  {
+   "id": "SUG-061",
+   "titulo": "Un doctor para el gremio",
+   "categoria": "Narrativa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro D",
+   "fecha": "2025-03-01",
+   "mensajes": [
+    "1345542016259457077",
+    "1345542082844037194"
+   ],
+   "mensajes_num": [
+    36,
+    37
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Narrativa (con broma de respuesta)."
+  },
+  {
+   "id": "SUG-062",
+   "titulo": "Convertir «testicular torsion» en un hechizo real",
+   "categoria": "Narrativa",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro B",
+   "fecha": "2024-02-02",
+   "mensajes": [
+    "1202785874576801833"
+   ],
+   "mensajes_num": [
+    4
+   ],
+   "relacionados": [],
+   "reacciones": 1,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Homebrew de broma."
+  },
+  {
+   "id": "SUG-063",
+   "titulo": "Jugar Minecraft, Left 4 Dead, Project Zomboid o Fiasco",
+   "categoria": "Comunidad",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2024-08-25",
+   "mensajes": [
+    "1277100563624099982",
+    "1277100736370708480",
+    "1277100787591413883",
+    "1277100844600266895",
+    "1277101179565768704"
+   ],
+   "mensajes_num": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Actividades de la comunidad, no de Bonfyr."
+  },
+  {
+   "id": "SUG-064",
+   "titulo": "Llevar el lore a un canal de YouTube animado",
+   "categoria": "Comunidad",
+   "estado": "FUERA DEL PROYECTO",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro A",
+   "fecha": "2025-10-15",
+   "mensajes": [
+    "1428125937785897011"
+   ],
+   "mensajes_num": [
+    56
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Proyecto de contenido externo; la enciclopedia (SUG-017) sería su fuente."
+  },
+  {
+   "id": "SUG-065",
+   "titulo": "«Cambiar menú»",
+   "categoria": "Navegación",
+   "estado": "REQUIERE ACLARACIÓN",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro C",
+   "fecha": "2024-02-05",
+   "mensajes": [
+    "1203904534238330990"
+   ],
+   "mensajes_num": [
+    6
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "No se sabe de qué menú habla (2024: ¿Discord, la web antigua o la carta de una taberna?). Si era el menú de la web, el Hub por pestañas lo resolvió."
+  },
+  {
+   "id": "SUG-066",
+   "titulo": "«Can Lustia have DIS?»",
+   "categoria": "Narrativa",
+   "estado": "REQUIERE ACLARACIÓN",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro G",
+   "fecha": "2024-11-08",
+   "mensajes": [
+    "1304261964503191562",
+    "1304262054651232306",
+    "1304262486345912380"
+   ],
+   "mensajes_num": [
+    26,
+    27,
+    28
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Petición sobre un personaje con imágenes adjuntas que no están en el archivo; no se entiende qué es «DIS»."
+  },
+  {
+   "id": "SUG-067",
+   "titulo": "«La Anti M»",
+   "categoria": "Narrativa",
+   "estado": "REQUIERE ACLARACIÓN",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2025-03-18",
+   "mensajes": [
+    "1351572233469952000"
+   ],
+   "mensajes_num": [
+    43
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Mensaje sin contexto (quizá un arma o dote)."
+  },
+  {
+   "id": "SUG-068",
+   "titulo": "«Partida de personajes»",
+   "categoria": "Organización de partidas",
+   "estado": "REQUIERE ACLARACIÓN",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-08-30",
+   "mensajes": [
+    "1543772021341552793"
+   ],
+   "mensajes_num": [
+    89
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Nota suelta tras los saltos de tiempo; podría ser «partida de un personaje» o un tipo de sesión."
+  },
+  {
+   "id": "SUG-069",
+   "titulo": "Mensaje solo con imagen (839305.png)",
+   "categoria": "Otros",
+   "estado": "NO VERIFICABLE",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Miembro E",
+   "fecha": "2024-11-22",
+   "mensajes": [
+    "1309347812999434312"
+   ],
+   "mensajes_num": [
+    30
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "El archivo no incluye la imagen: no se puede saber qué propone."
+  },
+  {
+   "id": "SUG-070",
+   "titulo": "Mover «Lanzar de nuevo» junto a modificadores y cantidad de dados",
+   "categoria": "Dados",
+   "estado": "OBSOLETA",
+   "despliegue": "ninguno",
+   "prioridad": "-",
+   "complejidad": "-",
+   "valoracion": null,
+   "puntuaciones": null,
+   "origen": "comunidad",
+   "autor": "Cal (DM)",
+   "fecha": "2026-08-25",
+   "mensajes": [
+    "1541884648727121930"
+   ],
+   "mensajes_num": [
+    84
+   ],
+   "relacionados": [],
+   "reacciones": 0,
+   "interpretacion": null,
+   "estado_bonfyr": null,
+   "mvp": null,
+   "evidencia": [],
+   "criterios": [],
+   "veredicto": "Superada por el rediseño posterior del propio Cal (#123): el botón «Lanzar de nuevo» ya no existe y lanzar se hace desde el dado grande."
+  }
+ ],
+ "mensajes": [
+  {
+   "num": 1,
+   "id": "1195964272757461134",
+   "conversacion": "1195964272757461134",
+   "fecha": "2024-01-14T05:35:02.567000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-023",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 2,
+   "id": "1200475190346383400",
+   "conversacion": "1200475190346383400",
+   "fecha": "2024-01-26T16:19:49.129000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-032",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 3,
+   "id": "1200812306695716974",
+   "conversacion": "1200812306695716974",
+   "fecha": "2024-01-27T14:39:23.930000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-032",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 1
+  },
+  {
+   "num": 4,
+   "id": "1202785874576801833",
+   "conversacion": "1202785874576801833",
+   "fecha": "2024-02-02T01:21:39.180000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-062",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 5,
+   "id": "1203543353472319549",
+   "conversacion": "1203543353472319549",
+   "fecha": "2024-02-04T03:31:36.222000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-031",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 6,
+   "id": "1203904534238330990",
+   "conversacion": "1203904534238330990",
+   "fecha": "2024-02-05T03:26:48.427000+00:00",
+   "autor": "Miembro C",
+   "propuesta": "SUG-065",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 7,
+   "id": "1203904595273977897",
+   "conversacion": "1203904595273977897",
+   "fecha": "2024-02-05T03:27:02.979000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 8,
+   "id": "1256815346086711367",
+   "conversacion": "1256815346086711367",
+   "fecha": "2024-06-30T03:35:29.007000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 9,
+   "id": "1266962124672860193",
+   "conversacion": "1266962124672860193",
+   "fecha": "2024-07-28T03:35:09.540000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 10,
+   "id": "1266962138728235039",
+   "conversacion": "1266962138728235039",
+   "fecha": "2024-07-28T03:35:12.891000+00:00",
+   "autor": "Miembro D",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 11,
+   "id": "1266962459655278623",
+   "conversacion": "1266962459655278623",
+   "fecha": "2024-07-28T03:36:29.406000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-035",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 12,
+   "id": "1266964531670814793",
+   "conversacion": "1266964531670814793",
+   "fecha": "2024-07-28T03:44:43.413000+00:00",
+   "autor": "Miembro F",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 13,
+   "id": "1266964563585273906",
+   "conversacion": "1266964563585273906",
+   "fecha": "2024-07-28T03:44:51.022000+00:00",
+   "autor": "Miembro F",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 14,
+   "id": "1269481342647799990",
+   "conversacion": "1269481342647799990",
+   "fecha": "2024-08-04T02:25:37.910000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-059",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 15,
+   "id": "1297039727777546376",
+   "conversacion": "1269481342647799990",
+   "fecha": "2024-10-19T03:32:48.935000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-059",
+   "rol": "complemento",
+   "respuesta_a": "1269481342647799990",
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 16,
+   "id": "1270900381613953124",
+   "conversacion": "1270900381613953124",
+   "fecha": "2024-08-08T00:24:23.164000+00:00",
+   "autor": "Miembro F",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 17,
+   "id": "1270900476153696287",
+   "conversacion": "1270900476153696287",
+   "fecha": "2024-08-08T00:24:45.704000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 18,
+   "id": "1277100563624099982",
+   "conversacion": "1277100563624099982",
+   "fecha": "2024-08-25T03:01:41.749000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-063",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 19,
+   "id": "1277100736370708480",
+   "conversacion": "1277100736370708480",
+   "fecha": "2024-08-25T03:02:22.935000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-063",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 20,
+   "id": "1277100787591413883",
+   "conversacion": "1277100787591413883",
+   "fecha": "2024-08-25T03:02:35.147000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-063",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 21,
+   "id": "1277100844600266895",
+   "conversacion": "1277100844600266895",
+   "fecha": "2024-08-25T03:02:48.739000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-063",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 22,
+   "id": "1277101179565768704",
+   "conversacion": "1277101179565768704",
+   "fecha": "2024-08-25T03:04:08.601000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-063",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 23,
+   "id": "1279606645667790898",
+   "conversacion": "1279606645667790898",
+   "fecha": "2024-09-01T00:59:58.269000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 24,
+   "id": "1297039855280455722",
+   "conversacion": "1297039855280455722",
+   "fecha": "2024-10-19T03:33:19.334000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 25,
+   "id": "1297039880030912572",
+   "conversacion": "1297039880030912572",
+   "fecha": "2024-10-19T03:33:25.235000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 26,
+   "id": "1304261964503191562",
+   "conversacion": "1304261964503191562",
+   "fecha": "2024-11-08T01:51:24.353000+00:00",
+   "autor": "Miembro G",
+   "propuesta": "SUG-066",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 1
+  },
+  {
+   "num": 27,
+   "id": "1304262054651232306",
+   "conversacion": "1304262054651232306",
+   "fecha": "2024-11-08T01:51:45.846000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-066",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 28,
+   "id": "1304262486345912380",
+   "conversacion": "1304262486345912380",
+   "fecha": "2024-11-08T01:53:28.770000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-066",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 1
+  },
+  {
+   "num": 29,
+   "id": "1307192537152360519",
+   "conversacion": "1307192537152360519",
+   "fecha": "2024-11-16T03:56:27.320000+00:00",
+   "autor": "Miembro G",
+   "propuesta": "SUG-049",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 30,
+   "id": "1309347812999434312",
+   "conversacion": "1309347812999434312",
+   "fecha": "2024-11-22T02:40:45.125000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-069",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 1
+  },
+  {
+   "num": 31,
+   "id": "1317697361929179197",
+   "conversacion": "1317697361929179197",
+   "fecha": "2024-12-15T03:38:52.717000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-018",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 32,
+   "id": "1329286557403713547",
+   "conversacion": "1329286557403713547",
+   "fecha": "2025-01-16T03:10:12.235000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-047",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 33,
+   "id": "1333990902875815936",
+   "conversacion": "1333990902875815936",
+   "fecha": "2025-01-29T02:43:35.598000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-018",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 34,
+   "id": "1337964442750550107",
+   "conversacion": "1337964442750550107",
+   "fecha": "2025-02-09T01:53:01.329000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-031",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 35,
+   "id": "1337964834985214064",
+   "conversacion": "1337964834985214064",
+   "fecha": "2025-02-09T01:54:34.845000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-031",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 2
+  },
+  {
+   "num": 36,
+   "id": "1345542016259457077",
+   "conversacion": "1345542016259457077",
+   "fecha": "2025-03-01T23:43:35.638000+00:00",
+   "autor": "Miembro D",
+   "propuesta": "SUG-061",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 37,
+   "id": "1345542082844037194",
+   "conversacion": "1345542082844037194",
+   "fecha": "2025-03-01T23:43:51.513000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-061",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 38,
+   "id": "1348123585461358644",
+   "conversacion": "1348123585461358644",
+   "fecha": "2025-03-09T02:41:49.699000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-041",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 39,
+   "id": "1351407132683141222",
+   "conversacion": "1351407132683141222",
+   "fecha": "2025-03-18T04:09:28.362000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-033",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 40,
+   "id": "1351583917701857280",
+   "conversacion": "1351407132683141222",
+   "fecha": "2025-03-18T15:51:57.195000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-033",
+   "rol": "complemento",
+   "respuesta_a": "1351407132683141222",
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 41,
+   "id": "1351571270701158512",
+   "conversacion": "1351571270701158512",
+   "fecha": "2025-03-18T15:01:41.915000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-033",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 42,
+   "id": "1351571947036868639",
+   "conversacion": "1351571947036868639",
+   "fecha": "2025-03-18T15:04:23.166000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 43,
+   "id": "1351572233469952000",
+   "conversacion": "1351572233469952000",
+   "fecha": "2025-03-18T15:05:31.457000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-067",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 44,
+   "id": "1351585869844185218",
+   "conversacion": "1351585869844185218",
+   "fecha": "2025-03-18T15:59:42.622000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 45,
+   "id": "1352862950708219954",
+   "conversacion": "1352862950708219954",
+   "fecha": "2025-03-22T04:34:22.427000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-055",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 46,
+   "id": "1354988947301732466",
+   "conversacion": "1354988947301732466",
+   "fecha": "2025-03-28T01:22:19.514000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-055",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 3,
+   "adjuntos": 0
+  },
+  {
+   "num": 47,
+   "id": "1371282912137187360",
+   "conversacion": "1371282912137187360",
+   "fecha": "2025-05-12T00:28:43.458000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-018",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 48,
+   "id": "1377839028124123196",
+   "conversacion": "1377839028124123196",
+   "fecha": "2025-05-30T02:40:23.316000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-060",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 49,
+   "id": "1378185060922036224",
+   "conversacion": "1378185060922036224",
+   "fecha": "2025-05-31T01:35:23.964000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-042",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 50,
+   "id": "1387603977352511610",
+   "conversacion": "1387603977352511610",
+   "fecha": "2025-06-26T01:22:48.636000+00:00",
+   "autor": "Miembro G",
+   "propuesta": "SUG-050",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 51,
+   "id": "1421651608290201630",
+   "conversacion": "1421651608290201630",
+   "fecha": "2025-09-28T00:15:56.426000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-029",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 52,
+   "id": "1421652705344098304",
+   "conversacion": "1421652705344098304",
+   "fecha": "2025-09-28T00:20:17.984000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-029",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 53,
+   "id": "1421974791501516953",
+   "conversacion": "1421974791501516953",
+   "fecha": "2025-09-28T21:40:09.308000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-029",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 54,
+   "id": "1421979375485714643",
+   "conversacion": "1421979375485714643",
+   "fecha": "2025-09-28T21:58:22.215000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 55,
+   "id": "1427119177910456380",
+   "conversacion": "1427119177910456380",
+   "fecha": "2025-10-13T02:22:06.606000+00:00",
+   "autor": "Miembro G",
+   "propuesta": "SUG-056",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 56,
+   "id": "1428125937785897011",
+   "conversacion": "1428125937785897011",
+   "fecha": "2025-10-15T21:02:36.865000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-064",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 57,
+   "id": "1436337707524816926",
+   "conversacion": "1436337707524816926",
+   "fecha": "2025-11-07T12:53:15.338000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-002",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 58,
+   "id": "1436344084447887383",
+   "conversacion": "1436344084447887383",
+   "fecha": "2025-11-07T13:18:35.715000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-002",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 59,
+   "id": "1446678404194631870",
+   "conversacion": "1446678404194631870",
+   "fecha": "2025-12-06T01:43:29.545000+00:00",
+   "autor": "Miembro G",
+   "propuesta": "SUG-051",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 60,
+   "id": "1456114269996454022",
+   "conversacion": "1456114269996454022",
+   "fecha": "2026-01-01T02:38:15.262000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-029",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 61,
+   "id": "1460074041095491746",
+   "conversacion": "1460074041095491746",
+   "fecha": "2026-01-12T00:52:58.261000+00:00",
+   "autor": "Miembro G",
+   "propuesta": "SUG-029",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 1
+  },
+  {
+   "num": 62,
+   "id": "1477864970883563550",
+   "conversacion": "1477864970883563550",
+   "fecha": "2026-03-02T03:07:46.462000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-018",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 63,
+   "id": "1477881069830144031",
+   "conversacion": "1477881069830144031",
+   "fecha": "2026-03-02T04:11:44.750000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-052",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 64,
+   "id": "1479288729654001765",
+   "conversacion": "1479288729654001765",
+   "fecha": "2026-03-06T01:25:17.005000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-018",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 65,
+   "id": "1500905724816130068",
+   "conversacion": "1500905724816130068",
+   "fecha": "2026-05-04T17:03:30.276000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-048",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 66,
+   "id": "1500906754425229385",
+   "conversacion": "1500905724816130068",
+   "fecha": "2026-05-04T17:07:35.754000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-048",
+   "rol": "complemento",
+   "respuesta_a": "1500905724816130068",
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 67,
+   "id": "1500906909505421445",
+   "conversacion": "1500905724816130068",
+   "fecha": "2026-05-04T17:08:12.728000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-048",
+   "rol": "complemento",
+   "respuesta_a": "1500906754425229385",
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 68,
+   "id": "1500914887222624358",
+   "conversacion": "1500905724816130068",
+   "fecha": "2026-05-04T17:39:54.764000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-048",
+   "rol": "complemento",
+   "respuesta_a": "1500906754425229385",
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 69,
+   "id": "1500915054583873736",
+   "conversacion": "1500915054583873736",
+   "fecha": "2026-05-04T17:40:34.666000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-048",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 70,
+   "id": "1501050142210658424",
+   "conversacion": "1500915054583873736",
+   "fecha": "2026-05-05T02:37:22.066000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-048",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": "1500915054583873736",
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 71,
+   "id": "1501049123166486558",
+   "conversacion": "1501049123166486558",
+   "fecha": "2026-05-05T02:33:19.107000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-048",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 72,
+   "id": "1503120060095398121",
+   "conversacion": "1503120060095398121",
+   "fecha": "2026-05-10T19:42:28.947000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-040",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 73,
+   "id": "1503120201749762048",
+   "conversacion": "1503120060095398121",
+   "fecha": "2026-05-10T19:43:02.720000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-040",
+   "rol": "complemento",
+   "respuesta_a": "1503120060095398121",
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 74,
+   "id": "1503170887816446124",
+   "conversacion": "1503120060095398121",
+   "fecha": "2026-05-10T23:04:27.220000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-040",
+   "rol": "complemento",
+   "respuesta_a": "1503120060095398121",
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 75,
+   "id": "1503120508735193149",
+   "conversacion": "1503120508735193149",
+   "fecha": "2026-05-10T19:44:15.911000+00:00",
+   "autor": "Miembro B",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 76,
+   "id": "1503120553836282110",
+   "conversacion": "1503120553836282110",
+   "fecha": "2026-05-10T19:44:26.664000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-040",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 77,
+   "id": "1503120883810697317",
+   "conversacion": "1503120883810697317",
+   "fecha": "2026-05-10T19:45:45.336000+00:00",
+   "autor": "Miembro B",
+   "propuesta": "SUG-040",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 78,
+   "id": "1503170905445236837",
+   "conversacion": "1503170905445236837",
+   "fecha": "2026-05-10T23:04:31.423000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 79,
+   "id": "1525712042219143329",
+   "conversacion": "1525712042219143329",
+   "fecha": "2026-07-12T03:54:57.224000+00:00",
+   "autor": "Miembro E",
+   "propuesta": "SUG-043",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 80,
+   "id": "1525785535103242280",
+   "conversacion": "1525785535103242280",
+   "fecha": "2026-07-12T08:46:59.293000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-053",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 81,
+   "id": "1525968332887429140",
+   "conversacion": "1525968332887429140",
+   "fecha": "2026-07-12T20:53:21.681000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-054",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 82,
+   "id": "1538734845256273961",
+   "conversacion": "1538734845256273961",
+   "fecha": "2026-08-17T02:22:55.420000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-018",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 83,
+   "id": "1540571443417456754",
+   "conversacion": "1540571443417456754",
+   "fecha": "2026-08-22T04:00:54.544000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-041",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 84,
+   "id": "1541884648727121930",
+   "conversacion": "1541884648727121930",
+   "fecha": "2026-08-25T18:59:07.088000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-070",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 85,
+   "id": "1541884712115507344",
+   "conversacion": "1541884712115507344",
+   "fecha": "2026-08-25T18:59:22.201000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-018",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 86,
+   "id": "1541944172968419448",
+   "conversacion": "1541944172968419448",
+   "fecha": "2026-08-25T22:55:38.773000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-026",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 87,
+   "id": "1543770798223794278",
+   "conversacion": "1543770798223794278",
+   "fecha": "2026-08-30T23:54:00.171000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-034",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 88,
+   "id": "1543771260327305396",
+   "conversacion": "1543771260327305396",
+   "fecha": "2026-08-30T23:55:50.345000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-034",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 89,
+   "id": "1543772021341552793",
+   "conversacion": "1543772021341552793",
+   "fecha": "2026-08-30T23:58:51.785000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-068",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 90,
+   "id": "1543785135940575262",
+   "conversacion": "1543785135940575262",
+   "fecha": "2026-08-31T00:50:58.549000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-057",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 91,
+   "id": "1544169496661467146",
+   "conversacion": "1544169496661467146",
+   "fecha": "2026-09-01T02:18:17.286000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-027",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 1
+  },
+  {
+   "num": 92,
+   "id": "1544500633413881886",
+   "conversacion": "1544500633413881886",
+   "fecha": "2026-09-02T00:14:06.440000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 93,
+   "id": "1544790072216387723",
+   "conversacion": "1544790072216387723",
+   "fecha": "2026-09-02T19:24:14.028000+00:00",
+   "autor": "Miembro G",
+   "propuesta": "SUG-041",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 94,
+   "id": "1544793494076522677",
+   "conversacion": "1544793494076522677",
+   "fecha": "2026-09-02T19:37:49.863000+00:00",
+   "autor": "Miembro D",
+   "propuesta": "SUG-041",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 95,
+   "id": "1544794511610224730",
+   "conversacion": "1544794511610224730",
+   "fecha": "2026-09-02T19:41:52.462000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-041",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 96,
+   "id": "1544794836400607284",
+   "conversacion": "1544794836400607284",
+   "fecha": "2026-09-02T19:43:09.898000+00:00",
+   "autor": "Miembro F",
+   "propuesta": "SUG-041",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 97,
+   "id": "1544794990268522577",
+   "conversacion": "1544794990268522577",
+   "fecha": "2026-09-02T19:43:46.583000+00:00",
+   "autor": "Miembro D",
+   "propuesta": "SUG-041",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 98,
+   "id": "1544795281797677117",
+   "conversacion": "1544794990268522577",
+   "fecha": "2026-09-02T19:44:56.089000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-041",
+   "rol": "complemento",
+   "respuesta_a": "1544794990268522577",
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 99,
+   "id": "1544795300043030638",
+   "conversacion": "1544795300043030638",
+   "fecha": "2026-09-02T19:45:00.439000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-041",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 100,
+   "id": "1544795429110153236",
+   "conversacion": "1544795429110153236",
+   "fecha": "2026-09-02T19:45:31.211000+00:00",
+   "autor": "Miembro D",
+   "propuesta": "SUG-041",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 101,
+   "id": "1544795651957854279",
+   "conversacion": "1544795651957854279",
+   "fecha": "2026-09-02T19:46:24.342000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 102,
+   "id": "1545918693429485670",
+   "conversacion": "1545918693429485670",
+   "fecha": "2026-09-05T22:08:58.294000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 103,
+   "id": "1546312094654275584",
+   "conversacion": "1546312094654275584",
+   "fecha": "2026-09-07T00:12:12.455000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-018",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 104,
+   "id": "1548036496110395442",
+   "conversacion": "1548036496110395442",
+   "fecha": "2026-09-11T18:24:21.800000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-016",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 105,
+   "id": "1565410675277172817",
+   "conversacion": "1565410675277172817",
+   "fecha": "2026-10-29T17:03:08.910000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-018",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 106,
+   "id": "1565717009273196648",
+   "conversacion": "1565717009273196648",
+   "fecha": "2026-10-30T13:20:24.626000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-003",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 107,
+   "id": "1565717030127280310",
+   "conversacion": "1565717030127280310",
+   "fecha": "2026-10-30T13:20:29.598000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-030",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 108,
+   "id": "1568445190832787487",
+   "conversacion": "1568445190832787487",
+   "fecha": "2026-11-07T02:01:13.797000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-046",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 109,
+   "id": "1568445204850278455",
+   "conversacion": "1568445204850278455",
+   "fecha": "2026-11-07T02:01:17.139000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-044",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 110,
+   "id": "1568445267831951462",
+   "conversacion": "1568445267831951462",
+   "fecha": "2026-11-07T02:01:32.155000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-044",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 111,
+   "id": "1568445278107992104",
+   "conversacion": "1568445278107992104",
+   "fecha": "2026-11-07T02:01:34.605000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-045",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 112,
+   "id": "1568445687748759575",
+   "conversacion": "1568445687748759575",
+   "fecha": "2026-11-07T02:03:12.271000+00:00",
+   "autor": "Miembro G",
+   "propuesta": "SUG-058",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 113,
+   "id": "1568445718815838262",
+   "conversacion": "1568445718815838262",
+   "fecha": "2026-11-07T02:03:19.678000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-058",
+   "rol": "complemento",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 114,
+   "id": "1571008315754815601",
+   "conversacion": "1571008315754815601",
+   "fecha": "2026-11-14T03:46:10.399000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-004",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 115,
+   "id": "1571009169719427153",
+   "conversacion": "1571009169719427153",
+   "fecha": "2026-11-14T03:49:34+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-005",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 116,
+   "id": "1574550847562711213",
+   "conversacion": "1574550847562711213",
+   "fecha": "2026-11-23T22:22:55.799000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-028",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 117,
+   "id": "1574551102786113679",
+   "conversacion": "1574551102786113679",
+   "fecha": "2026-11-23T22:23:56.649000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-003",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 118,
+   "id": "1574551684007600280",
+   "conversacion": "1574551684007600280",
+   "fecha": "2026-11-23T22:26:15.223000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-025",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 119,
+   "id": "1574556585639022683",
+   "conversacion": "1574556585639022683",
+   "fecha": "2026-11-23T22:45:43.863000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-025",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 120,
+   "id": "1574919231953309739",
+   "conversacion": "1574919231953309739",
+   "fecha": "2026-11-24T22:46:45.482000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 121,
+   "id": "1575330154794975245",
+   "conversacion": "1575330154794975245",
+   "fecha": "2026-11-26T01:59:37.122000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-006",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 122,
+   "id": "1575337989436080251",
+   "conversacion": "1575337989436080251",
+   "fecha": "2026-11-26T02:30:45.046000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-037",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 123,
+   "id": "1578624495969763449",
+   "conversacion": "1578624495969763449",
+   "fecha": "2026-12-05T04:10:09.264000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-001",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 124,
+   "id": "1578624794247561268",
+   "conversacion": "1578624794247561268",
+   "fecha": "2026-12-05T04:11:20.379000+00:00",
+   "autor": "Miembro A",
+   "propuesta": null,
+   "rol": "sin_propuesta",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 125,
+   "id": "1578628661123350561",
+   "conversacion": "1578628661123350561",
+   "fecha": "2026-12-05T04:26:42.314000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-007",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 126,
+   "id": "1580776880741548164",
+   "conversacion": "1580776880741548164",
+   "fecha": "2026-12-11T02:42:57.783000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-008",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 127,
+   "id": "1581836204641615915",
+   "conversacion": "1581836204641615915",
+   "fecha": "2026-12-14T00:52:20.282000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-009",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 2,
+   "adjuntos": 0
+  },
+  {
+   "num": 128,
+   "id": "1582122280538869882",
+   "conversacion": "1581836204641615915",
+   "fecha": "2026-12-14T19:49:06.091000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-009",
+   "rol": "complemento",
+   "respuesta_a": "1581836204641615915",
+   "reacciones": 0,
+   "adjuntos": 2
+  },
+  {
+   "num": 129,
+   "id": "1582125014357119028",
+   "conversacion": "1582125014357119028",
+   "fecha": "2026-12-14T19:59:57.884000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-010",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 130,
+   "id": "1582191730172760156",
+   "conversacion": "1582191730172760156",
+   "fecha": "2026-12-15T00:25:04.174000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-011",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 131,
+   "id": "1582191954274418769",
+   "conversacion": "1582191954274418769",
+   "fecha": "2026-12-15T00:25:57.604000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-001",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 132,
+   "id": "1582192216468627511",
+   "conversacion": "1582192216468627511",
+   "fecha": "2026-12-15T00:27:00.116000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-012",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 133,
+   "id": "1582192386409500715",
+   "conversacion": "1582192386409500715",
+   "fecha": "2026-12-15T00:27:40.633000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-012",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 134,
+   "id": "1582192629842710570",
+   "conversacion": "1582192629842710570",
+   "fecha": "2026-12-15T00:28:38.672000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-013",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 1,
+   "adjuntos": 0
+  },
+  {
+   "num": 135,
+   "id": "1582192872307032115",
+   "conversacion": "1582192872307032115",
+   "fecha": "2026-12-15T00:29:36.480000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-013",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 136,
+   "id": "1582193072605761669",
+   "conversacion": "1582193072605761669",
+   "fecha": "2026-12-15T00:30:24.235000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-013",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 137,
+   "id": "1583006668269289584",
+   "conversacion": "1583006668269289584",
+   "fecha": "2026-12-17T06:23:20.557000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-021",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 138,
+   "id": "1583006915577909349",
+   "conversacion": "1583006915577909349",
+   "fecha": "2026-12-17T06:24:19.520000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-014",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 139,
+   "id": "1583194898071298139",
+   "conversacion": "1583194898071298139",
+   "fecha": "2026-12-17T18:51:18.039000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-046",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 140,
+   "id": "1583200481768120503",
+   "conversacion": "1583200481768120503",
+   "fecha": "2026-12-17T19:13:29.296000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-001",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 141,
+   "id": "1583201233324220638",
+   "conversacion": "1583201233324220638",
+   "fecha": "2026-12-17T19:16:28.481000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-014",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 142,
+   "id": "1583283956651130961",
+   "conversacion": "1583283956651130961",
+   "fecha": "2026-12-18T00:45:11.259000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-020",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 143,
+   "id": "1583593656131264687",
+   "conversacion": "1583593656131264687",
+   "fecha": "2026-12-18T21:15:49.369000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-022",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 144,
+   "id": "1583605113778475223",
+   "conversacion": "1583605113778475223",
+   "fecha": "2026-12-18T22:01:21.085000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-002",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 145,
+   "id": "1583765911259578409",
+   "conversacion": "1583765911259578409",
+   "fecha": "2026-12-19T08:40:18.192000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-024",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 146,
+   "id": "1584256053653016660",
+   "conversacion": "1584256053653016660",
+   "fecha": "2026-12-20T17:07:57.245000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-021",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 147,
+   "id": "1585151846077698200",
+   "conversacion": "1585151846077698200",
+   "fecha": "2026-12-23T04:27:30.802000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-038",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 148,
+   "id": "1585151921612922891",
+   "conversacion": "1585151921612922891",
+   "fecha": "2026-12-23T04:27:48.811000+00:00",
+   "autor": "Miembro A",
+   "propuesta": "SUG-039",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 149,
+   "id": "1587174094078476300",
+   "conversacion": "1587174094078476300",
+   "fecha": "2026-12-28T18:23:12.297000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-035",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 150,
+   "id": "1587184794071204034",
+   "conversacion": "1587184794071204034",
+   "fecha": "2026-12-28T19:05:43.374000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-017",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 151,
+   "id": "1587257955039056054",
+   "conversacion": "1587257955039056054",
+   "fecha": "2026-12-28T23:56:26.308000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-015",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 152,
+   "id": "1587257982016553134",
+   "conversacion": "1587257982016553134",
+   "fecha": "2026-12-28T23:56:32.740000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-015",
+   "rol": "duplicado_o_variante",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  },
+  {
+   "num": 153,
+   "id": "1588232298153906307",
+   "conversacion": "1588232298153906307",
+   "fecha": "2026-12-31T16:28:07.809000+00:00",
+   "autor": "Cal (DM)",
+   "propuesta": "SUG-036",
+   "rol": "principal",
+   "respuesta_a": null,
+   "reacciones": 0,
+   "adjuntos": 0
+  }
+ ]
+}
